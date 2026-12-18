@@ -21,7 +21,6 @@ LOCAL_PHASES = ("refine", "intent", "spec", "plan", "build", "test")
 
 # command -> (build step or later feature, needs init complete)
 NOT_BUILT: dict[str, tuple[str, bool]] = {
-    "guard": ("build step 3 (guard) and step 9 (workflow)", True),
     "run-tests": ("build step 8", True),
     "publish": ("build step 7; --failure in step 8; --local is later (local mode)", True),
     "answer": ("later (local mode)", True),
@@ -50,7 +49,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="command", metavar="<command>", parser_class=_Parser)
     sub.required = True
 
-    sub.add_parser("guard", help="cloud: re-read tracker and host, evaluate 7.6, post start")
+    gd = sub.add_parser("guard", help="cloud: re-read tracker and host, evaluate 7.6, post start")
+    gd.add_argument("--workdir", default=None,
+                    help="folder for in/ and the Git mirror (default: $FACTORY_WORKDIR, else the current folder)")
     fe = sub.add_parser("fetch", help="cloud: read ticket and authorized comments")
     fe.add_argument("--workdir", default=None,
                     help="folder holding in/ and out/ (default: $FACTORY_WORKDIR, else the current folder)")
@@ -154,6 +155,32 @@ def cmd_agent(repo: Path, workdir: str | None, environ, err: TextIO, **hooks) ->
     return agent.run(cfg, repo, wd, environ, log=lambda line: err.write(f"factory agent: {line}\n"), **hooks)
 
 
+def github_sources(cfg: dict, environ, workdir: Path):
+    """Real adapters: tracker with the tracker token, host and mirror with the Git token."""
+    from factory.adapters.github_host import GitHubHost
+    from factory.adapters.github_tracker import GitHubTracker
+    from factory.gitrepo import GitRepo
+    from factory.http import HttpClient
+    from factory.snapshot import Sources
+    tracker_token, git_token = environ.get("FACTORY_TRACKER_TOKEN"), environ.get("FACTORY_GIT_TOKEN")
+    if not tracker_token or not git_token:
+        raise FactoryExit(Exit.CRASH, "FACTORY_TRACKER_TOKEN and FACTORY_GIT_TOKEN must be set")
+    repo_name = cfg["git_host"]["repo"]
+    tracker = GitHubTracker(HttpClient("https://api.github.com", tracker_token), cfg["tracker"]["repo"])
+    host = GitHubHost(HttpClient("https://api.github.com", git_token), repo_name, cfg["git_host"]["status_context"])
+    mirror = GitRepo(workdir / "mirror.git", f"https://github.com/{repo_name}.git", token=git_token)
+    return Sources(tracker, host, mirror)
+
+
+def cmd_guard(repo: Path, workdir: str | None, environ, err: TextIO, **hooks) -> Exit:
+    from factory import guard_cmd
+    _init_gate(repo, err)
+    cfg = _load_config(repo)
+    wd = Path(workdir or environ.get("FACTORY_WORKDIR") or ".")
+    return guard_cmd.run(cfg, repo, wd, environ, hooks.pop("make_sources", github_sources),
+                         log=lambda line: err.write(f"factory guard: {line}\n"), **hooks)
+
+
 def cmd_check(repo: Path, workdir: str | None, environ, err: TextIO) -> Exit:
     from factory import check
     _init_gate(repo, err)
@@ -255,6 +282,8 @@ def run(argv: Sequence[str] | None = None, out: TextIO | None = None, err: TextI
             return int(cmd_config_show(repo, args.effective, args.json, out))
         if name == "fetch":
             return int(cmd_fetch(repo, args.workdir, os.environ, err))
+        if name == "guard":
+            return int(cmd_guard(repo, args.workdir, os.environ, err))
         if name == "check":
             return int(cmd_check(repo, args.workdir, os.environ, err))
         if name == "agent":

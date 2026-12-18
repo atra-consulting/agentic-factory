@@ -54,7 +54,9 @@ class FakeHost:
 
 
 @unittest.skipUnless(HAS_GIT, "git is not installed")
-class SnapshotTest(unittest.TestCase):
+class RemoteFixture(unittest.TestCase):
+    """A local bare remote with main and factory/123 (one intent commit), and a mirror."""
+
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp)
@@ -80,6 +82,9 @@ class SnapshotTest(unittest.TestCase):
 
     def issue(self):
         return Issue(123, "I_1", "Health", "Body", ("factory:intent_review",), IssueState.OPEN, ALICE, T, T, None, 1)
+
+
+class SnapshotTest(RemoteFixture):
 
     def test_build(self):
         events = (LabelEvent(1, "LE_1", LabelAction.LABELED, "factory:intent", ALICE, T, None),)
