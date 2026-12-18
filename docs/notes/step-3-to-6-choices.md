@@ -58,6 +58,38 @@ Review these. Each one is provisional until a person agrees.
 41. **Harness config scan.** Runs are bare and restricted, so project hooks, MCP servers and settings do not load. A `.claude/settings*.json` in the base that turns permissions off still fails the run.
 42. **Exit codes.** All rows pass: exit 0. Any failure: exit 3, and `out/verdict.json` lists every failure, not just the first. Broken `in/` files: exit 1.
 
+## Step 7: `factory guard` and `factory publish`
+
+43. **`factory guard`.** Checks the env and the key (digits only, before any read), builds the snapshot, runs the pure guard, posts its markers, makes its moves. For a run it writes `in/guard.json`, `in/authors.json` and `in/base.tar` (not for intent), plus the step outputs `proceed` and `phase`.
+44. **`guard.json` `ref`** is the workflow's ref (the default branch), not the factory branch. Check and publish compare it.
+45. **State moves** remove the old factory label first, then add the new one. A concurrent guard then sees no factory label (ignored), never two (a label mix stops the ticket). Publish's moves name the source state and refuse if the ticket left it.
+46. **Comment text.** `[AI] <fixed text per kind>`, then checked agent text, then the marker as the last line.
+47. **`guard.reverify` (6.7).** Recomputes the 6.7 field list from fresh state and compares it with `in/guard.json`. Also: the run's own `start`, no result for the run key yet, the working state, the entry move, the input comment, and the 7.5 chain. Newer comments do not stop a run.
+48. **`factory publish` order.** Reverify, then every 12.8 check again with publish's own secrets in the scan. Then commit the patch on the input commit, reverify once more, push with a lease on the head the first snapshot saw, open or find the PR (build) with a pending status, post the result marker, move the state last.
+49. **Questions** post a `questions` marker with the round number and move to `<phase>_waiting`. No push.
+50. **A failed reverify** posts `stop` with a fixed reason (`ticket_changed`, `head_changed`, `marker_edited`, `kill_switch`, else `bad_transition`) and moves to stopped. With the kill switch off, it posts nothing.
+51. **Not done in step 7:** intent publishing (the intent copy, 7.7), test runs, tags (7.11), `--failure` (step 8) and `--local`.
+
+## Review Fixes (2026-12-18)
+
+A review of guard, fetch, agent, check and export found 14 problems. All are fixed, each with a test that fails on the old code.
+
+52. **Entry moves.** A working state may be entered only by our bot or by the gate move the guard verified. Any other person's move stops the ticket. Before, a stranger could move a ticket from code review back to build and start a run.
+53. **Chain on every gated run.** Runs in spec, plan and build check the 7.5 chain, from work and review states. The head may be the approved document or this phase's latest output on top of it. Before, `reverify` used the strict rule and would have stopped every re-run from a review state.
+54. **Open comments.** A comment posted between the document and the gate move voids the move, even if edited later.
+55. **Voided move with a taken run key** only moves back. No second `start`.
+56. **`test_failed` is not terminal.** It sends the ticket to `build_failed`, which resumes on a comment.
+57. **Caps** count only when a run would start. Ignored triggers cost nothing (12.9).
+58. **Gate 2 auto-pass** needs our bot's move, not any bot's.
+59. **Link definitions** fail anywhere in a deliverable, inside quotes and lists too.
+60. **Build scope.** Build and test may not change any change folder or doc path, whatever `build_paths` says. Only `tasks.md` check-offs pass.
+61. **Paths** with invisible characters, or that change under NFKC, fail.
+62. **Posted text** uses the marker parser's own line rule. File content keeps the narrower `FACTORY v` rule, since code may say `FACTORY = ...`.
+63. **`forbidden_env`** may unset any name but set only names a framework allowlist accepts. Names the harness sets itself are refused both ways.
+64. **Group keys** keep their `group:` prefix, so a group named `write` never meets the built-in `write` set.
+65. **fetch** counts an edited comment at its edit time, as the guard does. A malformed `in/authors.json` exits 3.
+66. **Export links.** No entry may sit below a symlink, and every link must resolve inside the export after unpacking. This holds even on Python versions whose `data` filter had bypasses.
+
 ## Design Points Found
 
 - **Team membership by login (fixed in step 2's adapter).** Logins can be renamed and reused. Team membership now checks that the login still names the account ID the guard saw.
