@@ -26,6 +26,11 @@ _NAME = re.compile(r"[a-z_]+")
 _VALUE = re.compile(r"(?:[A-Za-z0-9\-._~,]|%[0-9A-Fa-f]{2})+")
 _LINE_START = re.compile(r"FACTORY(?:\s|$)")
 
+
+def starts_like_marker(line: str) -> bool:
+    """True when `extract` would treat this line as a marker line."""
+    return bool(_LINE_START.match(line.lstrip()))
+
 HEX40 = re.compile(r"[0-9a-f]{40}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
 HEX16 = re.compile(r"[0-9a-f]{16}")

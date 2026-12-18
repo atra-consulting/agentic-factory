@@ -197,6 +197,10 @@ def _row_patch_shape(inp: Inputs, r: Report, changes: list[FileChange]) -> None:
     for ch in changes:
         if not paths.is_safe_relative(ch.path):
             r.fail("patch_validation", f"{ch.path}: unsafe path")
+        if (bad := _bad_chars(ch.path)) is not None:
+            r.fail("invisible_characters", f"{ch.path!r}: path holds {bad}")
+        elif paths.normalize(ch.path) != ch.path:
+            r.fail("patch_validation", f"{ch.path!r}: path changes under NFKC")
         if ch.binary:
             r.fail("patch_validation", f"{ch.path}: binary change")
         for mode in (ch.old_mode, ch.new_mode):
@@ -254,11 +258,13 @@ def _row_scope(inp: Inputs, r: Report, phase: str, changes: list[FileChange]) ->
         build = _compiled(cfg["build_paths"])
         tasks = f"openspec/changes/{change}/tasks.md" if inp.guard["framework"] == "openspec" else None
         for ch in changes:
-            if paths.matches_any(ch.path, build):
-                continue
             if ch.path == tasks and block.get("build_writable_spec") == "task check-offs" and _only_checkoffs(ch):
                 continue
-            r.fail("build_scope", f"{ch.path}: outside build_paths")
+            if change_re.match(ch.path) or paths.matches_any(ch.path, doc_paths):
+                r.fail("build_scope", f"{ch.path}: approved intent, spec and plan files stay as approved (7.4)")
+                continue
+            if not paths.matches_any(ch.path, build):
+                r.fail("build_scope", f"{ch.path}: outside build_paths")
 
 
 def _only_checkoffs(ch: FileChange) -> bool:
@@ -318,7 +324,7 @@ def _link_rules(text: str, where: str, r: Report) -> None:
     so these rules run on a file's added text as one block."""
     if REMOTE_IMAGE.search(text):
         r.fail("rendered_content", f"{where}: remote image")
-    if re.search(r"^ {0,3}\[[^\]]+\]:", text, re.MULTILINE):
+    if re.search(r"\[[^\]]*\]:", text):  # also inside quotes and lists; definitions are document-wide
         r.fail("rendered_content", f"{where}: link reference definition")
     if REMOTE_LINK.search(text):
         r.fail("rendered_content", f"{where}: link to another host")
@@ -346,7 +352,7 @@ def _row_posted(inp: Inputs, r: Report) -> None:
             r.fail("posted_text", "posted text holds HTML")
         if any(LINK_DEF.match(line) for line in t.split("\n")):
             r.fail("posted_text", "posted text holds a link definition")
-        if any(line.lstrip().startswith(("FACTORY v", "[AI]")) for line in t.split("\n")):
+        if any(markers.starts_like_marker(line) or line.lstrip().startswith("[AI]") for line in t.split("\n")):
             r.fail("marker_forgery", "posted text starts a line like a factory marker")
         if any(p.search(t) for p in SECRET_PATTERNS) or any(tok in t for tok in tokens):
             r.fail("secret_scan", "posted text looks like it holds a secret")
