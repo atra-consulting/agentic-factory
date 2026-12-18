@@ -93,6 +93,11 @@ class StrictJsonTest(unittest.TestCase):
         with self.assertRaises(jsonio.StrictJSONError):
             jsonio.loads('{"a": NaN}')
 
+    def test_huge_numbers_and_depth(self):
+        for text in ('{"a": ' + "9" * 5000 + "}", "[" * 100000, '{"a": 1e400}', '{"\\ud800": 1}'):
+            with self.assertRaises(jsonio.StrictJSONError, msg=text[:20]):
+                jsonio.loads(text)
+
     def test_bad_json(self):
         with self.assertRaises(jsonio.StrictJSONError):
             jsonio.loads('{"a": }')
@@ -117,6 +122,10 @@ class EnvCheckTest(unittest.TestCase):
         for name in ("GITHUB_TOKEN", "ACTIONS_RUNTIME_TOKEN", "ACTIONS_ID_TOKEN_REQUEST_TOKEN", "NPM_TOKEN"):
             self.assertTrue(envcheck.check_job_env("check", {name: "x"}), name)
 
+    def test_no_wildcard_runner_variables(self):
+        for name in ("DOTNET_STARTUP_HOOKS", "ACTIONS_STEP_DEBUG", "GITHUB_EVIL", "LD_PRELOAD"):
+            self.assertTrue(envcheck.check_job_env("agent", {name: "x"}), name)
+
     def test_child_env(self):
         env = {"PATH": "/bin", "HTTPS_PROXY": "x", "GIT_CONFIG_GLOBAL": "y", "SSL_CERT_FILE": "z",
                "FACTORY_MODEL_TOKEN": "t", "HOME": "/root"}
@@ -132,7 +141,7 @@ class DodTest(unittest.TestCase):
         self.assertEqual(lines[1].args, ("Acceptance Criteria",))
 
     def test_errors(self):
-        for bad in ("- [auto] vibes\n", "- [auto] max-chars\n", "- [auto] max-chars -3\n",
+        for bad in ("- [auto] vibes\n", "- [auto] max-chars\n", "- [auto] max-chars -3\n", "- [auto] max-chars \u00b2\n",
                     "plain text\n", "- [review]   \n", "# only a heading\n", "- [auto] has-heading \"open\n"):
             with self.assertRaises(dod.DodError, msg=bad):
                 dod.parse(bad)

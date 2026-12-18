@@ -191,8 +191,10 @@ class GatesTest(unittest.TestCase):
         cfg = slice_config()
         cfg["gates"]["readiness_file"] = "docs/ready.md"
         self.assertIn("gates.readiness_file", paths(config.validate(cfg)))
-        cfg["gates"]["readiness_file"] = ".factory/dod/../config.json"
-        self.assertIn("gates.readiness_file", paths(config.validate(cfg)))
+        cfg["gates"]["readiness_file"] = ".factory/dod/.."
+        report = config.validate(cfg)
+        self.assertIn(("gates.readiness_file", "must be a relative file name with no `..`"),
+                      {(p.path, p.message) for p in report.problems})
 
 
 class FrameworkTest(unittest.TestCase):
@@ -236,7 +238,11 @@ class FrameworkTest(unittest.TestCase):
         cfg["frameworks"]["openspec"]["plan_tools"] = good
         self.assertEqual(config.validate(cfg).problems, [])
         for bad in ("shell(prefix:uv run)", "shell(prefix:/usr/bin/python3.12 -m)", "bash",
-                    "shell()", "shell(openspec {other})", "shell(prefix:npx x)"):
+                    "shell()", "shell(openspec {other})", "shell(prefix:npx x)",
+                    "shell(prefix:Python3 -c)", "shell(prefix:env openspec)", "shell(prefix:node22 x)",
+                    "shell(prefix:/usr/bin/PERL -e)", "shell(prefix:npm run)", "shell(prefix:xargs openspec)",
+                    "shell(prefix:FOO=1 openspec)", "shell(prefix:C:\\Python\\python.exe x)",
+                    "shell(prefix:zsh -c)", "shell(prefix:pipx run)"):
             cfg["frameworks"]["openspec"]["plan_tools"] = [bad]
             self.assertIn("frameworks.openspec.plan_tools[0]", paths(config.validate(cfg)), bad)
 
@@ -244,6 +250,57 @@ class FrameworkTest(unittest.TestCase):
         cfg = slice_config()
         cfg["frameworks"]["openspec"]["spec_main"] = "../proposal.md"
         self.assertIn("frameworks.openspec.spec_main", paths(config.validate(cfg)))
+
+
+class ReviewFindingsTest(unittest.TestCase):
+    def test_regex_overflow_and_recursion_do_not_crash(self):
+        cfg = slice_config()
+        cfg["build_paths"] = ["a{4294967296}"]
+        self.assertIn("build_paths[0]", paths(config.validate(cfg)))
+        cfg = slice_config()
+        cfg["key_pattern"] = "(" * 2000 + ")" * 2000
+        self.assertIn("key_pattern", paths(config.validate(cfg)))
+
+    def test_nulls_anywhere_fail_once_enabled(self):
+        cfg = slice_config()
+        cfg["frameworks"]["openspec"]["revise_prompt"] = None
+        cfg["frameworks"]["speckit"] = None
+        bad = paths(config.validate(cfg))
+        self.assertIn("frameworks.openspec.revise_prompt", bad)
+        self.assertIn("frameworks.speckit", bad)
+        cfg["enabled"] = False
+        report = config.validate(cfg)
+        self.assertEqual(report.problems, [])
+        self.assertIn("frameworks.speckit", report.nulls)
+
+    def test_tool_program_must_be_bare_name(self):
+        cfg = slice_config()
+        for bad in ("shell(prefix:./node_modules/.bin/openspec)", "shell(./gradlew test)",
+                    "shell(bin/openspec list)", "shell(/usr/local/bin/openspec list)"):
+            cfg["frameworks"]["openspec"]["build_tools"] = [bad]
+            self.assertIn("frameworks.openspec.build_tools[0]", paths(config.validate(cfg)), bad)
+
+    def test_tool_may_not_run_test_command(self):
+        cfg = slice_config()
+        cfg["frameworks"]["openspec"]["build_tools"] = ["shell(make test)"]
+        self.assertIn("frameworks.openspec.build_tools[0]", paths(config.validate(cfg)))
+
+    def test_default_framework_enum_always_checked(self):
+        cfg = slice_config()
+        cfg["enabled"] = False
+        cfg["frameworks"] = {"enabled": None, "default": "kiro"}
+        self.assertIn("frameworks.default", paths(config.validate(cfg)))
+
+    def test_framework_env_merges_and_keeps_shipped(self):
+        cfg = slice_config()
+        cfg["frameworks"]["openspec"]["env"] = {}
+        eff, _ = config.effective(cfg)
+        self.assertEqual(eff["frameworks"]["openspec"]["env"], {"OPENSPEC_TELEMETRY": "0"})
+        cfg["frameworks"]["openspec"]["env"] = {"EXTRA": "1"}
+        eff, _ = config.effective(cfg)
+        self.assertEqual(eff["frameworks"]["openspec"]["env"], {"EXTRA": "1", "OPENSPEC_TELEMETRY": "0"})
+        cfg["frameworks"]["openspec"]["env"] = {"OPENSPEC_TELEMETRY": "1"}
+        self.assertIn("frameworks.openspec.env.OPENSPEC_TELEMETRY", paths(config.validate(cfg)))
 
 
 class EnvRulesTest(unittest.TestCase):

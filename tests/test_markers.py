@@ -30,11 +30,40 @@ class FormatParseTest(unittest.TestCase):
         self.assertEqual(markers.parse_line(line).get("assumes"), [])
 
     def test_percent_encoding(self):
-        line = markers.format_marker("gate1", {"key": "ABC-1", "phase": "intent", "run": "1",
-                                               "runkey": "0123456789abcdef", "actor": "a b,c/é",
-                                               "tickethash": H64})
-        self.assertNotIn(" b", line.split("actor=")[1].split(" ")[0])
-        self.assertEqual(markers.parse_line(line).get("actor"), "a b,c/é")
+        line = markers.format_marker("assess", {"key": "ABC-1", "phase": "intent", "run": "1",
+                                                "runkey": "0123456789abcdef", "verdict": "not_ready",
+                                                "reasons": ["a b,c/é"]})
+        self.assertEqual(line.split("reasons=")[1], "a%20b%2Cc%2F%C3%A9")
+        self.assertEqual(markers.parse_line(line).get("reasons"), ["a b,c/é"])
+
+    def test_canonical_encoding_only(self):
+        good = markers.format_marker("stop", {"key": "A-1", "phase": "spec", "run": "1",
+                                              "runkey": "0123456789abcdef", "reason": "crash"})
+        for bad in (good.replace("kind=stop", "kind=%73top"),
+                    good.replace("reason=crash", "reason=cr%61sh")):
+            with self.assertRaises(MarkerError, msg=bad):
+                markers.parse_line(bad)
+        reasons = markers.format_marker("assess", {"key": "A-1", "phase": "intent", "run": "1",
+                                                   "runkey": "0123456789abcdef", "verdict": "ready",
+                                                   "reasons": ["a b"]})
+        with self.assertRaises(MarkerError):
+            markers.parse_line(reasons.replace("a%20b", "a%2fb"))
+
+    def test_scalar_dash_refused(self):
+        stop = "FACTORY v1 kind=stop key=A-1 phase=spec run=1 runkey=0123456789abcdef reason=-"
+        with self.assertRaises(MarkerError):
+            markers.parse_line(stop)
+        gate2 = (f"FACTORY v1 kind=gate2 key=A-1 phase=spec run=1 runkey=0123456789abcdef "
+                 f"commit={C40} approver=- auto=-")
+        with self.assertRaises(MarkerError):
+            markers.parse_line(gate2)
+
+    def test_key_change_actor_checked(self):
+        for field, value in (("change", "..%2F..%2Fetc"), ("key", "A%0A1"), ("change", "T-1")):
+            line = markers.format_marker("spec", spec_fields()).replace(
+                f"{field}={spec_fields()[field]}", f"{field}={value}")
+            with self.assertRaises(MarkerError, msg=value):
+                markers.parse_line(line)
 
     def test_list_items_with_commas(self):
         line = markers.format_marker("assess", {"key": "1", "phase": "intent", "run": "1",

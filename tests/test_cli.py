@@ -72,6 +72,25 @@ class ConfigCommandTest(unittest.TestCase):
         self.assertEqual(rows["tracker.type"]["source"], "file")
         self.assertEqual(rows["frameworks.openspec.doc_paths"]["source"], "framework block (shipped)")
 
+    def test_crash_inputs_exit_4_or_7(self):
+        cfg = slice_config()
+        cfg["forbidden_env"] = ["abc"]
+        with TempRepo(cfg) as repo:
+            self.assertEqual(run("--repo", str(repo), "config", "show", "--effective")[0], Exit.CONFIG_INVALID)
+            self.assertEqual(run("--repo", str(repo), "config", "validate")[0], Exit.CONFIG_INVALID)
+        cfg = slice_config()
+        cfg["build_paths"] = ["a{4294967296}"]
+        with TempRepo(cfg) as repo:
+            self.assertEqual(run("--repo", str(repo), "config", "validate")[0], Exit.CONFIG_INVALID)
+            code, _, err = run("--repo", str(repo), "guard")
+        self.assertEqual(code, Exit.INIT_INCOMPLETE)
+        self.assertEqual(len(err.strip().splitlines()), 1)
+        with TempRepo(raw='{"\\ud800": 1}') as repo:
+            self.assertEqual(run("--repo", str(repo), "config", "validate")[0], Exit.CONFIG_INVALID)
+        with TempRepo(slice_config()) as repo:
+            (repo / ".factory" / "dod" / "pr.md").write_text("- [auto] max-chars \u00b2\n", encoding="utf-8")
+            self.assertEqual(run("--repo", str(repo), "config", "validate")[0], Exit.CONFIG_INVALID)
+
     def test_show_effective_on_non_object(self):
         with TempRepo(raw="[1, 2]") as repo:
             self.assertEqual(run("--repo", str(repo), "config", "show", "--effective")[0], Exit.CONFIG_INVALID)

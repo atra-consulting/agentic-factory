@@ -87,6 +87,12 @@ _FIELD_CHECKS: dict[str, tuple[re.Pattern | tuple[str, ...], str]] = {
     "framework": (shipped.FRAMEWORKS, "a framework name"),
     "reason": (STOP_REASONS, "a known stop reason"),
     "pr": (re.compile(r"[1-9][0-9]*"), "a pull request number"),
+    "key": (re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}"), "a ticket key"),
+    "change": (re.compile(r"[a-z0-9-]{1,64}"), "a change name ([a-z0-9-]+)"),
+    "actor": (re.compile(r"[A-Za-z0-9._:@\[\]-]{1,128}"), "an account ID"),
+    "approver": (re.compile(r"[A-Za-z0-9._:@\[\]-]{1,128}"), "an account ID"),
+    "run": (re.compile(r"[A-Za-z0-9._-]{1,64}"), "a run ID"),
+    "asked_run": (re.compile(r"[A-Za-z0-9._-]{1,64}"), "a run ID"),
 }
 
 
@@ -152,10 +158,15 @@ def format_marker(kind: str, fields: dict[str, str | list[str] | None]) -> str:
 # --- parsing ---------------------------------------------------------------------
 
 def _decode(raw: str) -> str:
+    """Decode one value. Only the canonical encoding is accepted, so each
+    value has exactly one spelling (`%73top` is not `stop`)."""
     try:
-        return unquote_to_bytes(raw).decode("utf-8")
+        value = unquote_to_bytes(raw).decode("utf-8")
     except UnicodeDecodeError:
         raise MarkerError("a value is not valid UTF-8 after decoding") from None
+    if value in ("", EMPTY) or quote(value, safe="-._~") != raw:
+        raise MarkerError(f"value {raw[:40]!r} is not in canonical encoding")
+    return value
 
 
 def parse_line(line: str) -> Marker:
@@ -200,7 +211,11 @@ def parse_line(line: str) -> Marker:
         if name == "kind":
             continue
         if value == EMPTY:
-            fields[name] = [] if name in LIST_FIELDS else None
+            # `-` is an empty list. A scalar field is never empty: leave an
+            # optional one out instead (provisional, see step-1-choices.md).
+            if name not in LIST_FIELDS:
+                raise MarkerError(f"field {name} may not be `-`")
+            fields[name] = []
             continue
         if name in LIST_FIELDS:
             items = [_decode(v) for v in value.split(",")]
@@ -217,9 +232,6 @@ def parse_line(line: str) -> Marker:
                 raise MarkerError(f"field {name} must be {what}")
         fields[name] = decoded
 
-    for name in ("key", "phase", "run", "runkey", "commit", "tickethash", "hash", "attempt", "expires"):
-        if name in expected and fields.get(name) is None:
-            raise MarkerError(f"field {name} may not be `-`")
     return Marker(kind, fields)
 
 

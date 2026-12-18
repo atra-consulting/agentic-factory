@@ -93,8 +93,30 @@ CAP_DEFAULTS = {
 DEFAULT_COMMENT_AUTHORS = ("gate1_actors", "intent_approvers", "spec_approvers",
                            "plan_approvers", "codeowners")
 
-# Interpreters and runners: no `shell(prefix:...)` entry may name them (9.1).
-PREFIX_REFUSED = ("python", "python3", "uv", "node", "npx", "bash", "sh")
+# Interpreters, runners, shells and wrappers: no `shell(prefix:...)` entry
+# may name them (9.1). The design lists examples; this list is wider on
+# purpose. Names compare case-insensitively, without `.exe`. Any name that
+# starts with one of PREFIX_REFUSED_STEMS is refused too.
+PREFIX_REFUSED = (
+    # the design's examples
+    "python", "python3", "uv", "node", "npx", "bash", "sh",
+    # shells
+    "zsh", "dash", "ksh", "mksh", "fish", "csh", "tcsh", "ash", "busybox", "pwsh", "powershell", "cmd",
+    # wrappers that run another program
+    "env", "xargs", "sudo", "doas", "su", "nohup", "timeout", "nice", "ionice", "exec", "command",
+    "eval", "time", "stdbuf", "setsid", "chroot", "unshare", "nsenter", "script", "watch", "parallel",
+    "find", "git", "ssh", "docker", "podman", "kubectl",
+    # interpreters
+    "pypy", "perl", "ruby", "php", "lua", "luajit", "deno", "bun", "java", "jshell", "groovy", "kotlin",
+    "scala", "osascript", "rscript", "tclsh", "wish", "awk", "gawk", "mawk", "nawk", "sed", "expect",
+    "dotnet", "pwsh-preview", "julia", "elixir", "erl", "ghc", "runghc", "swift", "go",
+    # package and task runners
+    "uvx", "pipx", "pip", "pip3", "poetry", "pdm", "hatch", "tox", "nox", "conda", "mamba",
+    "npm", "pnpm", "pnpx", "yarn", "bunx", "corepack", "cargo", "rustc", "gradle", "gradlew", "mvn",
+    "mvnw", "make", "gmake", "cmake", "ninja", "bazel", "just", "task", "rake", "bundle", "gem",
+    "composer", "mix", "sbt", "lein",
+)
+PREFIX_REFUSED_STEMS = ("python", "pypy", "node", "perl", "ruby", "php", "pip", "lua", "java", "bash")
 
 PROMPT_PLACEHOLDERS = ("ticket_block", "change")
 

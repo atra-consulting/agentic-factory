@@ -10,6 +10,7 @@ Any other non-blank line fails. `[auto]` checks come from AUTO_CHECKS.
 An unknown check name fails closed.
 """
 
+import re
 import shlex
 from dataclasses import dataclass
 
@@ -56,7 +57,7 @@ def parse(text: str) -> list[DodLine]:
                 raise DodError(lineno, f"unknown check {name!r}")
             if len(args) != AUTO_CHECKS[name]:
                 raise DodError(lineno, f"{name} takes {AUTO_CHECKS[name]} argument(s), got {len(args)}")
-            if name == "max-chars" and not (args[0].isdigit() and int(args[0]) > 0):
+            if name == "max-chars" and not re.fullmatch(r"[1-9][0-9]{0,6}", args[0]):
                 raise DodError(lineno, "max-chars needs a positive whole number")
             out.append(DodLine(lineno, "auto", name, args, ""))
         elif line.startswith("- [review] "):

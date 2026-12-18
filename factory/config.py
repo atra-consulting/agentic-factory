@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from factory import approvers, dod, jsonio, shipped
-from factory.paths import compile_path_regex, is_safe_relative
+from factory.paths import is_safe_relative
 
 CONFIG_REL = Path(".factory") / "config.json"
 ASSESSMENT_REL = Path(".factory") / "assessment.md"
@@ -117,14 +117,26 @@ def _enum(ctx: _Ctx, path: str, v: Any, values: tuple[str, ...]) -> bool:
     return True
 
 
+REGEX_MAX_LEN = 1000
+
+
+def _safe_compile(pattern: str, flags: int = 0) -> tuple[re.Pattern | None, str]:
+    """Compile, catching every error `re` can raise. Returns (regex, error)."""
+    if len(pattern) > REGEX_MAX_LEN:
+        return None, f"regex is longer than {REGEX_MAX_LEN} characters"
+    try:
+        return re.compile(pattern, flags), ""
+    except (re.error, OverflowError, RecursionError, ValueError, MemoryError) as exc:
+        return None, f"regex does not compile: {exc or type(exc).__name__}"
+
+
 def _regex(ctx: _Ctx, path: str, v: Any, groups: int | None = None) -> bool:
     if not isinstance(v, str) or not v:
         ctx.add(path, "must be a non-empty regex string")
         return False
-    try:
-        rx = compile_path_regex(v)
-    except re.error as exc:
-        ctx.add(path, f"regex does not compile: {exc}")
+    rx, error = _safe_compile(v, re.IGNORECASE)
+    if rx is None:
+        ctx.add(path, error)
         return False
     if groups is not None and rx.groups != groups:
         ctx.add(path, f"regex must have exactly {groups} capture group(s), has {rx.groups}")
@@ -308,6 +320,18 @@ def _check_harness(ctx: _Ctx, cfg: dict) -> None:
         _list(ctx, "harness.project_config_allow", v, lambda p, e: _str(ctx, p, e))
 
 
+def _refused_prefix_program(program: str) -> bool:
+    """True when a `shell(prefix:...)` entry names a program that runs others."""
+    name = program.replace("\\", "/").rsplit("/", 1)[-1].casefold()
+    if name.endswith(".exe"):
+        name = name[:-4]
+    if not name or "=" in name:  # `VAR=x prog` runs prog with a changed env
+        return True
+    if name in shipped.PREFIX_REFUSED:
+        return True
+    return name.startswith(shipped.PREFIX_REFUSED_STEMS)
+
+
 def _check_tool(ctx: _Ctx, path: str, entry: Any) -> bool:
     """Factory allowlist syntax (9.1)."""
     if not isinstance(entry, str):
@@ -331,11 +355,13 @@ def _check_tool(ctx: _Ctx, path: str, entry: Any) -> bool:
         if re.search(r"[{}]", part.replace("{change}", "")):
             ctx.add(path, "only the {change} placeholder is allowed")
             return False
-    if m.group(1):
-        prog = argv[0].rsplit("/", 1)[-1]
-        if prog in shipped.PREFIX_REFUSED or re.fullmatch(r"python3(\.[0-9]+)?", prog):
-            ctx.add(path, f"prefix entries may not name the interpreter or runner `{prog}`")
-            return False
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]*", argv[0]):
+        # A path such as ./gradlew or node_modules/.bin/x runs repo code (9.1).
+        ctx.add(path, "the program must be a bare name found on PATH, not a path")
+        return False
+    if m.group(1) and _refused_prefix_program(argv[0]):
+        ctx.add(path, f"prefix entries may not name an interpreter, shell, wrapper or runner: `{argv[0]}`")
+        return False
     return True
 
 
@@ -421,7 +447,7 @@ def _check_frameworks(ctx: _Ctx, cfg: dict) -> list[str]:
             ctx.add("frameworks.enabled", "lists a framework twice")
         enabled = list(dict.fromkeys(v))
     ok, v = _present(ctx, obj, "frameworks", "default", False)
-    if ok and _str(ctx, "frameworks.default", v) and enabled and v not in enabled:
+    if ok and _enum(ctx, "frameworks.default", v, shipped.FRAMEWORKS) and enabled and v not in enabled:
         ctx.add("frameworks.default", "must be one of frameworks.enabled")
     ok, v = _present(ctx, obj, "frameworks", "label_prefix", False)
     if ok:
@@ -582,6 +608,44 @@ def _check_lists(ctx: _Ctx, cfg: dict) -> None:
         _str_map(ctx, "forbidden_env", v, ENV_NAME, "an environment variable name")
 
 
+MERGED_BLOCK_MAPS = ("env", "forbidden_env")
+
+
+def merged_block(name: str, file_block: Any) -> dict:
+    """Shipped block, overridden field by field by the file block.
+
+    `env` and `forbidden_env` merge: the file adds entries, and shipped
+    entries stay (8.6: framework blocks add, never remove).
+    """
+    block = copy.deepcopy(shipped.SHIPPED_FRAMEWORK_BLOCKS.get(name) or {})
+    if not isinstance(file_block, dict):
+        return block
+    for key, value in file_block.items():
+        if key in MERGED_BLOCK_MAPS and isinstance(value, dict) and isinstance(block.get(key), dict):
+            merged = dict(value)
+            merged.update(block[key])  # shipped entries win
+            block[key] = merged
+        else:
+            block[key] = copy.deepcopy(value)
+    return block
+
+
+def _check_shipped_block_maps(ctx: _Ctx, fw: dict, enabled_frameworks: list[str]) -> None:
+    for name in enabled_frameworks:
+        file_block = fw.get(name)
+        shipped_block = shipped.SHIPPED_FRAMEWORK_BLOCKS.get(name) or {}
+        if not isinstance(file_block, dict):
+            continue
+        for key in MERGED_BLOCK_MAPS:
+            mine, theirs = file_block.get(key), shipped_block.get(key)
+            if not isinstance(mine, dict) or not isinstance(theirs, dict):
+                continue
+            for var, value in mine.items():
+                if var in theirs and theirs[var] != value:
+                    ctx.add(f"frameworks.{name}.{key}.{var}",
+                            f"may not change the shipped value {theirs[var]!r}")
+
+
 def _check_env_rules(ctx: _Ctx, cfg: dict, enabled_frameworks: list[str]) -> None:
     """Check 8 of 13.9: shipped env rules stay; blocks add, never loosen."""
     rules: dict[str, tuple[str, str]] = {k: (v, "shipped") for k, v in shipped.SHIPPED_FORBIDDEN_ENV.items()}
@@ -599,15 +663,12 @@ def _check_env_rules(ctx: _Ctx, cfg: dict, enabled_frameworks: list[str]) -> Non
 
     add_rules("top-level", "forbidden_env", cfg.get("forbidden_env"))
     fw = cfg.get("frameworks") if isinstance(cfg.get("frameworks"), dict) else {}
+    _check_shipped_block_maps(ctx, fw, enabled_frameworks)
     for name in enabled_frameworks:
-        block = dict(shipped.SHIPPED_FRAMEWORK_BLOCKS.get(name) or {})
-        if isinstance(fw.get(name), dict):
-            block.update(fw[name])
+        block = merged_block(name, fw.get(name))
         add_rules(f"frameworks.{name}", f"frameworks.{name}.forbidden_env", block.get("forbidden_env"))
     for name in enabled_frameworks:
-        block = dict(shipped.SHIPPED_FRAMEWORK_BLOCKS.get(name) or {})
-        if isinstance(fw.get(name), dict):
-            block.update(fw[name])
+        block = merged_block(name, fw.get(name))
         env = block.get("env")
         if not isinstance(env, dict):
             continue
@@ -618,6 +679,34 @@ def _check_env_rules(ctx: _Ctx, cfg: dict, enabled_frameworks: list[str]) -> Non
                     ctx.add(f"frameworks.{name}.env.{var}", "sets a variable that a forbidden_env rule says must be unset")
                 elif value != want:
                     ctx.add(f"frameworks.{name}.env.{var}", f"must equal {want!r} by a forbidden_env rule")
+
+
+def _check_tools_not_test_command(ctx: _Ctx, cfg: dict, enabled_frameworks: list[str]) -> None:
+    """9.1: a shell entry never runs `test_command`; the test job does."""
+    test_command = cfg.get("test_command")
+    if not isinstance(test_command, str):
+        return
+    try:
+        test_argv = shlex.split(test_command)
+    except ValueError:
+        return
+    fw = cfg.get("frameworks") if isinstance(cfg.get("frameworks"), dict) else {}
+    for name in enabled_frameworks:
+        block = merged_block(name, fw.get(name))
+        for key in ("plan_tools", "build_tools"):
+            entries = block.get(key)
+            if not isinstance(entries, list):
+                continue
+            for i, entry in enumerate(entries):
+                m = re.fullmatch(r"shell\((prefix:)?(.+)\)", entry) if isinstance(entry, str) else None
+                if not m:
+                    continue
+                try:
+                    argv = shlex.split(m.group(2))
+                except ValueError:
+                    continue
+                if argv and test_argv[:len(argv)] == argv:
+                    ctx.add(f"frameworks.{name}.{key}[{i}]", "would run test_command; only the test job runs it")
 
 
 def _check_dod(ctx: _Ctx, repo: Path) -> None:
@@ -635,7 +724,7 @@ def _check_dod(ctx: _Ctx, repo: Path) -> None:
             continue
         try:
             dod.parse(text)
-        except dod.DodError as exc:
+        except (dod.DodError, ValueError) as exc:
             ctx.add(label, str(exc))
 
 
@@ -684,10 +773,9 @@ def validate(cfg: Any, repo: Path | None = None) -> Report:
 
     ok, v = _present(ctx, cfg, "", "key_pattern", True)
     if ok and _str(ctx, "key_pattern", v):
-        try:
-            re.compile(v)
-        except re.error as exc:
-            ctx.add("key_pattern", f"regex does not compile: {exc}")
+        rx, error = _safe_compile(v)
+        if rx is None:
+            ctx.add("key_pattern", error)
 
     ok, v = _present(ctx, cfg, "", "identities", True)
     if ok and _str_map(ctx, "identities", v, r"[A-Za-z0-9._:@-]+", "a tracker account ID",
@@ -711,15 +799,37 @@ def validate(cfg: Any, repo: Path | None = None) -> Report:
     _check_simple_sections(ctx, cfg)
     _check_lists(ctx, cfg)
     _check_env_rules(ctx, cfg, enabled_frameworks)
+    _check_tools_not_test_command(ctx, cfg, enabled_frameworks)
 
     if enabled and "init" not in cfg:
         ctx.add("init", "the init block is missing, but `enabled` is true (13.8)")
     if repo is not None:
         _check_dod(ctx, repo)
 
+    _walk_nulls(ctx, cfg)
+
     # Stable order: by path, then message.
     problems = sorted(dict.fromkeys(ctx.problems), key=lambda p: (p.path, p.message))
     return Report(problems, sorted(set(ctx.nulls)), enabled)
+
+
+def _walk_nulls(ctx: _Ctx, cfg: dict) -> None:
+    """13.8: once enabled, the file holds no null value anywhere."""
+    flagged = {p.path for p in ctx.problems}
+
+    def walk(value: Any, path: str) -> None:
+        if value is None:
+            ctx.nulls.append(path)
+            if ctx.enabled and path not in flagged:
+                ctx.add(path, "is null, but `enabled` is true; set a value or remove the key")
+        elif isinstance(value, dict):
+            for k, v in value.items():
+                walk(v, _join(path, k))
+        elif isinstance(value, list):
+            for i, v in enumerate(value):
+                walk(v, f"{path}[{i}]")
+
+    walk(cfg, "")
 
 
 def load(path: Path) -> Any:
@@ -786,6 +896,12 @@ def effective(cfg: dict) -> tuple[dict, dict[str, str]]:
             if key not in have:
                 have[key] = copy.deepcopy(value)
                 src[f"frameworks.{name}.{key}"] = SOURCE_SHIPPED_BLOCK
+            elif key in MERGED_BLOCK_MAPS and isinstance(have[key], dict) and isinstance(value, dict):
+                merged = dict(have[key])
+                merged.update(value)
+                have[key] = merged
+                for var in value:
+                    src[f"frameworks.{name}.{key}.{var}"] = SOURCE_SHIPPED_BLOCK
     for phase in shipped.QUESTION_PHASES:
         default(f"phases.{phase}.eagerness", "never")
         default(f"phases.{phase}.max_rounds", 2)
@@ -854,7 +970,10 @@ def init_problems(repo: Path) -> list[str]:
         cfg = load(cfg_path)
     except jsonio.StrictJSONError as exc:
         return [str(exc)]
-    report = validate(cfg)
+    try:
+        report = validate(cfg)
+    except Exception as exc:  # a validator bug must still give exit 7, not a crash
+        return [f"{CONFIG_REL.as_posix()} could not be checked: {type(exc).__name__}"]
     if report.problems:
         out.append(f"{CONFIG_REL.as_posix()} fails the schema ({len(report.problems)} problem(s); run `factory config validate`)")
     if report.nulls:

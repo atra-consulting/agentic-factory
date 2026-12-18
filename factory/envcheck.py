@@ -25,19 +25,25 @@ JOB_SECRETS: dict[str, tuple[str, ...]] = {
     "failure": ("FACTORY_TRACKER_TOKEN",),
 }
 
-# A provisional list of the GitHub runner's own variables. The host adapter
-# owns the final list (build step 2). Patterns are full matches.
+# The GitHub runner's own variables. Provisional: names only, no wildcards,
+# so an unknown variable aborts the job (fail closed). Spike S4 records a
+# real runner's environment, and the host adapter (step 2) owns the list.
 GITHUB_RUNNER_VARS = (
-    r"GITHUB_[A-Z0-9_]+", r"RUNNER_[A-Z0-9_]+", r"ACTIONS_[A-Z0-9_]+", r"CI",
-    r"HOME", r"PATH", r"SHELL", r"USER", r"LOGNAME", r"LANG", r"LC_[A-Z_]+", r"TZ",
-    r"PWD", r"OLDPWD", r"SHLVL", r"TMPDIR", r"TERM", r"HOSTNAME", r"_",
-    r"ImageOS", r"ImageVersion", r"AGENT_TOOLSDIRECTORY", r"DEBIAN_FRONTEND",
-    r"JAVA_HOME[A-Z0-9_]*", r"ANDROID_[A-Z0-9_]+", r"GOROOT[A-Z0-9_]*", r"PIPX_[A-Z0-9_]+",
-    r"XDG_[A-Z_]+", r"DOTNET_[A-Z0-9_]+", r"POWERSHELL_[A-Z0-9_]+", r"CONDA", r"VCPKG_INSTALLATION_ROOT",
-    r"SELENIUM_JAR_PATH", r"CHROMEWEBDRIVER", r"EDGEWEBDRIVER", r"GECKOWEBDRIVER", r"BOOTSTRAP_HASKELL_NONINTERACTIVE",
-    r"GHCUP_INSTALL_BASE_PREFIX", r"NVM_DIR", r"SWIFT_PATH", r"ACCEPT_EULA", r"AZURE_EXTENSION_DIR",
-    r"GRADLE_HOME", r"ANT_HOME", r"M2_HOME", r"LEIN_HOME", r"LEIN_JAR", r"HOMEBREW_[A-Z0-9_]+",
-    r"INVOCATION_ID", r"JOURNAL_STREAM", r"SYSTEMD_EXEC_PID", r"MEMORY_PRESSURE_[A-Z_]+",
+    "CI", "GITHUB_ACTION", "GITHUB_ACTION_PATH", "GITHUB_ACTION_REPOSITORY", "GITHUB_ACTIONS",
+    "GITHUB_ACTOR", "GITHUB_ACTOR_ID", "GITHUB_API_URL", "GITHUB_BASE_REF", "GITHUB_ENV",
+    "GITHUB_EVENT_NAME", "GITHUB_EVENT_PATH", "GITHUB_GRAPHQL_URL", "GITHUB_HEAD_REF", "GITHUB_JOB",
+    "GITHUB_OUTPUT", "GITHUB_PATH", "GITHUB_REF", "GITHUB_REF_NAME", "GITHUB_REF_PROTECTED",
+    "GITHUB_REF_TYPE", "GITHUB_REPOSITORY", "GITHUB_REPOSITORY_ID", "GITHUB_REPOSITORY_OWNER",
+    "GITHUB_REPOSITORY_OWNER_ID", "GITHUB_RETENTION_DAYS", "GITHUB_RUN_ATTEMPT", "GITHUB_RUN_ID",
+    "GITHUB_RUN_NUMBER", "GITHUB_SERVER_URL", "GITHUB_SHA", "GITHUB_STATE", "GITHUB_STEP_SUMMARY",
+    "GITHUB_TRIGGERING_ACTOR", "GITHUB_WORKFLOW", "GITHUB_WORKFLOW_REF", "GITHUB_WORKFLOW_SHA",
+    "GITHUB_WORKSPACE",
+    "RUNNER_ARCH", "RUNNER_DEBUG", "RUNNER_ENVIRONMENT", "RUNNER_NAME", "RUNNER_OS", "RUNNER_TEMP",
+    "RUNNER_TOOL_CACHE", "RUNNER_WORKSPACE", "RUNNER_TRACKING_ID", "RUNNER_PERFLOG",
+    "HOME", "PATH", "SHELL", "USER", "LOGNAME", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "PWD", "OLDPWD",
+    "SHLVL", "TMPDIR", "TERM", "HOSTNAME", "_", "ImageOS", "ImageVersion", "AGENT_TOOLSDIRECTORY",
+    "DEBIAN_FRONTEND", "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR", "INVOCATION_ID", "JOURNAL_STREAM",
+    "SYSTEMD_EXEC_PID",
 )
 
 # Never passed to a child unless an adapter or framework `env` sets it.
@@ -56,7 +62,7 @@ def check_job_env(job: str, environ: Mapping[str, str], runner_vars: tuple[str, 
     """Return problems. Empty means the job may run."""
     if job not in JOB_SECRETS:
         return [f"unknown job {job!r}"]
-    runner = [re.compile(p) for p in runner_vars]
+    runner = set(runner_vars)
     problems = []
     for name in sorted(environ):
         if name in FACTORY_ALLOWED:
@@ -66,7 +72,7 @@ def check_job_env(job: str, environ: Mapping[str, str], runner_vars: tuple[str, 
         if SECRET_LIKE.fullmatch(name):
             problems.append(f"{name} looks like a secret and is not on the factory allowlist")
             continue
-        if any(p.fullmatch(name) for p in runner):
+        if name in runner:
             continue
         problems.append(f"{name} is neither a runner variable nor on the factory allowlist")
     return problems

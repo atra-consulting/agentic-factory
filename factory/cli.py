@@ -115,7 +115,10 @@ def _load_config(repo: Path):
 
 def cmd_config_validate(repo: Path, as_json: bool, out: TextIO) -> Exit:
     cfg = _load_config(repo)
-    report = config.validate(cfg, repo=repo)
+    try:
+        report = config.validate(cfg, repo=repo)
+    except Exception as exc:  # fail closed: a validator bug is still "invalid"
+        raise FactoryExit(Exit.CONFIG_INVALID, f"the config could not be checked ({type(exc).__name__})") from None
     if as_json:
         out.write(json.dumps({
             "ok": report.ok,
@@ -143,12 +146,15 @@ def cmd_config_show(repo: Path, effective: bool, as_json: bool, out: TextIO) -> 
             for path, value in config.flatten(cfg):
                 out.write(f"{path} = {json.dumps(value, ensure_ascii=False)}\n")
         return Exit.OK
-    report = config.validate(cfg)
+    try:
+        report = config.validate(cfg)
+    except Exception as exc:
+        raise FactoryExit(Exit.CONFIG_INVALID, f"the config could not be checked ({type(exc).__name__})") from None
     if not isinstance(cfg, dict) or any(p.path == "(root)" for p in report.problems):
         raise FactoryExit(Exit.CONFIG_INVALID, "the config is not an object; run `factory config validate`")
     try:
         eff, sources = config.effective(cfg)
-    except (AttributeError, TypeError):
+    except (AttributeError, TypeError, ValueError):
         raise FactoryExit(Exit.CONFIG_INVALID, "the config is too broken to fill defaults; run `factory config validate`") from None
     rows = []
     for path, value in config.flatten(eff):
@@ -197,9 +203,8 @@ def run(argv: Sequence[str] | None = None, out: TextIO | None = None, err: TextI
         if needs_init:
             missing = config.init_problems(repo)
             if missing:
-                err.write("factory: init is not complete; run `factory init`\n")
-                for item in missing:
-                    err.write(f"  - {item}\n")
+                # 11.4: exit 7 writes one log line.
+                err.write("factory: init is not complete; run `factory init`: " + "; ".join(missing) + "\n")
                 return int(Exit.INIT_INCOMPLETE)
         err.write(f"factory {name}: not built yet ({step})\n")
         return int(Exit.CRASH)

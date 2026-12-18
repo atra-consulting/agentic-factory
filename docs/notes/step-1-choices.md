@@ -16,13 +16,19 @@ Build step 1 had to decide some things the design leaves open. Each item says wh
 10. **Guard file.** `approver` is set only in plan and build phases. `framework` and `change` are required in every phase but refine. A phase needs the commits of every earlier gate.
 11. **Ticket hash.** Summary and description are normalized one by one (CRLF to LF, trailing whitespace off each line), then joined with two LF. No Unicode normalization.
 12. **File hash modes.** Only `100644` and `100755` count as file modes. A symlink (`120000`) fails.
-13. **GitHub runner variables.** The allowlist of the runner's own variables is provisional. The host adapter owns the final list (step 2). Any variable that looks like a secret (`*TOKEN`, `*SECRET`, `*_KEY` and similar) aborts the job, even `GITHUB_TOKEN`.
+13. **GitHub runner variables.** An explicit list of names, no wildcards, so an unknown variable aborts the job. The list is provisional: spike S4 records a real runner's environment, and the host adapter owns the final list (step 2). Any variable that looks like a secret (`*TOKEN`, `*SECRET`, `*_KEY` and similar) aborts the job, even `GITHUB_TOKEN`.
 14. **Child process environment.** Keeps `PATH`, `LANG`, `LC_ALL`, `TZ`, `TMPDIR` plus what the adapter or framework sets. `HOME` is dropped.
 15. **State labels compare case-insensitively.** `Factory:Spec` and `factory:spec` count as the same label.
 16. **`tracker.site` must be `https://`.**
 17. **`forbidden_flags` keys** may name any harness, not only the three harness types. The shipped list has `cursor-cli`.
 18. **`config show`** without `--effective` prints one line per key. With `--json` it prints the file. **`config validate --json`** is extra: it prints problems as JSON for scripts.
 19. **`phases.test`** allows only `enabled`, since the test phase asks no questions.
+21. **Marker scalars are never `-`.** 8.8 says `-` means "an empty list or no value". The code uses `-` only for empty lists. An optional scalar (`build.pr`) is left out instead. So `reason=-` or `approver=-` stops the run.
+22. **Markers accept only the canonical encoding.** Each value has one spelling: `%73top` is not `stop`, and hex digits are uppercase. Field formats are checked for `key`, `change` (`[a-z0-9-]+`), `actor`, `approver`, `run` and `asked_run`, so a decoded value cannot hold a newline or `../`.
+23. **Tool entries name a bare program.** `shell(...)` entries must start with a program name found on `PATH`, never a path such as `./gradlew` or `node_modules/.bin/x`, since those run repo code (9.1). No entry may run `test_command`. `shell(prefix:...)` refuses a wide list of interpreters, shells, wrappers and runners, case-insensitive, plus any name that starts with `python`, `node`, `perl` and similar. The design names only examples.
+24. **Framework `env` and `forbidden_env` merge.** A config block adds entries. It cannot drop or change a shipped entry (8.6: framework blocks add, never remove).
+25. **The validator fails closed.** A regex that overflows or recurses, a huge number, deep nesting or a lone surrogate gives exit 4 (or exit 7 in the init check), never a crash.
+26. **Exit 7 writes one log line** (11.4).
 20. **Shipped DoD defaults use `[review]` lines** where no fixed check fits. In the first slice, only fixed `[auto]` lines run (4.4). So most shipped lines do nothing yet.
 
 ## Design Fixes Found
