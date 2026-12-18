@@ -22,7 +22,6 @@ LOCAL_PHASES = ("refine", "intent", "spec", "plan", "build", "test")
 # command -> (build step or later feature, needs init complete)
 NOT_BUILT: dict[str, tuple[str, bool]] = {
     "guard": ("build step 3 (guard) and step 9 (workflow)", True),
-    "check": ("build step 6", True),
     "run-tests": ("build step 8", True),
     "publish": ("build step 7; --failure in step 8; --local is later (local mode)", True),
     "answer": ("later (local mode)", True),
@@ -58,7 +57,9 @@ def build_parser() -> argparse.ArgumentParser:
     ag = sub.add_parser("agent", help="cloud: run the harness headless")
     ag.add_argument("--workdir", default=None,
                     help="folder holding in/ and out/ (default: $FACTORY_WORKDIR, else the current folder)")
-    sub.add_parser("check", help="cloud and local: run the checks of 12.8")
+    ck = sub.add_parser("check", help="cloud and local: run the checks of 12.8")
+    ck.add_argument("--workdir", default=None,
+                    help="folder holding in/ and out/ (default: $FACTORY_WORKDIR, else the current folder)")
     rt = sub.add_parser("run-tests", help="cloud: run test_command on base plus patch")
     rt.add_argument("--trial", action="store_true", help="base commit only, no patch")
     pub = sub.add_parser("publish", help="re-verify, push, comment, move state")
@@ -153,6 +154,19 @@ def cmd_agent(repo: Path, workdir: str | None, environ, err: TextIO, **hooks) ->
     return agent.run(cfg, repo, wd, environ, log=lambda line: err.write(f"factory agent: {line}\n"), **hooks)
 
 
+def cmd_check(repo: Path, workdir: str | None, environ, err: TextIO) -> Exit:
+    from factory import check
+    _init_gate(repo, err)
+    cfg = _load_config(repo)
+    wd = Path(workdir or environ.get("FACTORY_WORKDIR") or ".")
+    code = check.run(cfg, repo, wd, environ)
+    if code != Exit.OK:
+        verdict = jsonio.load_file(wd / "out" / "verdict.json")
+        for f in verdict["failures"][:20]:
+            err.write(f"factory check: {f['check']}: {f['detail']}\n")
+    return code
+
+
 def cmd_config_validate(repo: Path, as_json: bool, out: TextIO) -> Exit:
     cfg = _load_config(repo)
     try:
@@ -241,6 +255,8 @@ def run(argv: Sequence[str] | None = None, out: TextIO | None = None, err: TextI
             return int(cmd_config_show(repo, args.effective, args.json, out))
         if name == "fetch":
             return int(cmd_fetch(repo, args.workdir, os.environ, err))
+        if name == "check":
+            return int(cmd_check(repo, args.workdir, os.environ, err))
         if name == "agent":
             return int(cmd_agent(repo, args.workdir, os.environ, err))
         step, needs_init = NOT_BUILT[name]

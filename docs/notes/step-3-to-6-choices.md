@@ -1,4 +1,4 @@
-# Steps 3 to 5: Choices Where the Design Is Silent
+# Steps 3 to 6: Choices Where the Design Is Silent
 
 Review these. Each one is provisional until a person agrees.
 
@@ -39,8 +39,24 @@ Review these. Each one is provisional until a person agrees.
 25. **Export and patch.** `in/base.tar` unpacks with tarfile's `data` filter plus own checks: one top folder (dropped), no `..`, no absolute paths, no hard links, no devices, size and count caps. Git runs with its Git folder outside the export and no system, global or repo hooks. The baseline force-adds every exported file. After the run, `git add -A` follows the repo's `.gitignore`, as a commit would. `out/patch` is `git diff --cached --binary --full-index --no-renames` against the baseline tree. No commit is made.
 26. **`out/harness.json`** (new file): harness version, tested version, mode, mapped tools, dropped tools, and per call the exit code, cost, turns, denial count and end reason. Never the model's text.
 27. **Clean HOME.** The harness runs with an empty temporary HOME (S2) and only the child env allowlist plus the model key. `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, `DISABLE_AUTOUPDATER` and `DISABLE_TELEMETRY` are set.
-28. **New input `FACTORY_MODEL_URL`.** The egress proxy's address (S4). Optional; `http(s)://host[:port]` only. It becomes `ANTHROPIC_BASE_URL`. The design's env list (11.4) needs this name added.
-29. **Not done in step 5:** refine, intent (the 7.7 model check) and test runs; `CLAUDE.md` through `--append-system-prompt-file` (9.3); the cost cap (no `--max-budget-usd` until caps name a cost limit); `--max-turns` (not in this version's help).
+28. **Framework `env` is an allowlist.** A block may set only its own prefixed names (`OPENSPEC_*`, `SPECKIT_*` and `SPECIFY_*`, `BMAD_*`) and `DO_NOT_TRACK`. Config validation and the adapter both refuse other names.
+29. **New input `FACTORY_MODEL_URL`.** The egress proxy's address (S4). Optional; `http(s)://host[:port]` only. It becomes `ANTHROPIC_BASE_URL`. The design's env list (11.4) needs this name added.
+30. **Not done in step 5:** refine, intent (the 7.7 model check) and test runs; `CLAUDE.md` through `--append-system-prompt-file` (9.3); the cost cap (no `--max-budget-usd` until caps name a cost limit); `--max-turns` (not in this version's help).
+
+## Step 6: `factory check`
+
+31. **Patch parser.** Strict: it reads only what `factory agent` writes (`git diff --cached --binary --full-index --no-renames`). Quoted paths (unusual characters) are refused. Hunk counts must add up. Anything unexpected fails the check.
+32. **Patch applies.** The check unpacks `in/base.tar` again and runs `git apply --check --index` against a fresh baseline (6.7, patch-only hand-off).
+33. **Spec and plan scope.** Only added files, in the guard's change folder, matching `spec_files` or `plan_files`, names in `[a-z0-9._/-]`. The required files must be there when the result is the phase's kind. A `questions` result needs an empty patch.
+34. **Build scope.** Every path matches `build_paths`. The one exception is the change's `tasks.md`, where each changed line may only turn `- [ ]` into `- [x]`.
+35. **Rendered content** (spec and plan files; `.md` in test runs): remote images, raw HTML, HTML comments, link reference definitions and links to any host other than `github.com` fail.
+36. **Posted text** is the questions' and assumptions' text. It may hold no link, code fence, HTML, link definition, marker-like line, secret or invisible character. The copy detector compares 40-character windows (whitespace removed) with every UTF-8 base file up to 1 MB, minus windows that also occur in the ticket.
+37. **Secret scan.** Public token shapes (GitHub, Anthropic, AWS, Slack, Google, GitLab, Atlassian, OpenAI-style, npm, private keys) plus the running step's own secret values, 8 characters or longer. The check step holds no secrets; publish passes its own.
+38. **Invisible characters.** Unicode categories Cc (except tab, LF, CR), Cf, Co, Cs, Zl, Zp, and the soft hyphen.
+39. **Events and caps.** `out/harness.json` must list at least one call. Each call stays within `caps.max_turns`. Its tool list must equal what the config maps to today.
+40. **Questions rules.** A phase with eagerness `never` asks none. The count stays within `max_questions`. With eagerness `blockers`, each question names what it blocks.
+41. **Harness config scan.** Runs are bare and restricted, so project hooks, MCP servers and settings do not load. A `.claude/settings*.json` in the base that turns permissions off still fails the run.
+42. **Exit codes.** All rows pass: exit 0. Any failure: exit 3, and `out/verdict.json` lists every failure, not just the first. Broken `in/` files: exit 1.
 
 ## Design Points Found
 
