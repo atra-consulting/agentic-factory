@@ -1,0 +1,42 @@
+{
+  "data": {
+    "repository": {
+      "issue": {
+        "comments": {
+          "pageInfo": {
+            "hasNextPage": true,
+            "endCursor": "Y3Vyc29yOnYyOpHOAAAAAQ=="
+          },
+          "nodes": [
+            {
+              "id": "IC_kwDOAAAAAAAAAAE",
+              "fullDatabaseId": "2500000001",
+              "body": "[Human] Please keep the filter.\n",
+              "createdAt": "2026-12-01T09:05:00Z",
+              "updatedAt": "2026-12-01T09:05:00Z",
+              "lastEditedAt": null,
+              "author": {
+                "__typename": "User",
+                "login": "alice",
+                "databaseId": 1001
+              }
+            },
+            {
+              "id": "IC_kwDOAAAAAAAAAAI",
+              "fullDatabaseId": "2500000002",
+              "body": "[AI] Started.\n\nFACTORY v1 kind=start key=7 phase=intent run=1 runkey=0123456789abcdef attempt=1 expires=1800000000\n",
+              "createdAt": "2026-12-01T09:06:00Z",
+              "updatedAt": "2026-12-01T09:06:00Z",
+              "lastEditedAt": null,
+              "author": {
+                "__typename": "Bot",
+                "login": "github-actions",
+                "databaseId": 41898282
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

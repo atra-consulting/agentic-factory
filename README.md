@@ -2,7 +2,7 @@
 
 A project-neutral agent factory. It takes a ticket, interviews people, writes intent, spec and plan with a spec-driven development (SDD) framework, builds the code with a coding agent, and opens a pull request. People approve at five gates. The factory never merges.
 
-**Status:** build step 1 of 10 is done: config schema, markers, file schemas, CLI skeleton and exit codes. Spikes S1 to S4 are planned, not run.
+**Status:** build steps 1 and 2 of 10 are done: config schema, markers, file schemas, CLI skeleton and exit codes; the HTTPS client and the GitHub tracker and host adapters, tested against hand-written fixtures. Spikes S1 to S4 are planned, not run.
 
 ## Where the Design Lives
 
@@ -10,7 +10,7 @@ The full design is in the Almanach repo: `docs/factory/00-index.md` (branch `blu
 
 - `docs/adr/`: one file per decision. Start at `docs/adr/README.md`.
 - `docs/spikes/`: experiments that answer open questions before build step 5.
-- `docs/notes/step-1-choices.md`: what step 1 decided where the design is silent. Review it.
+- `docs/notes/step-1-choices.md` and `docs/notes/step-2-choices.md`: what each step decided where the design is silent. Review them.
 
 ## First Slice
 
@@ -27,9 +27,14 @@ GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 
 | `factory/runfiles.py` | Schemas for `in/guard.json`, `out/result.json`, `out/verdict.json` and the Q&A summary (8.9). |
 | `factory/envcheck.py` | Environment allowlist per job and child-process environment (11.4). |
 | `factory/dod.py` | Definition-of-done file parser (7.9). Provisional grammar (OQ 60). |
+| `factory/http.py` | JSON over HTTPS: no proxies, https only, retries, size caps, pagination, token redaction. Failures exit 5. |
+| `factory/adapters/types.py` | Typed adapter results: issues, comments, label events, permissions, branches, PRs, reviews, statuses. |
+| `factory/adapters/github_tracker.py` | GitHub Issues tracker adapter (6.2): issue, comments, label events, team and repo permission, labels, comments. |
+| `factory/adapters/github_host.py` | GitHub host adapter (6.3): branch heads, base tarball, PRs, reviews, commit status. |
 | `factory/defaults/dod/` | Shipped definition-of-done files. `init` will copy them. |
 | `scripts/build_pyz.py` | Builds `dist/factory.pyz`, byte for byte reproducible. |
 | `tests/` | Unit tests. No network. |
+| `tests/fixtures/github/` | Hand-written GitHub responses. Spike S3 replaces them with recorded ones. |
 
 ## Commands
 

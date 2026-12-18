@@ -1,0 +1,23 @@
+{
+  "permission": "read",
+  "role_name": "read",
+  "user": {
+    "login": "carol",
+    "id": 1003,
+    "node_id": "U_kgDO1003",
+    "avatar_url": "https://avatars.githubusercontent.com/u/1003?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/carol",
+    "html_url": "https://github.com/carol",
+    "type": "User",
+    "site_admin": false,
+    "permissions": {
+      "admin": false,
+      "maintain": false,
+      "push": false,
+      "triage": false,
+      "pull": true
+    },
+    "role_name": "read"
+  }
+}

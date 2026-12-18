@@ -1,0 +1,10 @@
+{
+  "ref": "refs/heads/main",
+  "node_id": "REF_kwDOAAAAAAAAAAg",
+  "url": "https://api.github.com/repos/example-org/example-repo/git/refs/heads/main",
+  "object": {
+    "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+    "type": "commit",
+    "url": "https://api.github.com/repos/example-org/example-repo/git/commits/6dcb09b5b57875f334f61aebed695e2e4193db5e"
+  }
+}

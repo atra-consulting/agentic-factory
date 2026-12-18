@@ -1,0 +1,5 @@
+{
+  "url": "https://api.github.com/teams/42/memberships/bob",
+  "role": "member",
+  "state": "pending"
+}
