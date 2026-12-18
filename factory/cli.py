@@ -60,6 +60,8 @@ def build_parser() -> argparse.ArgumentParser:
     ck = sub.add_parser("check", help="cloud and local: run the checks of 12.8")
     ck.add_argument("--workdir", default=None,
                     help="folder holding in/ and out/ (default: $FACTORY_WORKDIR, else the current folder)")
+    px = sub.add_parser("proxy", help="cloud: the agent job's model proxy (12.5); holds FACTORY_MODEL_TOKEN")
+    px.add_argument("--listen", default="0.0.0.0:8080", help="host:port to listen on")
     rt = sub.add_parser("run-tests", help="cloud: run test_command on base plus patch")
     rt.add_argument("--trial", action="store_true", help="base commit only, no patch")
     rt.add_argument("--workdir", default=None,
@@ -193,6 +195,22 @@ def cmd_publish(repo: Path, workdir: str | None, environ, err: TextIO, **hooks) 
                        log=lambda line: err.write(f"factory publish: {line}\n"), **hooks)
 
 
+def cmd_proxy(listen: str, environ, err: TextIO, serve=None) -> Exit:
+    """No repo and no env allowlist: it runs in a stock Python container whose
+    image variables are not the runner's. It reads one variable."""
+    from factory import proxy
+    token = environ.get("FACTORY_MODEL_TOKEN", "")
+    if not token or token == proxy.PLACEHOLDER:
+        raise FactoryExit(Exit.CRASH, "FACTORY_MODEL_TOKEN must hold the real model token")
+    host, sep, port = listen.rpartition(":")
+    if not sep or not port.isdigit() or not host:
+        raise FactoryExit(Exit.CRASH, f"--listen {listen!r} is not host:port")
+    err.write(f"factory proxy: listening on {host}:{port}\n")
+    err.flush()
+    (serve or proxy.serve)(token, host, int(port))
+    return Exit.OK
+
+
 def cmd_run_tests(repo: Path, workdir: str | None, trial: bool, environ, err: TextIO, **hooks) -> Exit:
     from factory import run_tests
     _init_gate(repo, err)
@@ -324,6 +342,8 @@ def run(argv: Sequence[str] | None = None, out: TextIO | None = None, err: TextI
             return int(cmd_failure(repo, os.environ, err))
         if name == "publish" and not args.local:
             return int(cmd_publish(repo, args.workdir, os.environ, err))
+        if name == "proxy":
+            return int(cmd_proxy(args.listen, os.environ, err))
         if name == "run-tests":
             return int(cmd_run_tests(repo, args.workdir, args.trial, os.environ, err))
         if name == "guard":
