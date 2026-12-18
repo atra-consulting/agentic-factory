@@ -84,6 +84,11 @@ class LintTest(unittest.TestCase):
         self.assertNotEqual(bad, self.good)
         self.assertTrue(any("FACTORY_GIT_TOKEN" in f for f in workflow.lint(bad).failures))
 
+    def test_artifact_pattern_refused(self):
+        bad = self.good.replace("with: { name: factory-in-fetch,", 'with: { pattern: "factory-in-*", merge-multiple: true,', 1)
+        self.assertNotEqual(bad, self.good)
+        self.assertTrue(any("by pattern" in f for f in workflow.lint(bad).failures))
+
     def test_wrong_environment(self):
         bad = self.good.replace("environment: factory-agent", "environment: production")
         self.assertTrue(any("factory-agent" in f for f in workflow.lint(bad).failures))

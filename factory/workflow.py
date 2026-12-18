@@ -120,6 +120,8 @@ def lint(text: str, factory_workflow: bool = True) -> LintReport:
     for n, script in _run_blocks(lines):
         if "${{" in script:
             r.failures.append(f"line {n}: expression inside run: (pass it through env:)")
+    if any(re.search(r"\bpattern:", ln) for ln in lines):
+        r.failures.append("artifact download by pattern: name each artifact, so no job can shadow another's")
     if not any(re.match(r"^permissions:", ln) for ln in lines):
         r.warnings.append("no top-level permissions: block")
     if any("pull_request_target" in ln for ln in lines):

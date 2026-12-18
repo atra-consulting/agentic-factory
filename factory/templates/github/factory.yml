@@ -153,7 +153,9 @@ jobs:
           curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory.pyz" '{{core_url}}'
           echo '{{core_sha256}}  '"$RUNNER_TEMP/factory.pyz" | sha256sum -c --quiet -
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { pattern: "factory-in-*", merge-multiple: true, path: "${{ runner.temp }}/factory/in" }
+        with: { name: factory-in-guard, path: "${{ runner.temp }}/factory/in" }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: factory-in-fetch, path: "${{ runner.temp }}/factory/in" }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: factory-out-agent, path: "${{ runner.temp }}/factory/out" }
       - id: run
@@ -224,7 +226,9 @@ jobs:
           curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory.pyz" '{{core_url}}'
           echo '{{core_sha256}}  '"$RUNNER_TEMP/factory.pyz" | sha256sum -c --quiet -
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { pattern: "factory-in-*", merge-multiple: true, path: "${{ runner.temp }}/factory/in" }
+        with: { name: factory-in-guard, path: "${{ runner.temp }}/factory/in" }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: factory-in-fetch, path: "${{ runner.temp }}/factory/in" }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: factory-out-agent, path: "${{ runner.temp }}/factory/out" }
       - id: run
