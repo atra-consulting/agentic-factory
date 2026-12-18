@@ -660,7 +660,7 @@ def _guard_file(ctx: _Ctx, phase: str, runkey: str, approved: str | None,
     base = intent.f("base") if intent is not None else s.default_head
     return {
         "version": 1, "key": s.key, "phase": phase, "run": s.run_id, "runkey": runkey,
-        "ref": f"factory/{s.key}", "base": base, "input": humans[-1].id if humans else None,
+        "ref": s.ref, "base": base, "input": humans[-1].id if humans else None,
         "intent": commits["intent"], "spec": commits["spec"], "plan": commits["plan"],
         "framework": framework, "change": change,
         "tickethash": markers.ticket_hash(s.title, s.body), "approver": approver,

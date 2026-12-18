@@ -39,12 +39,12 @@ SECRET_PATTERNS = tuple(re.compile(p) for p in (
 ))
 
 # Rendered content (spec, plan): what a Markdown viewer would fetch or hide.
-REMOTE_IMAGE = re.compile(r"!\[[^\]]*\]\(\s*<?(//|\\\\|[a-z][a-z0-9+.-]*:)", re.IGNORECASE)
-REMOTE_LINK = re.compile(r"\]\(\s*<?(//|\\\\)")          # protocol-relative link destination
+REMOTE_IMAGE = re.compile(r"!\[[^\]]*\]\(\s*<?\s*(//|\\\\|[a-z][a-z0-9+.-]*:)", re.IGNORECASE)
+REMOTE_LINK = re.compile(r"\]\(\s*<?\s*(//|\\\\)")          # protocol-relative link destination
 # Strict rules instead of a Markdown parser (stdlib only): every inline link
 # destination must be a plain relative path or a strict github.com URL; no
 # entity references; no `scheme:/` or `scheme:\` outside an allowed URL.
-LINK_DEST = re.compile(r"\]\(\s*<?([^)\s>]*)")
+LINK_DEST = re.compile(r"\]\(\s*<?\s*([^)\s>]*)")
 SAFE_RELATIVE = re.compile(r"(?!/)[A-Za-z0-9._~/#-]*")
 STRICT_GITHUB = re.compile(r"https://github\.com/[A-Za-z0-9._~/#=-]*")
 ENTITY = re.compile(r"&(#[0-9]+|#x[0-9a-f]+|[a-z][a-z0-9]*);", re.IGNORECASE)
@@ -298,25 +298,34 @@ def _row_content(inp: Inputs, r: Report, phase: str, changes: list[FileChange]) 
             if line.lstrip().startswith(("FACTORY v", "[AI]")):
                 r.fail("marker_forgery", f"{where}: starts like a factory marker")
             if deliverable:
-                if REMOTE_IMAGE.search(line):
-                    r.fail("rendered_content", f"{where}: remote image")
                 if "<!--" in line:
                     r.fail("rendered_content", f"{where}: HTML comment")
                 elif RAW_HTML.search(line):
                     r.fail("rendered_content", f"{where}: raw HTML")
-                if LINK_DEF.match(line):
-                    r.fail("rendered_content", f"{where}: link reference definition")
                 if ENTITY.search(line):
                     r.fail("rendered_content", f"{where}: HTML entity reference")
-                if REMOTE_LINK.search(line) or WWW_AUTOLINK.search(line):
+                if WWW_AUTOLINK.search(line):
                     r.fail("rendered_content", f"{where}: link to another host")
-                for m in LINK_DEST.finditer(line):
-                    dest = m.group(1)
-                    if not (SAFE_RELATIVE.fullmatch(dest) or STRICT_GITHUB.fullmatch(dest)):
-                        r.fail("rendered_content", f"{where}: link destination is not a plain path or github.com")
                 for m in ANY_SCHEME.finditer(line):
                     if not STRICT_GITHUB.match(line[m.start():]):
                         r.fail("rendered_content", f"{where}: link to another host")
+        if deliverable:
+            _link_rules("\n".join(ch.added), ch.path, r)
+
+
+def _link_rules(text: str, where: str, r: Report) -> None:
+    """Link syntax may span lines (CommonMark allows a newline after `](`),
+    so these rules run on a file's added text as one block."""
+    if REMOTE_IMAGE.search(text):
+        r.fail("rendered_content", f"{where}: remote image")
+    if re.search(r"^ {0,3}\[[^\]]+\]:", text, re.MULTILINE):
+        r.fail("rendered_content", f"{where}: link reference definition")
+    if REMOTE_LINK.search(text):
+        r.fail("rendered_content", f"{where}: link to another host")
+    for m in LINK_DEST.finditer(text):
+        dest = m.group(1)
+        if not (SAFE_RELATIVE.fullmatch(dest) or STRICT_GITHUB.fullmatch(dest)):
+            r.fail("rendered_content", f"{where}: link destination is not a plain path or github.com")
 
 
 def _row_posted(inp: Inputs, r: Report) -> None:

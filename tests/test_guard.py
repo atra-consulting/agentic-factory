@@ -186,6 +186,7 @@ class Gate1Test(unittest.TestCase):
         self.assertEqual(d.actions[0].fields["actor"], GATE1)
         self.assertEqual(runfiles.validate_guard(dict(d.guard_file)), [])
         self.assertEqual(d.guard_file["base"], BASE)
+        self.assertEqual(d.guard_file["ref"], "main")  # the workflow's ref, not the factory branch
 
     def test_markers_render(self):
         d = Story().move("intent", GATE1).decide()

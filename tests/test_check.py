@@ -181,7 +181,9 @@ class RowsTest(unittest.TestCase):
                      "http://github.com/x", "https://github.com:8443/x", "[x](https:/\\evil.example)",
                      "[x](&#x2F;&#x2F;evil.example)", "[x](HTTPS&colon;//evil.example)", "[x](javascript:alert(1))",
                      "[x](data:text/html,hi)", "[x](\\/evil.example)", "see https:\\\\evil.example",
-                     "[x](https://github.com.evil.example)", "[x](/../../evil)"):
+                     "[x](https://github.com.evil.example)", "[x](/../../evil)", "[x](\n//evil.example/a)",
+                     "[x](<\n//evil.example>)", "![x](\n  https://evil.example/p.png)", "[r]:\n  //evil.example",
+                     "[r]: <//evil.example>"):
             def edit(root, line=line):
                 spec_edit(root)
                 write(root, f"{CH}/proposal.md", f"# Proposal\n\n{line}\n")
