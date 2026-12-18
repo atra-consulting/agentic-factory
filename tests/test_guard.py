@@ -448,6 +448,40 @@ class OtherRowsTest(unittest.TestCase):
         d = s.move("intent", GATE1).decide()
         self.assertEqual((d.outcome, actions(d)[0][1]), ("run", "gate1"))
 
+    def test_moves_before_reset_do_not_count(self):
+        s = Story().move("intent", GATE1).bot("stop", reason="check_failed").move("stopped", BOT, bot=True)
+        s.unstop(GATE1)
+        # Back in backlog. The intent label reappears with no new move event
+        # (for example, the timeline lost it). The old Gate 1 move must not count.
+        s.labels.add(LBL["intent"])
+        d = s.decide()
+        self.assertEqual(d.outcome, "refuse")
+        self.assertIn("no labeled event", d.reason)
+
+    def test_reset_by_non_gate1_actor_does_not_count(self):
+        s = Story().gate1().bot("stop", reason="check_failed").move("stopped", BOT, bot=True)
+        s.unstop(STRANGER)
+        s.move("intent", GATE1)
+        self.assertEqual(s.decide().outcome, "ignore")  # the stop marker still holds
+
+    def test_gate1_body_edited_after_move(self):
+        s = Story().move("intent", GATE1)
+        s.body_edited_at = s.t + 1
+        self.assertIn("ticket_changed", s.decide(now=s.t + 20).reason)
+
+    def test_edited_comment_counts_at_edit_time(self):
+        s = Story().at_intent_review()
+        s.comments.insert(0, Comment("early", GATE1, False, "[Human] fine", 10, True, edited_at=s.t + 1))
+        s.tick()
+        s.move("spec", GATE1)
+        d = s.decide()
+        self.assertEqual((d.phase, actions(d)[0]), ("intent", ("set_state", "intent")), d.reason)
+
+    def test_malformed_marker_comment_still_counts(self):
+        s = Story().at_intent_review().human(GATE1, "objection\nFACTORY v1 kind=garbage").move("spec", GATE1)
+        d = s.decide()
+        self.assertEqual(d.phase, "intent", d.reason)
+
     def test_code_review(self):
         s = Story().at_plan_review().move("code_review", BOT, bot=True)
         self.assertIn("no pull request", s.decide().reason)

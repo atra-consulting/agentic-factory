@@ -46,6 +46,12 @@ class Comment:
     at: int
     edited: bool
     on_pr: bool = False
+    edited_at: int | None = None    # last edit time, when the host gives one
+
+    @property
+    def effective_at(self) -> int:
+        """An edited comment counts as input at its edit time."""
+        return max(self.at, self.edited_at or self.at)
 
 
 @dataclass(frozen=True)
@@ -212,21 +218,24 @@ class _Ctx:
         return out
 
     def human_comments(self, since: int = 0) -> list[Comment]:
-        """Authorized `[Human]` comments: by a comment author, not the bot,
-        holding no marker. Local markers do not count (7.5)."""
+        """Authorized `[Human]` comments: by a comment author, not the bot.
+        Only a valid `local-*` marker makes a comment not count (7.5). A
+        malformed marker line still counts as a comment. Edited comments
+        count at their edit time. Sorted by that time."""
         out = []
         for c in self.s.comments:
-            if c.at < since or c.author_is_bot or c.author == self.bot:
+            if c.effective_at < since or c.author_is_bot or c.author == self.bot:
                 continue
             if not self.is_comment_author(c.author):
                 continue
             try:
-                if markers.extract(c.body) is not None:
-                    continue
+                m = markers.extract(c.body)
             except markers.MarkerError:
+                m = None
+            if m is not None and m.kind.startswith("local-"):
                 continue
             out.append(c)
-        return out
+        return sorted(out, key=lambda c: (c.effective_at, c.id))
 
     def run_key(self, phase: str, approved: str | None = None) -> str:
         humans = self.human_comments(self.reset_at)
@@ -247,8 +256,9 @@ class _Ctx:
         return found[-1] if found else None
 
     def label_moves_into(self, state: str) -> list[LabelEvent]:
+        """Moves since the last valid reset only: older moves never count."""
         label = self.cfg["tracker"]["states"].get(state)
-        return [e for e in self.s.label_events if e.added and e.label == label]
+        return [e for e in self.s.label_events if e.added and e.label == label and e.at >= self.reset_at]
 
 
 # --- main ---------------------------------------------------------------------------
@@ -278,9 +288,12 @@ def decide(s: Snapshot) -> Decision:
     if "stopped" in states:
         return _ignore("ticket is stopped")
 
-    # Reset: a person moved the ticket out of stopped. Older bot markers no longer count.
+    # Reset: a Gate 1 actor moved the ticket out of stopped (7.6). Older bot
+    # markers and label moves no longer count. A removal by anyone else is
+    # no reset.
     stopped_label = cfg["tracker"]["states"]["stopped"]
-    outs = [e for e in s.label_events if not e.added and e.label == stopped_label]
+    outs = [e for e in s.label_events if not e.added and e.label == stopped_label
+            and not e.actor_is_bot and e.actor != ctx.bot and ctx.in_role(e.actor, "gate1_actors")]
     ctx.reset_at = outs[-1].at if outs else 0
 
     try:
@@ -389,6 +402,8 @@ def _gate1(ctx: _Ctx) -> Decision:
         return _refuse("actor_not_allowed", f"{move.actor} is not in gate1_actors", ctx=ctx)
     if not ctx.in_role(s.reporter, "reporters"):
         return _refuse("actor_not_allowed", f"reporter {s.reporter} is not in reporters", ctx=ctx)
+    if s.body_edited_at is not None and s.body_edited_at > move.at:
+        return _refuse("ticket_changed", "the description was edited after the Gate 1 move", ctx=ctx)
     caps = _check_caps(ctx, "intent")
     if caps:
         return caps
@@ -425,7 +440,8 @@ def _verify_gate(ctx: _Ctx, phase: str, gate: str, doc: _Marker) -> Decision:
         return _refuse("actor_not_allowed", f"{move.actor} is not in {role}", ctx=ctx, phase=phase)
 
     # An authorized comment between the marker and the move voids the move (7.5).
-    open_comments = [c for c in ctx.human_comments(doc.comment.at) if c.at <= move.at and c.at > doc.comment.at]
+    open_comments = [c for c in ctx.human_comments(doc.comment.at)
+                     if doc.comment.at < c.effective_at <= move.at]
     if open_comments:
         back = DOC_KIND_BEFORE[phase]
         runkey = ctx.run_key(back)
@@ -545,7 +561,7 @@ def _file_of_kind(block, change: str, kind: str, path: str) -> bool:
 def _waiting_or_review(ctx: _Ctx, state: str, phase: str) -> Decision:
     last = ctx.latest("questions", "assumptions", "assess", "intent", "spec", "plan", "build")
     since = last.comment.at if last else ctx.reset_at
-    comments = [c for c in ctx.human_comments(since) if c.at > since]
+    comments = [c for c in ctx.human_comments(since) if c.effective_at > since]
     if not comments:
         return _ignore(f"{state}: no new authorized comment")
     approved = ctx.approved_commit()
