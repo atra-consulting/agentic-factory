@@ -1,4 +1,4 @@
-# Steps 3 and 4: Choices Where the Design Is Silent
+# Steps 3 to 5: Choices Where the Design Is Silent
 
 Review these. Each one is provisional until a person agrees.
 
@@ -27,6 +27,20 @@ Review these. Each one is provisional until a person agrees.
 16. **Size caps.** At most 500 comments and one million characters (ticket plus comments). Over that: exit 3. Fetch never drops comments silently.
 17. **API URL.** Fixed to `https://api.github.com`. A runner variable such as `GITHUB_API_URL` cannot redirect the token. GitHub Enterprise Server is later.
 18. **Exit codes.** An env violation or a bad `in/guard.json` is exit 1. A tracker error is exit 5. A changed or closed ticket, a missing approval or a bad `in/authors.json` is exit 3.
+
+## Step 5: Harness Adapter and `factory agent`
+
+19. **Claude Code flags.** `-p --bare --restricted --strict-mcp-config --no-session-persistence --output-format json --tools <list>`, with `--disallowedTools WebFetch WebSearch` and `--allowedTools` last. `--restricted` ignores user, project and local settings, so a user's allow rules cannot widen the list (spike S1 finding). `--tools` names only the built-in tools the entries need, since bare mode turns on Bash, Edit and Read by default (S4).
+20. **Prompt on stdin.** No argv length limit, no clash with the variadic `--allowedTools`. Checked: `claude -p` reads stdin.
+21. **Tool mapping.** `read` gives Read, Glob and Grep. `edit` gives Edit. `write` gives Write. `shell(<argv>)` gives `Bash(<argv>)`. After `{change}` expands, an argv may hold only letters, digits, space and `._/=-`, single spaces, and must start with a framework CLI. Anything else is exit 4.
+22. **Egress counts as open** until `doctor` can prove it closed (step 10). So build runs drop all shell entries, and prefix entries are dropped everywhere (12.5). The adapter logs each dropped entry. The OpenSpec build still works: its apply skill reads `tasks.md` with file tools.
+23. **The ticket data block is JSON** with `<`, `>` and `&` escaped. Ticket text can then never write the template's closing marker. Plan and build blocks hold only the comments since the approval, no title or description (12.2). Over `max_ticket_chars` or `max_comment_chars`: exit 3.
+24. **Result through `--json-schema`.** The last prompt of a phase gets a fixed instruction and a JSON schema: kind (the phase's kind or `questions`), questions, assumptions. The core adds `version` and `change`; the model never names the change. Several prompts in a phase run in order on one export; only the last returns the result.
+25. **Export and patch.** `in/base.tar` unpacks with tarfile's `data` filter plus own checks: one top folder (dropped), no `..`, no absolute paths, no hard links, no devices, size and count caps. Git runs with its Git folder outside the export and no system, global or repo hooks. The baseline force-adds every exported file. After the run, `git add -A` follows the repo's `.gitignore`, as a commit would. `out/patch` is `git diff --cached --binary --full-index --no-renames` against the baseline tree. No commit is made.
+26. **`out/harness.json`** (new file): harness version, tested version, mode, mapped tools, dropped tools, and per call the exit code, cost, turns, denial count and end reason. Never the model's text.
+27. **Clean HOME.** The harness runs with an empty temporary HOME (S2) and only the child env allowlist plus the model key. `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, `DISABLE_AUTOUPDATER` and `DISABLE_TELEMETRY` are set.
+28. **New input `FACTORY_MODEL_URL`.** The egress proxy's address (S4). Optional; `http(s)://host[:port]` only. It becomes `ANTHROPIC_BASE_URL`. The design's env list (11.4) needs this name added.
+29. **Not done in step 5:** refine, intent (the 7.7 model check) and test runs; `CLAUDE.md` through `--append-system-prompt-file` (9.3); the cost cap (no `--max-budget-usd` until caps name a cost limit); `--max-turns` (not in this version's help).
 
 ## Design Points Found
 

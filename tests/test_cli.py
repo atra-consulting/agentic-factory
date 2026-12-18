@@ -117,10 +117,10 @@ class InitGateTest(unittest.TestCase):
         self.assertIn("build step 6", err)
 
     def test_every_command_has_an_entry(self):
-        built = ("fetch",)
+        built = ("fetch", "agent")
         for name in built:
             self.assertNotIn(name, cli.NOT_BUILT)
-        for name in ("guard", "agent", "check", "run-tests", "publish", "answer", "assess",
+        for name in ("guard", "check", "run-tests", "publish", "answer", "assess",
                      "init", "doctor", "refine", "intent", "spec", "plan", "build", "test"):
             self.assertIn(name, cli.NOT_BUILT)
 

@@ -22,7 +22,6 @@ LOCAL_PHASES = ("refine", "intent", "spec", "plan", "build", "test")
 # command -> (build step or later feature, needs init complete)
 NOT_BUILT: dict[str, tuple[str, bool]] = {
     "guard": ("build step 3 (guard) and step 9 (workflow)", True),
-    "agent": ("build step 5 (after spikes S1 and S2)", True),
     "check": ("build step 6", True),
     "run-tests": ("build step 8", True),
     "publish": ("build step 7; --failure in step 8; --local is later (local mode)", True),
@@ -56,7 +55,9 @@ def build_parser() -> argparse.ArgumentParser:
     fe = sub.add_parser("fetch", help="cloud: read ticket and authorized comments")
     fe.add_argument("--workdir", default=None,
                     help="folder holding in/ and out/ (default: $FACTORY_WORKDIR, else the current folder)")
-    sub.add_parser("agent", help="cloud: run the harness headless")
+    ag = sub.add_parser("agent", help="cloud: run the harness headless")
+    ag.add_argument("--workdir", default=None,
+                    help="folder holding in/ and out/ (default: $FACTORY_WORKDIR, else the current folder)")
     sub.add_parser("check", help="cloud and local: run the checks of 12.8")
     rt = sub.add_parser("run-tests", help="cloud: run test_command on base plus patch")
     rt.add_argument("--trial", action="store_true", help="base commit only, no patch")
@@ -142,6 +143,14 @@ def cmd_fetch(repo: Path, workdir: str | None, environ, err: TextIO, make_tracke
         return fetch.run(cfg, repo, wd, environ, make_tracker or _github_tracker)
     except HttpError as exc:
         raise FactoryExit(Exit.TRANSPORT, f"tracker: {exc}") from None
+
+
+def cmd_agent(repo: Path, workdir: str | None, environ, err: TextIO, **hooks) -> Exit:
+    from factory import agent
+    _init_gate(repo, err)
+    cfg = _load_config(repo)
+    wd = Path(workdir or environ.get("FACTORY_WORKDIR") or ".")
+    return agent.run(cfg, repo, wd, environ, log=lambda line: err.write(f"factory agent: {line}\n"), **hooks)
 
 
 def cmd_config_validate(repo: Path, as_json: bool, out: TextIO) -> Exit:
@@ -232,6 +241,8 @@ def run(argv: Sequence[str] | None = None, out: TextIO | None = None, err: TextI
             return int(cmd_config_show(repo, args.effective, args.json, out))
         if name == "fetch":
             return int(cmd_fetch(repo, args.workdir, os.environ, err))
+        if name == "agent":
+            return int(cmd_agent(repo, args.workdir, os.environ, err))
         step, needs_init = NOT_BUILT[name]
         if needs_init:
             missing = config.init_problems(repo)

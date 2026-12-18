@@ -12,7 +12,9 @@ from typing import Mapping
 
 FACTORY_INPUTS = ("FACTORY_KEY", "FACTORY_PHASE_HINT", "FACTORY_FRAMEWORK")
 FACTORY_SECRETS = ("FACTORY_TRACKER_TOKEN", "FACTORY_GIT_TOKEN", "FACTORY_MODEL_TOKEN")
-FACTORY_ALLOWED = (*FACTORY_SECRETS, "FACTORY_CONFIG", "FACTORY_WORKDIR", *FACTORY_INPUTS)
+# FACTORY_MODEL_URL: the egress proxy's address for the agent job (S4; step 5
+# choice, not in the design's list).
+FACTORY_ALLOWED = (*FACTORY_SECRETS, "FACTORY_CONFIG", "FACTORY_WORKDIR", "FACTORY_MODEL_URL", *FACTORY_INPUTS)
 
 # Which secrets each job may hold (11.4).
 JOB_SECRETS: dict[str, tuple[str, ...]] = {
