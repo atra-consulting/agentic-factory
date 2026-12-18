@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "init": {
+    "completed_by": "0.1.0.dev0"
+  },
+  "enabled": true,
+  "key_pattern": "^[0-9]+$",
+  "tracker": {
+    "type": "github-issues",
+    "repo": "example-org/example-repo",
+    "bot_account_id": "41898282",
+    "states": {
+      "intent": "factory:intent",
+      "intent_waiting": "factory:intent-waiting",
+      "intent_review": "factory:intent-review",
+      "spec": "factory:spec",
+      "spec_waiting": "factory:spec-waiting",
+      "spec_review": "factory:spec-review",
+      "plan": "factory:plan",
+      "plan_waiting": "factory:plan-waiting",
+      "plan_review": "factory:plan-review",
+      "build": "factory:build",
+      "build_waiting": "factory:build-waiting",
+      "build_failed": "factory:build-failed",
+      "code_review": "factory:code-review",
+      "stopped": "factory:stopped"
+    },
+    "gate1_actors": "users:1001,1002"
+  },
+  "identities": {},
+  "git_host": {
+    "type": "github",
+    "repo": "example-org/example-repo"
+  },
+  "harness": {
+    "type": "claude-code",
+    "version": "2.1.400",
+    "model": "claude-opus-5-5"
+  },
+  "frameworks": {
+    "enabled": [
+      "openspec"
+    ],
+    "openspec": {
+      "version": "2.0.0"
+    }
+  },
+  "phases": {
+    "intent": {
+      "eagerness": "unclear",
+      "max_rounds": 2,
+      "max_questions": 3
+    },
+    "spec": {
+      "eagerness": "blockers"
+    },
+    "plan": {
+      "eagerness": "blockers"
+    }
+  },
+  "gates": {
+    "intent_approvers": "users:1001",
+    "spec_approvers": "users:1001,1003",
+    "plan_approvers": "users:1002,1004"
+  },
+  "test_command": "make test",
+  "build_paths": [
+    "^src/",
+    "^tests/"
+  ]
+}

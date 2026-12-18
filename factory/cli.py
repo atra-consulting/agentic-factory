@@ -1,0 +1,215 @@
+"""Command line. Design 11.4 (commands, exit codes), 13.8, 13.9.
+
+Built in step 1: `config show` and `config validate`, the exit codes, the
+init-complete check (13.8) and the command surface. Every other command
+says which build step adds it and exits 1.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Sequence, TextIO
+
+from factory import __version__, config, jsonio
+from factory.exits import Exit, FactoryExit
+
+LOCAL_PHASES = ("refine", "intent", "spec", "plan", "build", "test")
+
+# command -> (build step or later feature, needs init complete)
+NOT_BUILT: dict[str, tuple[str, bool]] = {
+    "guard": ("build step 3 (guard) and step 9 (workflow)", True),
+    "fetch": ("build step 4", True),
+    "agent": ("build step 5 (after spikes S1 and S2)", True),
+    "check": ("build step 6", True),
+    "run-tests": ("build step 8", True),
+    "publish": ("build step 7; --failure in step 8; --local is later (local mode)", True),
+    "answer": ("later (local mode)", True),
+    "assess": ("build step 4 or later (readiness check)", True),
+    "init": ("build step 10", False),
+    "doctor": ("build step 10", False),
+    "config set": ("later (design 4.4)", False),
+    "config framework": ("later (design 4.4, framework installer)", False),
+    **{phase: ("later (local mode)", True) for phase in LOCAL_PHASES},
+}
+
+
+class _Parser(argparse.ArgumentParser):
+    """Usage errors exit 1, not argparse's 2: exit 2 means 'refused' (11.4)."""
+
+    def error(self, message: str):  # type: ignore[override]
+        self.print_usage(sys.stderr)
+        sys.stderr.write(f"{self.prog}: error: {message}\n")
+        sys.exit(int(Exit.CRASH))
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = _Parser(prog="factory", description="atra agent factory core")
+    p.add_argument("--version", action="version", version=f"factory {__version__}")
+    p.add_argument("--repo", default=".", help="repo root (default: current folder)")
+    sub = p.add_subparsers(dest="command", metavar="<command>", parser_class=_Parser)
+    sub.required = True
+
+    sub.add_parser("guard", help="cloud: re-read tracker and host, evaluate 7.6, post start")
+    sub.add_parser("fetch", help="cloud: read ticket and authorized comments")
+    sub.add_parser("agent", help="cloud: run the harness headless")
+    sub.add_parser("check", help="cloud and local: run the checks of 12.8")
+    rt = sub.add_parser("run-tests", help="cloud: run test_command on base plus patch")
+    rt.add_argument("--trial", action="store_true", help="base commit only, no patch")
+    pub = sub.add_parser("publish", help="re-verify, push, comment, move state")
+    mode = pub.add_mutually_exclusive_group()
+    mode.add_argument("--local", action="store_true")
+    mode.add_argument("--failure", action="store_true")
+
+    for phase in LOCAL_PHASES:
+        lp = sub.add_parser(phase, help=f"local: interactive {phase} session")
+        lp.add_argument("key", nargs="?")
+        lp.add_argument("--no-ticket", action="store_true")
+        lp.add_argument("--text")
+    sub.add_parser("answer", help="local: answer open cloud questions").add_argument("key")
+    sub.add_parser("assess", help="readiness check only").add_argument("key")
+
+    ini = sub.add_parser("init", help="local: assess the project and set up config")
+    ini.add_argument("--scan", action="store_true")
+    ini.add_argument("--apply", metavar="HASH")
+    ini.add_argument("--review-docs", action="store_true")
+    sub.add_parser("doctor", help="read-only setup check")
+
+    cfg = sub.add_parser("config", help="local: show, validate and change .factory/config.json")
+    csub = cfg.add_subparsers(dest="config_command", metavar="<subcommand>", parser_class=_Parser)
+    csub.required = True
+    show = csub.add_parser("show", help="print the config")
+    show.add_argument("--effective", action="store_true", help="add shipped defaults and name each source")
+    show.add_argument("--json", action="store_true", help="print JSON")
+    val = csub.add_parser("validate", help="offline checks; exit 0 or 4")
+    val.add_argument("--json", action="store_true", help="print problems as JSON")
+    cset = csub.add_parser("set", help="propose one change (later)")
+    cset.add_argument("key", nargs="?")
+    cset.add_argument("value", nargs="?")
+    cset.add_argument("--apply", metavar="HASH")
+    cset.add_argument("--accept-loosening", action="store_true")
+    fw = csub.add_parser("framework", help="add a framework or show its status (later)")
+    fwsub = fw.add_subparsers(dest="framework_command", metavar="<add|status>", parser_class=_Parser)
+    fwsub.required = True
+    fadd = fwsub.add_parser("add")
+    fadd.add_argument("name")
+    fadd.add_argument("--apply", metavar="HASH")
+    fadd.add_argument("--accept-outside", action="store_true")
+    fwsub.add_parser("status")
+    return p
+
+
+# --- config ----------------------------------------------------------------------
+
+def _load_config(repo: Path):
+    path = repo / config.CONFIG_REL
+    if not path.is_file():
+        raise FactoryExit(Exit.CONFIG_INVALID, f"{config.CONFIG_REL.as_posix()} is missing; run `factory init`")
+    try:
+        return config.load(path)
+    except jsonio.StrictJSONError as exc:
+        raise FactoryExit(Exit.CONFIG_INVALID, f"{config.CONFIG_REL.as_posix()}: {exc}") from None
+
+
+def cmd_config_validate(repo: Path, as_json: bool, out: TextIO) -> Exit:
+    cfg = _load_config(repo)
+    report = config.validate(cfg, repo=repo)
+    if as_json:
+        out.write(json.dumps({
+            "ok": report.ok,
+            "problems": [{"path": p.path, "message": p.message} for p in report.problems],
+            "nulls": report.nulls,
+        }, indent=2) + "\n")
+    else:
+        for problem in report.problems:
+            out.write(f"{problem}\n")
+        if report.ok:
+            out.write(f"ok: {config.CONFIG_REL.as_posix()} passes all checks\n")
+            if report.nulls and not report.enabled:
+                out.write(f"note: {len(report.nulls)} required value(s) still null; allowed while `enabled` is false\n")
+        else:
+            out.write(f"{len(report.problems)} problem(s)\n")
+    return Exit.OK if report.ok else Exit.CONFIG_INVALID
+
+
+def cmd_config_show(repo: Path, effective: bool, as_json: bool, out: TextIO) -> Exit:
+    cfg = _load_config(repo)
+    if not effective:
+        if as_json:
+            out.write(jsonio.dumps(cfg))
+        else:
+            for path, value in config.flatten(cfg):
+                out.write(f"{path} = {json.dumps(value, ensure_ascii=False)}\n")
+        return Exit.OK
+    report = config.validate(cfg)
+    if not isinstance(cfg, dict) or any(p.path == "(root)" for p in report.problems):
+        raise FactoryExit(Exit.CONFIG_INVALID, "the config is not an object; run `factory config validate`")
+    try:
+        eff, sources = config.effective(cfg)
+    except (AttributeError, TypeError):
+        raise FactoryExit(Exit.CONFIG_INVALID, "the config is too broken to fill defaults; run `factory config validate`") from None
+    rows = []
+    for path, value in config.flatten(eff):
+        rows.append((path, value, _source_for(path, sources)))
+    if as_json:
+        out.write(json.dumps([{"key": k, "value": v, "source": s} for k, v, s in rows],
+                             indent=2, ensure_ascii=False) + "\n")
+    else:
+        for path, value, source in rows:
+            out.write(f"{path} = {json.dumps(value, ensure_ascii=False)}  ({source})\n")
+    if not report.ok:
+        sys.stderr.write(f"warning: the config has {len(report.problems)} problem(s); run `factory config validate`\n")
+    return Exit.OK
+
+
+def _source_for(path: str, sources: dict[str, str]) -> str:
+    while path:
+        if path in sources:
+            return sources[path]
+        path = path.rpartition(".")[0]
+    return config.SOURCE_FILE
+
+
+# --- main ------------------------------------------------------------------------
+
+def _command_name(args: argparse.Namespace) -> str:
+    if args.command == "config":
+        if args.config_command == "framework":
+            return "config framework"
+        return f"config {args.config_command}"
+    return args.command
+
+
+def run(argv: Sequence[str] | None = None, out: TextIO | None = None, err: TextIO | None = None) -> int:
+    out = out or sys.stdout
+    err = err or sys.stderr
+    args = build_parser().parse_args(argv)
+    repo = Path(args.repo)
+    name = _command_name(args)
+    try:
+        if name == "config validate":
+            return int(cmd_config_validate(repo, args.json, out))
+        if name == "config show":
+            return int(cmd_config_show(repo, args.effective, args.json, out))
+        step, needs_init = NOT_BUILT[name]
+        if needs_init:
+            missing = config.init_problems(repo)
+            if missing:
+                err.write("factory: init is not complete; run `factory init`\n")
+                for item in missing:
+                    err.write(f"  - {item}\n")
+                return int(Exit.INIT_INCOMPLETE)
+        err.write(f"factory {name}: not built yet ({step})\n")
+        return int(Exit.CRASH)
+    except FactoryExit as exc:
+        err.write(f"factory: {exc.message}\n")
+        return int(exc.code)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    if sys.version_info < (3, 12):
+        sys.stderr.write("factory needs Python 3.12 or newer\n")
+        return int(Exit.CRASH)
+    return run(argv)

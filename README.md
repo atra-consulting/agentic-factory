@@ -2,17 +2,45 @@
 
 A project-neutral agent factory. It takes a ticket, interviews people, writes intent, spec and plan with a spec-driven development (SDD) framework, builds the code with a coding agent, and opens a pull request. People approve at five gates. The factory never merges.
 
-**Status:** design only. Nothing is built yet.
+**Status:** build step 1 of 10 is done: config schema, markers, file schemas, CLI skeleton and exit codes. Spikes S1 to S4 are planned, not run.
 
 ## Where the Design Lives
 
-The full design is in the Almanach repo: `docs/factory/00-index.md` (branch `blueprint-factory-init`, PR #28). This repo holds the decisions as architectural decision records (ADRs) and, later, the code.
+The full design is in the Almanach repo: `docs/factory/00-index.md` (branch `blueprint-factory-init`, PR #28). This repo holds the decisions as architectural decision records (ADRs) and the code.
 
 - `docs/adr/`: one file per decision. Start at `docs/adr/README.md`.
+- `docs/spikes/`: experiments that answer open questions before build step 5.
+- `docs/notes/step-1-choices.md`: what step 1 decided where the design is silent. Review it.
 
 ## First Slice
 
 GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 4.4 for the cut and the build order.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `factory/cli.py` | Commands and exit codes (11.4). `config show` and `config validate` work. Other commands name their build step. |
+| `factory/config.py` | Config schema, validation and effective values (8.6, 13.8, 13.9). |
+| `factory/shipped.py` | Shipped lists: protected paths, forbidden flags and env, caps, states, the OpenSpec block. |
+| `factory/markers.py` | Marker grammar, run keys, ticket and file hashes (8.8). |
+| `factory/runfiles.py` | Schemas for `in/guard.json`, `out/result.json`, `out/verdict.json` and the Q&A summary (8.9). |
+| `factory/envcheck.py` | Environment allowlist per job and child-process environment (11.4). |
+| `factory/dod.py` | Definition-of-done file parser (7.9). Provisional grammar (OQ 60). |
+| `factory/defaults/dod/` | Shipped definition-of-done files. `init` will copy them. |
+| `scripts/build_pyz.py` | Builds `dist/factory.pyz`, byte for byte reproducible. |
+| `tests/` | Unit tests. No network. |
+
+## Commands
+
+- Tests: `python3 -I -m unittest discover -s tests -t .`
+- Build: `python3 -I scripts/build_pyz.py` prints the sha256 and the path.
+- Run: `python3 -I dist/factory.pyz --repo <project> config validate`
+- Show config with defaults and sources: `python3 -I dist/factory.pyz --repo <project> config show --effective`
+
+## Exit Codes
+
+0 ok. 1 crash, usage error or not built yet. 2 refused. 3 check failed. 4 config invalid. 5 transport error. 6 tests failed twice. 7 `init` not complete. 10 ignored.
 
 ## Rules
 
