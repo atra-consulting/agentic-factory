@@ -595,6 +595,71 @@ def _processed(ctx: _Ctx, runkey: str) -> bool:
     return any(m.f("runkey") == runkey and m.marker.is_result for m in ctx.valid)
 
 
+# --- publish's re-verification (6.7) ------------------------------------------------
+
+COMPARED = ("ref", "base", "intent", "spec", "plan", "framework", "change", "tickethash", "approver", "phase")
+
+
+def reverify(s: Snapshot, doc: Mapping) -> list[str]:
+    """Re-run the guard logic for a run that is about to publish.
+
+    Returns problems; empty means publish may go on. Compares the 6.7 fields
+    with `in/guard.json`, re-checks the approval chain (7.5), the run's own
+    `start` lock, and that the ticket is still in the run's working state.
+    Not compared: the run key, newer comments (6.7).
+    """
+    cfg = s.config
+    if cfg.get("enabled") is not True:
+        return ["kill_switch: enabled is false"]
+    out: list[str] = []
+    if s.ref != cfg["git_host"]["default_branch"] or doc.get("ref") != s.ref:
+        out.append(f"ref: the run is on {s.ref}, guard.json says {doc.get('ref')}")
+    phase = doc["phase"]
+    ctx = _Ctx(s)
+    states = {ctx.state_of_label[lb] for lb in s.labels if lb in ctx.state_of_label}
+    if not s.issue_open:
+        out.append("the ticket was closed")
+    if states != {phase}:
+        out.append(f"the ticket left the {phase} state: {sorted(states)}")
+    stopped_label = cfg["tracker"]["states"]["stopped"]
+    outs = [e for e in s.label_events if not e.added and e.label == stopped_label
+            and not e.actor_is_bot and e.actor != ctx.bot and ctx.in_role(e.actor, "gate1_actors")]
+    ctx.reset_at = outs[-1].at if outs else 0
+    try:
+        ctx.valid = [m for m in ctx.bot_markers(ctx.reset_at) if not m.comment.edited]
+    except markers.MarkerError as exc:
+        return out + [f"marker_edited: {exc}"]
+    if any(c.at >= ctx.reset_at and c.author == ctx.bot and c.author_is_bot and c.edited for c in s.comments):
+        out.append("marker_edited: a bot comment was edited")
+    if ctx.latest("stop") is not None:
+        out.append("a stop marker exists")
+
+    runkey = doc["runkey"]
+    starts = [m for m in ctx.valid if m.kind == "start" and m.f("runkey") == runkey]
+    if not starts or starts[-1].f("run") != doc["run"]:
+        out.append("no start marker of this run for its run key")
+    if _processed(ctx, runkey):
+        out.append("the run key already has a result marker")
+
+    want = _guard_file(ctx, phase, runkey, None)
+    for name in COMPARED:
+        if want.get(name) != doc.get(name):
+            out.append(f"{name}: guard.json says {doc.get(name)!r}, the ticket now says {want.get(name)!r}")
+    if doc.get("input") is not None and doc["input"] not in {c.id for c in ctx.human_comments(ctx.reset_at)}:
+        out.append("input: the comment the run answers is gone or no longer counts")
+
+    if phase in DOC_KIND_BEFORE:
+        prior = ctx.latest(DOC_KIND_BEFORE[phase])
+        gate = ctx.latest(GATE_OF_PHASE[phase])
+        if prior is None or gate is None or gate.f("commit") != prior.f("commit"):
+            out.append(f"the {GATE_OF_PHASE[phase]} approval does not bind the latest {DOC_KIND_BEFORE[phase]}")
+        else:
+            bad = _verify_chain(ctx, phase, prior)
+            if bad is not None:
+                out.append(f"{bad[0]}: {bad[1]}")
+    return out
+
+
 # --- code review --------------------------------------------------------------------
 
 

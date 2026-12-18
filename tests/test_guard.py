@@ -504,5 +504,67 @@ class OtherRowsTest(unittest.TestCase):
         self.assertIn(s.decide().outcome, ("run", "ignore", "refuse", "move"))
 
 
+
+class ReverifyTest(unittest.TestCase):
+    """Publish's re-check: a spec run started at Gate 2, then the world moves on."""
+
+    def started(self):
+        st = Story().at_intent_review().move("spec", GATE1)
+        d = st.decide()
+        self.assertEqual(d.outcome, "run", d.reason)
+        for a in d.actions:  # the guard posts gate2 and start
+            if a.kind == "post_marker":
+                st.comments.append(Comment(f"c{st.tick()}", BOT, True,
+                                           "[AI] x\n\n" + markers.format_marker(a.marker_kind, dict(a.fields)),
+                                           st.t, False))
+        return st, dict(d.guard_file)
+
+    def test_clean(self):
+        st, doc = self.started()
+        self.assertEqual(guard.reverify(st.snap(), doc), [])
+
+    def test_new_comment_is_fine(self):
+        st, doc = self.started()
+        st.human(GATE1, "[Human] one more thing")
+        self.assertEqual(guard.reverify(st.snap(), doc), [])
+
+    def test_ticket_edited(self):
+        st, doc = self.started()
+        st.body = BODY + "x"
+        self.assertTrue(any(p.startswith("tickethash") for p in guard.reverify(st.snap(), doc)))
+
+    def test_moved_away(self):
+        st, doc = self.started()
+        st.move("intent_review", GATE1)
+        self.assertTrue(any("left the spec state" in p for p in guard.reverify(st.snap(), doc)))
+
+    def test_result_already_posted(self):
+        st, doc = self.started()
+        st.bot("spec", phase="spec", runkey=doc["runkey"], commit=SPEC_C, base=BASE, framework="openspec",
+               change=CHANGE, hash=h(SPEC_C), assumes=[], source="drafted")
+        self.assertTrue(any("already has a result" in p for p in guard.reverify(st.snap(), doc)))
+
+    def test_other_run(self):
+        st, doc = self.started()
+        self.assertTrue(guard.reverify(st.snap(), doc | {"run": "someone-else"}))
+
+    def test_field_tampering(self):
+        st, doc = self.started()
+        for field, value in (("intent", "f" * 40), ("change", "999"), ("base", "e" * 40), ("phase", "plan"),
+                             ("ref", "dev"), ("approver", "1003")):
+            with self.subTest(field):
+                self.assertTrue(guard.reverify(st.snap(), doc | {field: value}))
+
+    def test_branch_moved(self):
+        st, doc = self.started()
+        self.assertTrue(guard.reverify(st.snap(branch_head="f" * 40), doc))
+
+    def test_kill_switch(self):
+        st, doc = self.started()
+        cfg = dict(st.cfg)
+        cfg["enabled"] = False
+        self.assertEqual(guard.reverify(st.snap(config=cfg), doc), ["kill_switch: enabled is false"])
+
+
 if __name__ == "__main__":
     unittest.main()
