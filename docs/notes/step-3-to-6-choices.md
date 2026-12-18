@@ -90,6 +90,18 @@ A review of guard, fetch, agent, check and export found 14 problems. All are fix
 65. **fetch** counts an edited comment at its edit time, as the guard does. A malformed `in/authors.json` exits 3.
 66. **Export links.** No entry may sit below a symlink, and every link must resolve inside the export after unpacking. This holds even on Python versions whose `data` filter had bypasses.
 
+## Step 8: Test Job and Failure Job
+
+67. **`factory run-tests`.** Unpacks `in/base.tar`, applies `out/patch` with `git apply --index`, runs `test_command` (split with `shlex`) in that tree. At most two tries sharing `step_minutes`; the first gets half. A timeout kills the whole process group. Exit 0 on a pass, 6 when both fail.
+68. **Test env.** The child allowlist plus `HOME` (tool caches baked into the image) and `CI=true`. No factory variable, no secret.
+69. **Empty patch.** A build that asked questions has nothing to test: exit 0, and publish posts the questions.
+70. **Test log** goes to `out/test.log`, capped at 2 MB, for people only. It never enters `in/` or a prompt.
+71. **`--trial`** runs the command in the checked-out repo with no patch.
+72. **Build status.** Publish runs only after the test job passed (11.4), so a build's commit status is `success`.
+73. **Failure job inputs.** GitHub's job results say only success or failure. So the workflow passes `FACTORY_EXITS` (`job=code` pairs; `-` for skipped, empty for not finished), plus the guard's `FACTORY_RUNKEY` and `FACTORY_PHASE` outputs. These names are allowed in the failure job only. The design's env list (11.4) needs them added.
+74. **Failure job rules.** The first non-zero code in job order decides. 2, 7 and 10 post nothing. A job that started but did not finish counts as a crash. No run key (the guard started no run): nothing posted. A run key that already has a result marker: nothing posted, since the next guard run finishes an unfinished move. Otherwise: `stop` with `check_failed`, `config_invalid`, `transport_error`, `test_failed` or `crash`, then the move to `build_failed` (exit 6) or stopped. If the ticket left the run's state, the stop stays but the move is skipped.
+75. **Kill switch.** With `enabled: false` the failure job posts nothing.
+
 ## Design Points Found
 
 - **Team membership by login (fixed in step 2's adapter).** Logins can be renamed and reused. Team membership now checks that the login still names the account ID the guard saw.

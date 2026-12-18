@@ -14,7 +14,11 @@ FACTORY_INPUTS = ("FACTORY_KEY", "FACTORY_PHASE_HINT", "FACTORY_FRAMEWORK")
 FACTORY_SECRETS = ("FACTORY_TRACKER_TOKEN", "FACTORY_GIT_TOKEN", "FACTORY_MODEL_TOKEN")
 # FACTORY_MODEL_URL: the egress proxy's address for the agent job (S4; step 5
 # choice, not in the design's list).
-FACTORY_ALLOWED = (*FACTORY_SECRETS, "FACTORY_CONFIG", "FACTORY_WORKDIR", "FACTORY_MODEL_URL", *FACTORY_INPUTS)
+# The failure job's inputs (step 8 choice, not in the design's list): each
+# job's exit code, and the guard's run key and phase, all from job outputs.
+FAILURE_INPUTS = ("FACTORY_EXITS", "FACTORY_RUNKEY", "FACTORY_PHASE")
+FACTORY_ALLOWED = (*FACTORY_SECRETS, "FACTORY_CONFIG", "FACTORY_WORKDIR", "FACTORY_MODEL_URL", *FACTORY_INPUTS,
+                   *FAILURE_INPUTS)
 
 # Which secrets each job may hold (11.4).
 JOB_SECRETS: dict[str, tuple[str, ...]] = {
@@ -123,6 +127,8 @@ def check_job_env(job: str, environ: Mapping[str, str], runner_vars: tuple[str, 
         if name in FACTORY_ALLOWED:
             if name in FACTORY_SECRETS and name not in JOB_SECRETS[job]:
                 problems.append(f"{name} must not be present in the {job} job")
+            elif name in FAILURE_INPUTS and job != "failure":
+                problems.append(f"{name} belongs to the failure job only")
             continue
         if SECRET_LIKE.fullmatch(name):
             problems.append(f"{name} looks like a secret and is not on the factory allowlist")

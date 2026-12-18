@@ -85,7 +85,7 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
         commit = input_commit(doc)
         if commit and doc["phase"] not in ("refine", "intent"):  # 6.1: no code export for those
             src.host.download_tarball(commit, indir / "base.tar")
-        _outputs(environ, proceed="true", phase=doc["phase"])
+        _outputs(environ, proceed="true", phase=doc["phase"], runkey=doc["runkey"])
     else:
-        _outputs(environ, proceed="false", phase=decision.phase or "")
+        _outputs(environ, proceed="false", phase=decision.phase or "", runkey="")
     return decision.exit_code

@@ -19,7 +19,7 @@ from factory import check, config, effects, envcheck, export, guard, guard_cmd, 
 from factory.exits import Exit, FactoryExit
 
 REVIEW_STATE = {"spec": "spec_review", "plan": "plan_review", "build": "code_review"}
-STATUS_TEXT = "factory checks passed; tests not run yet"  # step 8 adds the test job
+STATUS_TEXT = "factory checks and tests passed"  # publish runs only after the test job passed (11.4)
 
 
 def _load(path: Path, check_fn, name: str) -> Any:
@@ -169,7 +169,7 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
             f"factory: {ticket['title'][:200]}", f"Built by the factory for ticket #{key}. Review the intent, spec, "
             "plan and code here. The factory never merges.", branch, cfg["git_host"]["default_branch"])
         fields["pr"] = str(pr.number)
-        src.host.set_status(sha, "pending", STATUS_TEXT)
+        src.host.set_status(sha, "success", STATUS_TEXT)
 
     src.tracker.add_comment(number, effects.comment_body(phase, fields, text))
     effects.set_state(src.tracker, number, cfg, REVIEW_STATE[phase], expect_from=(phase,))

@@ -80,6 +80,7 @@ class GuardCommandTest(RemoteFixture):
         self.assertEqual((g["phase"], g["ref"], g["base"], g["run"]), ("intent", "main", self.base, "77-1"))
         self.assertEqual(host.tarballs, [])  # intent runs get no code export
         self.assertIn("proceed=true", outputs)
+        self.assertIn(f"runkey={g['runkey']}\n", outputs)
         self.assertTrue((self.tmp / "wd" / "in" / "authors.json").exists())
 
     def test_refusal_posts_stop_and_moves(self):

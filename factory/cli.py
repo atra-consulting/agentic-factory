@@ -21,8 +21,7 @@ LOCAL_PHASES = ("refine", "intent", "spec", "plan", "build", "test")
 
 # command -> (build step or later feature, needs init complete)
 NOT_BUILT: dict[str, tuple[str, bool]] = {
-    "run-tests": ("build step 8", True),
-    "publish": ("--failure is build step 8; --local is later (local mode)", True),
+    "publish": ("--local is later (local mode)", True),
     "answer": ("later (local mode)", True),
     "assess": ("build step 4 or later (readiness check)", True),
     "init": ("build step 10", False),
@@ -63,6 +62,8 @@ def build_parser() -> argparse.ArgumentParser:
                     help="folder holding in/ and out/ (default: $FACTORY_WORKDIR, else the current folder)")
     rt = sub.add_parser("run-tests", help="cloud: run test_command on base plus patch")
     rt.add_argument("--trial", action="store_true", help="base commit only, no patch")
+    rt.add_argument("--workdir", default=None,
+                    help="folder holding in/ and out/ (default: $FACTORY_WORKDIR, else the current folder)")
     pub = sub.add_parser("publish", help="re-verify, push, comment, move state")
     mode = pub.add_mutually_exclusive_group()
     mode.add_argument("--local", action="store_true")
@@ -192,6 +193,32 @@ def cmd_publish(repo: Path, workdir: str | None, environ, err: TextIO, **hooks) 
                        log=lambda line: err.write(f"factory publish: {line}\n"), **hooks)
 
 
+def cmd_run_tests(repo: Path, workdir: str | None, trial: bool, environ, err: TextIO, **hooks) -> Exit:
+    from factory import run_tests
+    _init_gate(repo, err)
+    cfg = _load_config(repo)
+    wd = Path(workdir or environ.get("FACTORY_WORKDIR") or ".")
+    return run_tests.run(cfg, repo, wd, environ, trial=trial,
+                         log=lambda line: err.write(f"factory run-tests: {line}\n"), **hooks)
+
+
+def github_tracker_for_failure(cfg: dict, environ):
+    from factory.adapters.github_tracker import GitHubTracker
+    from factory.http import HttpClient
+    token = environ.get("FACTORY_TRACKER_TOKEN")
+    if not token:
+        raise FactoryExit(Exit.CRASH, "FACTORY_TRACKER_TOKEN must be set")
+    return GitHubTracker(HttpClient("https://api.github.com", token), cfg["tracker"]["repo"])
+
+
+def cmd_failure(repo: Path, environ, err: TextIO, **hooks) -> Exit:
+    from factory import failure
+    _init_gate(repo, err)  # exit 7: nothing posted, also not by the failure job (11.4)
+    cfg = _load_config(repo)
+    return failure.run(cfg, repo, environ, hooks.pop("make_tracker", github_tracker_for_failure),
+                       log=lambda line: err.write(f"factory publish --failure: {line}\n"))
+
+
 def cmd_check(repo: Path, workdir: str | None, environ, err: TextIO) -> Exit:
     from factory import check
     _init_gate(repo, err)
@@ -293,8 +320,12 @@ def run(argv: Sequence[str] | None = None, out: TextIO | None = None, err: TextI
             return int(cmd_config_show(repo, args.effective, args.json, out))
         if name == "fetch":
             return int(cmd_fetch(repo, args.workdir, os.environ, err))
-        if name == "publish" and not (args.local or args.failure):
+        if name == "publish" and args.failure:
+            return int(cmd_failure(repo, os.environ, err))
+        if name == "publish" and not args.local:
             return int(cmd_publish(repo, args.workdir, os.environ, err))
+        if name == "run-tests":
+            return int(cmd_run_tests(repo, args.workdir, args.trial, os.environ, err))
         if name == "guard":
             return int(cmd_guard(repo, args.workdir, os.environ, err))
         if name == "check":
