@@ -116,9 +116,11 @@ PREFIX_REFUSED = (
     "mvnw", "make", "gmake", "cmake", "ninja", "bazel", "just", "task", "rake", "bundle", "gem",
     "composer", "mix", "sbt", "lein",
 )
-# Prefix entries are an allowlist: only these framework CLIs, and only with
-# at least one fixed subcommand. The denylist above stays as a second layer.
-PREFIX_ALLOWED_PROGRAMS = ("openspec", "specify")
+# Shell entries are an allowlist (9.1: "Shell only for exact framework
+# commands"): every shell entry names one of these framework CLIs. A prefix
+# entry also needs at least one fixed subcommand. The denylist above stays
+# as a second layer.
+FRAMEWORK_PROGRAMS = ("openspec", "specify")
 PREFIX_REFUSED_STEMS = ("python", "pypy", "node", "perl", "ruby", "php", "pip", "lua", "java", "bash")
 
 PROMPT_PLACEHOLDERS = ("ticket_block", "change")

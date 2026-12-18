@@ -359,9 +359,12 @@ def _check_tool(ctx: _Ctx, path: str, entry: Any) -> bool:
         # A path such as ./gradlew or node_modules/.bin/x runs repo code (9.1).
         ctx.add(path, "the program must be a bare name found on PATH, not a path")
         return False
-    if m.group(1) and (argv[0] not in shipped.PREFIX_ALLOWED_PROGRAMS or len(argv) < 2):
-        ctx.add(path, "prefix entries must name a framework CLI ("
-                + ", ".join(shipped.PREFIX_ALLOWED_PROGRAMS) + ") and a fixed subcommand")
+    if argv[0] not in shipped.FRAMEWORK_PROGRAMS or _refused_prefix_program(argv[0]):
+        ctx.add(path, "shell entries must name a framework CLI ("
+                + ", ".join(shipped.FRAMEWORK_PROGRAMS) + ")")
+        return False
+    if m.group(1) and len(argv) < 2:
+        ctx.add(path, "prefix entries need a fixed subcommand")
         return False
     if m.group(1) and _refused_prefix_program(argv[0]):
         ctx.add(path, f"prefix entries may not name an interpreter, shell, wrapper or runner: `{argv[0]}`")

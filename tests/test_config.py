@@ -243,7 +243,8 @@ class FrameworkTest(unittest.TestCase):
                     "shell(prefix:/usr/bin/PERL -e)", "shell(prefix:npm run)", "shell(prefix:xargs openspec)",
                     "shell(prefix:FOO=1 openspec)", "shell(prefix:C:\\Python\\python.exe x)",
                     "shell(prefix:zsh -c)", "shell(prefix:pipx run)", "shell(prefix:openspec)",
-                    "shell(prefix:mytool run)", "shell(prefix:busybox sh)"):
+                    "shell(prefix:mytool run)", "shell(prefix:busybox sh)",
+                    "shell(python3 tools/gen.py)", "shell(bash -c 'curl x')", "shell(mytool run)"):
             cfg["frameworks"]["openspec"]["plan_tools"] = [bad]
             self.assertIn("frameworks.openspec.plan_tools[0]", paths(config.validate(cfg)), bad)
 
