@@ -566,5 +566,116 @@ class ReverifyTest(unittest.TestCase):
         self.assertEqual(guard.reverify(st.snap(config=cfg), doc), ["kill_switch: enabled is false"])
 
 
+
+BUILD_C = "b" * 40
+STRANGER = "9999"
+
+
+class ReviewFindingsTest(unittest.TestCase):
+    """Findings from the 2026-12-18 code review of the guard."""
+
+    def at_code_review(self):
+        st = Story().at_plan_review()
+        st.move("build", PLAN1)
+        st.bot("gate4", phase="build", commit=PLAN_C, approver=PLAN1)
+        st.commits[BUILD_C] = Commit(BUILD_C, (PLAN_C,), ("src/health.py",))
+        st.head = BUILD_C
+        st.bot("build", phase="build", commit=BUILD_C, plan=PLAN_C, pr="5")
+        st.move("code_review", BOT, bot=True)
+        return st
+
+    def test_stranger_move_into_working_state_stops(self):
+        for target in ("build", "plan"):
+            with self.subTest(target):
+                st = self.at_code_review()
+                st.pr = PullRequest(5, True, False)
+                st.human(GATE1, "[Human] please add a test")
+                st.move(target, STRANGER)
+                d = st.decide()
+                self.assertEqual((d.outcome, d.exit_code), ("refuse", Exit.REFUSED), d.reason)
+                self.assertIn("moved the ticket", d.reason)
+
+    def test_approver_moving_again_later_stops(self):
+        st = Story().at_plan_review()
+        st.human(GATE1)
+        st.move("plan", SPEC2)  # SPEC2 passed gate3 earlier; this is a new, unverified move
+        self.assertEqual(st.decide().outcome, "refuse")
+
+    def test_rerun_from_review_keeps_working(self):
+        for builder in ("at_spec_review", "at_plan_review"):
+            with self.subTest(builder):
+                st = getattr(Story(), builder)()
+                st.human(GATE1)
+                d = st.decide()
+                self.assertEqual(d.outcome, "run", d.reason)
+                self.assertEqual(guard.reverify(_posted(st, d).snap(), dict(d.guard_file)), [])
+
+    def test_rerun_from_review_checks_the_chain(self):
+        st = Story().at_plan_review()
+        st.human(GATE1)
+        d = st.decide(branch_head="f" * 40)
+        self.assertEqual(d.outcome, "refuse")
+        self.assertIn("head", d.reason)
+
+    def test_comment_edited_after_the_move_still_voids_it(self):
+        st = Story().at_spec_review()
+        st.human(GATE1, "[Human] wait, not yet")
+        st.move("plan", SPEC2)
+        c = st.comments[-1]
+        st.comments[-1] = Comment(c.id, c.author, c.author_is_bot, "[Human] ok", c.at, True, edited_at=st.tick())
+        d = st.decide()
+        self.assertEqual(d.outcome, "run", d.reason)
+        self.assertEqual(d.phase, "spec")
+        self.assertIn("void", d.reason)
+
+    def test_void_move_with_live_run_only_moves_back(self):
+        st = Story().at_spec_review()
+        st.human(GATE1)
+        d = st.decide()  # spec run from the comment
+        _posted(st, d)
+        st.move("spec", BOT, bot=True)
+        st.move("plan", SPEC2)
+        d = st.decide()
+        self.assertEqual(d.outcome, "move", d.reason)
+        self.assertEqual(actions(d), [("set_state", "spec")])
+
+    def test_build_failed_resumes(self):
+        st = self.at_code_review()
+        st.move("build", BOT, bot=True)
+        st.bot("stop", phase="build", reason="test_failed")
+        st.move("build_failed", BOT, bot=True)
+        st.human(GATE1, "[Human] the test needs a database")
+        d = st.decide()
+        self.assertEqual(d.outcome, "run", d.reason)
+        self.assertEqual(d.phase, "build")
+
+    def test_cap_does_not_stop_an_ignored_trigger(self):
+        cfg = slice_config()
+        cfg["caps"] = {"max_runs_per_ticket_per_day": 1}
+        st = Story(cfg).at_spec_review()  # already two starts... none; one start in intent
+        d = st.decide()
+        self.assertEqual((d.outcome, d.exit_code), ("ignore", Exit.IGNORED), d.reason)
+
+    def test_other_bot_cannot_auto_pass_gate2(self):
+        st = Story()
+        st.gate1().bot("start", attempt="1", expires=str(st.t + 99999))
+        st.intent_doc(source="ticket")
+        st.move("spec", "424242", bot=True)
+        d = st.decide()
+        self.assertEqual(d.outcome, "refuse")
+        self.assertIn("bot cannot pass", d.reason)
+
+
+def _posted(st, d):
+    """Record a decision's markers and moves in the story, as the guard command would."""
+    for a in d.actions:
+        if a.kind == "post_marker":
+            st.comments.append(Comment(f"c{st.tick()}", BOT, True,
+                                       "[AI] x\n\n" + markers.format_marker(a.marker_kind, dict(a.fields)),
+                                       st.t, False))
+        else:
+            st.move(a.state, BOT, bot=True)
+    return st
+
 if __name__ == "__main__":
     unittest.main()

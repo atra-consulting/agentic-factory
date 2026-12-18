@@ -226,6 +226,12 @@ class _Ctx:
         gates = [m for m in self.valid if m.kind in ("gate2", "gate3", "gate4")]
         return gates[-1].f("commit") if gates else None
 
+    def terminal_stop(self) -> _Marker | None:
+        """A stop ends the ticket's factory life, except `test_failed`:
+        that one sends the ticket to build_failed, which resumes (7.6)."""
+        stops = [m for m in self.valid if m.kind == "stop" and m.f("reason") != "test_failed"]
+        return stops[-1] if stops else None
+
     def latest(self, *kinds: str) -> _Marker | None:
         found = [m for m in self.valid if m.kind in kinds]
         return found[-1] if found else None
@@ -284,7 +290,7 @@ def decide(s: Snapshot) -> Decision:
             return _refuse("marker_edited", f"bot comment {c.id} was edited", ctx=ctx)
 
     # A stop after the reset ends the ticket's factory life until a person resets it.
-    if ctx.latest("stop") is not None:
+    if ctx.terminal_stop() is not None:
         return _ignore("a stop marker exists")
 
     if not states:
@@ -310,9 +316,6 @@ def decide(s: Snapshot) -> Decision:
                        phase=PHASE_OF_STATE[state])
 
     phase = PHASE_OF_STATE[state]
-    caps = _check_caps(ctx, phase)
-    if caps:
-        return caps
 
     if state in ("intent_waiting", "spec_waiting", "plan_waiting", "build_waiting", "build_failed",
                  "intent_review", "spec_review", "plan_review"):
@@ -327,7 +330,43 @@ def decide(s: Snapshot) -> Decision:
             return _refuse("bad_transition", f"{state} without a {DOC_KIND_BEFORE[phase]} marker", ctx=ctx, phase=phase)
         if gate_marker is None or gate_marker.comment.at < doc.comment.at:
             return _verify_gate(ctx, phase, gate, doc)
+    bad = _entry_problem(ctx, state, phase)
+    if bad:
+        return _refuse("bad_transition", bad, ctx=ctx, phase=phase)
+    bad_chain = _chain_for_run(ctx, phase)
+    if bad_chain:
+        return _refuse(bad_chain[0], bad_chain[1], ctx=ctx, phase=phase)
     return _work(ctx, phase, state)
+
+
+def _entry_problem(ctx: _Ctx, state: str, phase: str) -> str | None:
+    """A working state is entered by our bot (resume, move back, result
+    move) or by the person whose gate move the guard verified. Any other
+    move is a person-made move outside the table (7.6)."""
+    moves = ctx.label_moves_into(state)
+    if not moves:
+        return f"{state} has no labeled event"
+    last = moves[-1]
+    if last.actor_is_bot and last.actor == ctx.bot:
+        return None
+    gate = "gate1" if phase == "intent" else GATE_OF_PHASE.get(phase)
+    g = ctx.latest(gate) if gate else None
+    who = (g.f("actor") if gate == "gate1" else g.f("approver")) if g else None
+    if g is not None and who == last.actor and g.comment.at >= last.at and not last.actor_is_bot:
+        return None
+    return f"{last.actor} moved the ticket into {state}; only the bot or the verified gate move may"
+
+
+def _chain_for_run(ctx: _Ctx, phase: str) -> tuple[str, str] | None:
+    """7.5 for runs in a gated phase: the gate binds the latest document
+    before it, and the chain up to it holds."""
+    if phase not in GATE_OF_PHASE:
+        return None
+    doc = ctx.latest(DOC_KIND_BEFORE[phase])
+    gate = ctx.latest(GATE_OF_PHASE[phase])
+    if doc is None or gate is None or gate.f("commit") != doc.f("commit") or gate.comment.at < doc.comment.at:
+        return "approval_void", f"the {GATE_OF_PHASE[phase]} approval does not bind the latest {doc.kind if doc else 'document'}"
+    return _verify_chain(ctx, phase, doc, allow_own_output=True)
 
 
 def _safe_ctx(ctx: _Ctx) -> _Ctx:
@@ -379,9 +418,6 @@ def _gate1(ctx: _Ctx) -> Decision:
         return _refuse("actor_not_allowed", f"reporter {s.reporter} is not in reporters", ctx=ctx)
     if s.body_edited_at is not None and s.body_edited_at > move.at:
         return _refuse("ticket_changed", "the description was edited after the Gate 1 move", ctx=ctx)
-    caps = _check_caps(ctx, "intent")
-    if caps:
-        return caps
     runkey = ctx.run_key("intent", approved="")
     g1 = ctx.bot_fields("intent", runkey) | {"actor": move.actor, "tickethash": markers.ticket_hash(s.title, s.body)}
     return _start(ctx, "intent", runkey, pre=(Action("post_marker", "gate1", g1),), reason="Gate 1 passed")
@@ -399,7 +435,7 @@ def _verify_gate(ctx: _Ctx, phase: str, gate: str, doc: _Marker) -> Decision:
     move = moves[-1]
 
     # Gate 2 can pass by itself (7.7): publish moved the ticket, the guard verifies.
-    if gate == "gate2" and (move.actor_is_bot or move.actor == ctx.bot):
+    if gate == "gate2" and move.actor_is_bot and move.actor == ctx.bot:
         return _verify_auto_gate2(ctx, doc, move)
     if move.actor_is_bot or move.actor == ctx.bot:
         return _refuse("actor_not_allowed", f"the bot cannot pass {gate}", ctx=ctx, phase=phase)
@@ -415,13 +451,17 @@ def _verify_gate(ctx: _Ctx, phase: str, gate: str, doc: _Marker) -> Decision:
         return _refuse("actor_not_allowed", f"{move.actor} is not in {role}", ctx=ctx, phase=phase)
 
     # An authorized comment between the marker and the move voids the move (7.5).
-    open_comments = [c for c in ctx.human_comments(doc.comment.at)
-                     if doc.comment.at < c.effective_at <= move.at]
+    # Posted or edited in the window; a later edit does not take it back out.
+    open_comments = [c for c in ctx.human_comments(0)
+                     if (doc.comment.at < c.at <= move.at or doc.comment.at < c.effective_at <= move.at)]
     if open_comments:
         back = DOC_KIND_BEFORE[phase]
         runkey = ctx.run_key(back)
-        return _start(ctx, back, runkey, pre=(Action("set_state", state=back),),
-                      reason=f"{gate} move void: comment {open_comments[-1].id} was open")
+        why = f"{gate} move void: comment {open_comments[-1].id} was open"
+        if _processed(ctx, runkey) or _lock(ctx, runkey) is not None:
+            # A run already answers it, or did: only move back (no second start).
+            return Decision("move", Exit.OK, why + "; its run key is taken", back, (Action("set_state", state=back),))
+        return _start(ctx, back, runkey, pre=(Action("set_state", state=back),), reason=why)
 
     if ctx.cfg["gates"]["four_eyes"] and gate == "gate4":
         gate1 = ctx.latest("gate1")
@@ -474,9 +514,11 @@ def _verify_auto_gate2(ctx: _Ctx, intent: _Marker, move: LabelEvent) -> Decision
                   reason="gate2 passed by itself (7.7)", approved=commit)
 
 
-def _verify_chain(ctx: _Ctx, phase: str, doc: _Marker) -> tuple[str, str] | None:
+def _verify_chain(ctx: _Ctx, phase: str, doc: _Marker, allow_own_output: bool = False) -> tuple[str, str] | None:
     """7.5: one commit per document, each on the one before, each adding
-    only its own files in one change folder; hashes match; head is the doc."""
+    only its own files in one change folder; hashes match; head is the doc.
+    With `allow_own_output` (a re-run after the gate), the head may also be
+    this phase's latest output, one commit on top of the doc."""
     s = ctx.s
     fw_name = doc.f("framework")
     if fw_name not in ctx.cfg["frameworks"]["enabled"]:
@@ -485,7 +527,7 @@ def _verify_chain(ctx: _Ctx, phase: str, doc: _Marker) -> tuple[str, str] | None
         return "bad_transition", f"framework hint {s.framework_hint} differs from the marker's {fw_name}"
     block = ctx.cfg["frameworks"][fw_name]
     change = doc.f("change")
-    if s.branch_head != doc.f("commit"):
+    if s.branch_head != doc.f("commit") and not (allow_own_output and _own_output_head(ctx, phase, doc)):
         return "head_changed", "the branch head is not the commit of the latest marker"
 
     chain = {"intent": ("intent",), "spec": ("intent",), "plan": ("intent", "spec"),
@@ -519,6 +561,15 @@ def _verify_chain(ctx: _Ctx, phase: str, doc: _Marker) -> tuple[str, str] | None
     return None
 
 
+def _own_output_head(ctx: _Ctx, phase: str, doc: _Marker) -> bool:
+    own = ctx.latest(phase)
+    gate = ctx.latest(GATE_OF_PHASE[phase])
+    if own is None or gate is None or own.comment.at < gate.comment.at or own.f("commit") != ctx.s.branch_head:
+        return False
+    commit = ctx.s.commits.get(own.f("commit"))
+    return commit is not None and commit.parents == (doc.f("commit"),)
+
+
 def _file_of_kind(block, change: str, kind: str, path: str) -> bool:
     m = re.match(block["spec_change_re"], path, re.IGNORECASE)
     if not m or m.group(1) != change:
@@ -543,6 +594,11 @@ def _waiting_or_review(ctx: _Ctx, state: str, phase: str) -> Decision:
     runkey = ctx.run_key(phase, approved)
     if _processed(ctx, runkey):
         return _ignore(f"{state}: run key {runkey} already processed")
+    if (busy := _lock(ctx, runkey)) is not None:
+        return busy
+    bad_chain = _chain_for_run(ctx, phase)
+    if bad_chain:
+        return _refuse(bad_chain[0], bad_chain[1], ctx=ctx, phase=phase)
     return _start(ctx, phase, runkey, pre=(Action("set_state", state=phase),),
                   reason=f"{state}: new comment {comments[-1].id}", approved=approved)
 
@@ -591,6 +647,13 @@ def _result_target(m: _Marker, phase: str) -> str | None:
     return None
 
 
+def _lock(ctx: _Ctx, runkey: str) -> Decision | None:
+    starts = [m for m in ctx.valid if m.kind == "start" and m.f("runkey") == runkey]
+    if starts and int(starts[-1].f("expires")) > ctx.s.now:
+        return _ignore(f"live lock: run {starts[-1].f('run')} holds run key {runkey}")
+    return None
+
+
 def _processed(ctx: _Ctx, runkey: str) -> bool:
     return any(m.f("runkey") == runkey and m.marker.is_result for m in ctx.valid)
 
@@ -631,8 +694,10 @@ def reverify(s: Snapshot, doc: Mapping) -> list[str]:
         return out + [f"marker_edited: {exc}"]
     if any(c.at >= ctx.reset_at and c.author == ctx.bot and c.author_is_bot and c.edited for c in s.comments):
         out.append("marker_edited: a bot comment was edited")
-    if ctx.latest("stop") is not None:
+    if ctx.terminal_stop() is not None:
         out.append("a stop marker exists")
+    if states == {phase} and (entry := _entry_problem(ctx, phase, phase)) is not None:
+        out.append(entry)
 
     runkey = doc["runkey"]
     starts = [m for m in ctx.valid if m.kind == "start" and m.f("runkey") == runkey]
@@ -654,7 +719,7 @@ def reverify(s: Snapshot, doc: Mapping) -> list[str]:
         if prior is None or gate is None or gate.f("commit") != prior.f("commit"):
             out.append(f"the {GATE_OF_PHASE[phase]} approval does not bind the latest {DOC_KIND_BEFORE[phase]}")
         else:
-            bad = _verify_chain(ctx, phase, prior)
+            bad = _verify_chain(ctx, phase, prior, allow_own_output=True)
             if bad is not None:
                 out.append(f"{bad[0]}: {bad[1]}")
     return out
@@ -688,6 +753,9 @@ def _check_caps(ctx: _Ctx, phase: str) -> Decision | None:
 
 def _start(ctx: _Ctx, phase: str, runkey: str, pre: tuple[Action, ...] = (), reason: str = "",
            attempt: int = 1, approved: str | None = None, approver: str | None = None) -> Decision:
+    caps = _check_caps(ctx, phase)  # 12.9: only runs count; ignored triggers cost nothing
+    if caps:
+        return caps
     s = ctx.s
     cfg = ctx.cfg
     expires = s.now + 2 * _job_minutes(cfg) * 60
