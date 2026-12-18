@@ -113,6 +113,16 @@ class GitRepo:
         except ValueError:
             return None
 
+    def read_file(self, sha: str, path: str, max_bytes: int = 1_000_000) -> bytes | None:
+        """A regular file at `sha`, or None if it is missing, not a file or too large."""
+        if not SHA.fullmatch(sha):
+            raise ValueError(sha)
+        out = self._git("ls-tree", "-z", "-l", sha, "--", path).decode("utf-8", "surrogateescape")
+        m = re.fullmatch(r"(100644|100755) blob ([0-9a-f]{40}) +(\d+)\t(.*)\0", out, re.DOTALL)
+        if not m or m.group(4) != path or int(m.group(3)) > max_bytes:
+            return None
+        return self._git("cat-file", "blob", m.group(2))
+
     def is_ancestor(self, older: str, newer: str) -> bool:
         self._git("merge-base", "--is-ancestor", older, newer, ok_codes=(0, 1))
         return self.last_code == 0
