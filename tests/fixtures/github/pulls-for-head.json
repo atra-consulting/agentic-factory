@@ -1,0 +1,251 @@
+[
+  {
+    "url": "https://api.github.com/repos/example-org/example-repo/pulls/10",
+    "id": 1800000010,
+    "node_id": "PR_kwDO10",
+    "html_url": "https://github.com/example-org/example-repo/pull/10",
+    "number": 10,
+    "state": "closed",
+    "locked": false,
+    "title": "Save a search",
+    "user": {
+      "login": "atra-factory[bot]",
+      "id": 149000001,
+      "node_id": "U_kgDO149000001",
+      "avatar_url": "https://avatars.githubusercontent.com/u/149000001?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/atra-factory[bot]",
+      "html_url": "https://github.com/atra-factory[bot]",
+      "type": "Bot",
+      "site_admin": false
+    },
+    "body": "Intent, spec, plan and code for #7.",
+    "created_at": "2026-12-04T09:00:00Z",
+    "updated_at": "2026-12-04T09:00:00Z",
+    "closed_at": null,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "draft": false,
+    "head": {
+      "label": "example-org:factory/7",
+      "ref": "factory/7",
+      "sha": "cc218f56b14c9653891f9e74264a383fa43fefbd",
+      "user": {
+        "login": "atra-factory[bot]",
+        "id": 149000001,
+        "node_id": "U_kgDO149000001",
+        "avatar_url": "https://avatars.githubusercontent.com/u/149000001?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/atra-factory[bot]",
+        "html_url": "https://github.com/atra-factory[bot]",
+        "type": "Bot",
+        "site_admin": false
+      },
+      "repo": {
+        "id": 123,
+        "name": "example-repo",
+        "full_name": "example-org/example-repo",
+        "owner": {
+          "login": "example-org",
+          "id": 5000,
+          "node_id": "U_kgDO5000",
+          "avatar_url": "https://avatars.githubusercontent.com/u/5000?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/example-org",
+          "html_url": "https://github.com/example-org",
+          "type": "Organization",
+          "site_admin": false
+        },
+        "private": true
+      }
+    },
+    "base": {
+      "label": "example-org:main",
+      "ref": "main",
+      "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+      "user": {
+        "login": "example-org",
+        "id": 5000,
+        "node_id": "U_kgDO5000",
+        "avatar_url": "https://avatars.githubusercontent.com/u/5000?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/example-org",
+        "html_url": "https://github.com/example-org",
+        "type": "Organization",
+        "site_admin": false
+      },
+      "repo": {
+        "id": 123,
+        "name": "example-repo",
+        "full_name": "example-org/example-repo"
+      }
+    },
+    "author_association": "NONE"
+  },
+  {
+    "url": "https://api.github.com/repos/example-org/example-repo/pulls/11",
+    "id": 1800000011,
+    "node_id": "PR_kwDO11",
+    "html_url": "https://github.com/example-org/example-repo/pull/11",
+    "number": 11,
+    "state": "open",
+    "locked": false,
+    "title": "Save a search",
+    "user": {
+      "login": "mallory",
+      "id": 6666,
+      "node_id": "U_kgDO6666",
+      "avatar_url": "https://avatars.githubusercontent.com/u/6666?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/mallory",
+      "html_url": "https://github.com/mallory",
+      "type": "User",
+      "site_admin": false
+    },
+    "body": "Intent, spec, plan and code for #7.",
+    "created_at": "2026-12-04T09:00:00Z",
+    "updated_at": "2026-12-04T09:00:00Z",
+    "closed_at": null,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "draft": false,
+    "head": {
+      "label": "mallory:factory/7",
+      "ref": "factory/7",
+      "sha": "dd218f56b14c9653891f9e74264a383fa43fefbd",
+      "user": {
+        "login": "mallory",
+        "id": 6666,
+        "node_id": "U_kgDO6666",
+        "avatar_url": "https://avatars.githubusercontent.com/u/6666?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/mallory",
+        "html_url": "https://github.com/mallory",
+        "type": "User",
+        "site_admin": false
+      },
+      "repo": {
+        "id": 123,
+        "name": "example-repo",
+        "full_name": "mallory/example-repo",
+        "owner": {
+          "login": "mallory",
+          "id": 5000,
+          "node_id": "U_kgDO5000",
+          "avatar_url": "https://avatars.githubusercontent.com/u/5000?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/mallory",
+          "html_url": "https://github.com/mallory",
+          "type": "Organization",
+          "site_admin": false
+        },
+        "private": true
+      }
+    },
+    "base": {
+      "label": "example-org:main",
+      "ref": "main",
+      "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+      "user": {
+        "login": "example-org",
+        "id": 5000,
+        "node_id": "U_kgDO5000",
+        "avatar_url": "https://avatars.githubusercontent.com/u/5000?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/example-org",
+        "html_url": "https://github.com/example-org",
+        "type": "Organization",
+        "site_admin": false
+      },
+      "repo": {
+        "id": 123,
+        "name": "example-repo",
+        "full_name": "example-org/example-repo"
+      }
+    },
+    "author_association": "NONE"
+  },
+  {
+    "url": "https://api.github.com/repos/example-org/example-repo/pulls/12",
+    "id": 1800000012,
+    "node_id": "PR_kwDO12",
+    "html_url": "https://github.com/example-org/example-repo/pull/12",
+    "number": 12,
+    "state": "open",
+    "locked": false,
+    "title": "Save a search",
+    "user": {
+      "login": "atra-factory[bot]",
+      "id": 149000001,
+      "node_id": "U_kgDO149000001",
+      "avatar_url": "https://avatars.githubusercontent.com/u/149000001?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/atra-factory[bot]",
+      "html_url": "https://github.com/atra-factory[bot]",
+      "type": "Bot",
+      "site_admin": false
+    },
+    "body": "Intent, spec, plan and code for #7.",
+    "created_at": "2026-12-04T09:00:00Z",
+    "updated_at": "2026-12-04T09:00:00Z",
+    "closed_at": null,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "draft": false,
+    "head": {
+      "label": "example-org:factory/7",
+      "ref": "factory/7",
+      "sha": "bb218f56b14c9653891f9e74264a383fa43fefbd",
+      "user": {
+        "login": "atra-factory[bot]",
+        "id": 149000001,
+        "node_id": "U_kgDO149000001",
+        "avatar_url": "https://avatars.githubusercontent.com/u/149000001?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/atra-factory[bot]",
+        "html_url": "https://github.com/atra-factory[bot]",
+        "type": "Bot",
+        "site_admin": false
+      },
+      "repo": {
+        "id": 123,
+        "name": "example-repo",
+        "full_name": "example-org/example-repo",
+        "owner": {
+          "login": "example-org",
+          "id": 5000,
+          "node_id": "U_kgDO5000",
+          "avatar_url": "https://avatars.githubusercontent.com/u/5000?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/example-org",
+          "html_url": "https://github.com/example-org",
+          "type": "Organization",
+          "site_admin": false
+        },
+        "private": true
+      }
+    },
+    "base": {
+      "label": "example-org:main",
+      "ref": "main",
+      "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+      "user": {
+        "login": "example-org",
+        "id": 5000,
+        "node_id": "U_kgDO5000",
+        "avatar_url": "https://avatars.githubusercontent.com/u/5000?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/example-org",
+        "html_url": "https://github.com/example-org",
+        "type": "Organization",
+        "site_admin": false
+      },
+      "repo": {
+        "id": 123,
+        "name": "example-repo",
+        "full_name": "example-org/example-repo"
+      }
+    },
+    "author_association": "NONE"
+  }
+]

@@ -1,0 +1,80 @@
+[
+  {
+    "id": 80,
+    "node_id": "PRR_kwDO80",
+    "user": {
+      "login": "bob",
+      "id": 1002,
+      "node_id": "U_kgDO1002",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1002?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/bob",
+      "html_url": "https://github.com/bob",
+      "type": "User",
+      "site_admin": false
+    },
+    "body": "",
+    "state": "CHANGES_REQUESTED",
+    "html_url": "https://github.com/example-org/example-repo/pull/12#pullrequestreview-80",
+    "pull_request_url": "https://api.github.com/repos/example-org/example-repo/pulls/12",
+    "author_association": "MEMBER",
+    "submitted_at": "2026-12-04T10:00:00Z",
+    "commit_id": "cc218f56b14c9653891f9e74264a383fa43fefbd"
+  },
+  {
+    "id": 81,
+    "node_id": "PRR_kwDO81",
+    "user": {
+      "login": "alice",
+      "id": 1001,
+      "node_id": "U_kgDO1001",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1001?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/alice",
+      "html_url": "https://github.com/alice",
+      "type": "User",
+      "site_admin": false
+    },
+    "body": "",
+    "state": "APPROVED",
+    "html_url": "https://github.com/example-org/example-repo/pull/12#pullrequestreview-81",
+    "pull_request_url": "https://api.github.com/repos/example-org/example-repo/pulls/12",
+    "author_association": "MEMBER",
+    "submitted_at": "2026-12-04T11:00:00Z",
+    "commit_id": "bb218f56b14c9653891f9e74264a383fa43fefbd"
+  },
+  {
+    "id": 82,
+    "node_id": "PRR_kwDO82",
+    "user": null,
+    "body": "",
+    "state": "COMMENTED",
+    "html_url": "https://github.com/example-org/example-repo/pull/12#pullrequestreview-82",
+    "pull_request_url": "https://api.github.com/repos/example-org/example-repo/pulls/12",
+    "author_association": "MEMBER",
+    "submitted_at": "2026-12-04T11:30:00Z",
+    "commit_id": "bb218f56b14c9653891f9e74264a383fa43fefbd"
+  },
+  {
+    "id": 83,
+    "node_id": "PRR_kwDO83",
+    "user": {
+      "login": "carol",
+      "id": 1003,
+      "node_id": "U_kgDO1003",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1003?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/carol",
+      "html_url": "https://github.com/carol",
+      "type": "User",
+      "site_admin": false
+    },
+    "body": "",
+    "state": "DISMISSED",
+    "html_url": "https://github.com/example-org/example-repo/pull/12#pullrequestreview-83",
+    "pull_request_url": "https://api.github.com/repos/example-org/example-repo/pulls/12",
+    "author_association": "MEMBER",
+    "submitted_at": "2026-12-04T11:40:00Z",
+    "commit_id": "bb218f56b14c9653891f9e74264a383fa43fefbd"
+  }
+]

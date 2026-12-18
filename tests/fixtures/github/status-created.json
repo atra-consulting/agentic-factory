@@ -1,0 +1,23 @@
+{
+  "url": "https://api.github.com/repos/example-org/example-repo/statuses/bb218f56b14c9653891f9e74264a383fa43fefbd",
+  "avatar_url": "https://avatars.githubusercontent.com/in/900001?v=4",
+  "id": 1,
+  "node_id": "SC_kwDO1",
+  "state": "success",
+  "description": "factory checks passed; tests self-reported",
+  "target_url": "https://github.com/example-org/example-repo/actions/runs/1",
+  "context": "factory/check",
+  "created_at": "2026-12-04T09:10:00Z",
+  "updated_at": "2026-12-04T09:10:00Z",
+  "creator": {
+    "login": "atra-factory[bot]",
+    "id": 149000001,
+    "node_id": "U_kgDO149000001",
+    "avatar_url": "https://avatars.githubusercontent.com/u/149000001?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/atra-factory[bot]",
+    "html_url": "https://github.com/atra-factory[bot]",
+    "type": "Bot",
+    "site_admin": false
+  }
+}

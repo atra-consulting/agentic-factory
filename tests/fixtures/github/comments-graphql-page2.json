@@ -1,0 +1,38 @@
+{
+  "data": {
+    "repository": {
+      "issue": {
+        "comments": {
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": "Y3Vyc29yOnYyOpHOAAAAAw=="
+          },
+          "nodes": [
+            {
+              "id": "IC_kwDOAAAAAAAAAAM",
+              "fullDatabaseId": "2500000003",
+              "body": "[Human] Changed my mind: drop the filter.\n",
+              "createdAt": "2026-12-01T10:00:00Z",
+              "updatedAt": "2026-12-01T10:30:00Z",
+              "lastEditedAt": "2026-12-01T10:30:00Z",
+              "author": {
+                "__typename": "User",
+                "login": "bob",
+                "databaseId": 1002
+              }
+            },
+            {
+              "id": "IC_kwDOAAAAAAAAAAQ",
+              "fullDatabaseId": "2500000004",
+              "body": "old comment by a deleted account\n",
+              "createdAt": "2026-12-01T11:00:00Z",
+              "updatedAt": "2026-12-01T11:00:00Z",
+              "lastEditedAt": null,
+              "author": null
+            }
+          ]
+        }
+      }
+    }
+  }
+}
