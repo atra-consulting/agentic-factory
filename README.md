@@ -38,7 +38,6 @@ GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 
 | `factory/effects.py` | Tracker effects: marker comments and state moves. |
 | `factory/guard_cmd.py` | `factory guard`: snapshot, decide, act; writes `in/guard.json`, `in/authors.json`, `in/base.tar`. |
 | `factory/publish.py` | `factory publish`: reverify, check again, push, PR, result marker, state move. |
-| `factory/roles.py` | Who holds which role; shared by guard and fetch. |
 | `factory/agent.py` | `factory agent`: export, baseline, harness calls, `out/patch` and `out/result.json` (6.7). |
 | `factory/envcheck.py` | Environment allowlist per job and child-process environment (11.4). |
 | `factory/dod.py` | Definition-of-done file parser (7.9). Provisional grammar (OQ 60). |
