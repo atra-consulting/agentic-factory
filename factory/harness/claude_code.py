@@ -26,7 +26,7 @@ import subprocess
 from dataclasses import dataclass, field
 from typing import Any, Mapping, Sequence
 
-from factory import shipped
+from factory import envcheck, shipped
 from factory.exits import Exit, FactoryExit
 
 PROGRAM = "claude"
@@ -110,7 +110,11 @@ def build_env(base: Mapping[str, str], home: str, model_token: str, model_url: s
               framework_env: Mapping[str, str], forbidden_env: Mapping[str, str]) -> dict[str, str]:
     """`base` is already the child allowlist (envcheck.child_env)."""
     env = dict(base)
-    env.update(framework_env)
+    for name, value in framework_env.items():
+        why = envcheck.framework_env_problem(name)
+        if why is not None:  # config validation refuses these too
+            raise FactoryExit(Exit.CONFIG_INVALID, f"framework env {name} {why}")
+        env[name] = value
     env.update({
         "HOME": home,                      # empty: no user settings, no login (S2)
         "ANTHROPIC_API_KEY": model_token,  # the real key, or the proxy placeholder (S4)
@@ -118,6 +122,7 @@ def build_env(base: Mapping[str, str], home: str, model_token: str, model_url: s
         "DISABLE_AUTOUPDATER": "1",
         "DISABLE_TELEMETRY": "1",
     })
+    env.pop("ANTHROPIC_BASE_URL", None)
     if model_url:
         env["ANTHROPIC_BASE_URL"] = model_url
     for name, must in forbidden_env.items():

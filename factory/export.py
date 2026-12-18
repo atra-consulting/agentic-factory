@@ -1,0 +1,115 @@
+"""The throwaway export of the input commit (6.7), and Git without config.
+
+Used by the agent step (baseline and patch) and the check step (does the
+patch apply to a fresh export).
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import tarfile
+from pathlib import Path, PurePosixPath
+
+from factory.exits import Exit, FactoryExit
+
+MAX_EXPORT_BYTES = 2_000_000_000
+MAX_EXPORT_FILES = 200_000
+
+
+def _fail(code: Exit, message: str) -> FactoryExit:
+    return FactoryExit(code, message)
+
+
+# --- unpack ------------------------------------------------------------------------
+
+def unpack(tar_path: Path, dest: Path) -> int:
+    """Unpack a GitHub tarball, dropping its one top folder. Returns the file count.
+
+    Refuses absolute paths, `..`, links that leave the export, device files and
+    anything outside the top folder (tarfile's `data` filter plus own checks).
+    """
+    count = 0
+    total = 0
+    top: str | None = None
+    try:
+        with tarfile.open(tar_path, "r:") as tar:
+            members = []
+            for m in tar:
+                if m.type == tarfile.XGLTYPE or m.name == "pax_global_header":
+                    continue
+                parts = PurePosixPath(m.name).parts
+                if not parts or m.name.startswith("/") or ".." in parts:
+                    raise _fail(Exit.CHECK_FAILED, f"in/base.tar: bad path {m.name!r}")
+                if top is None:
+                    top = parts[0]
+                if parts[0] != top:
+                    raise _fail(Exit.CHECK_FAILED, "in/base.tar: more than one top folder")
+                if len(parts) == 1:
+                    continue  # the top folder itself
+                if not (m.isfile() or m.isdir() or m.issym()):
+                    raise _fail(Exit.CHECK_FAILED, f"in/base.tar: unsupported entry {m.name!r}")
+                count += 1
+                total += max(m.size, 0)
+                if count > MAX_EXPORT_FILES or total > MAX_EXPORT_BYTES:
+                    raise _fail(Exit.CHECK_FAILED, "in/base.tar: too large")
+                m.name = "/".join(parts[1:])
+                members.append(m)
+            tar.extractall(dest, members=members, filter="data")
+    except tarfile.TarError as exc:
+        raise _fail(Exit.CHECK_FAILED, f"in/base.tar: {exc}") from None
+    return count
+
+
+# --- baseline and patch ------------------------------------------------------------
+
+class Git:
+    """Git with an outside Git folder and no user, system or repo config."""
+
+    def __init__(self, gitdir: Path, worktree: Path, home: Path, path_env: str, runner=subprocess.run):
+        self.env = {"PATH": path_env, "HOME": str(home), "GIT_DIR": str(gitdir), "GIT_WORK_TREE": str(worktree),
+                    "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "LC_ALL": "C"}
+        self.worktree = worktree
+        self.runner = runner
+
+    def __call__(self, *args: str) -> bytes:
+        cmd = ["git", "-c", f"core.hooksPath={os.devnull}", "-c", "core.autocrlf=false", "-c", "core.fsmonitor=false",
+               "-c", f"core.excludesFile={os.devnull}", "-c", "core.quotepath=false", *args]
+        proc = self.runner(cmd, cwd=self.worktree, env=self.env, capture_output=True, check=False)
+        if proc.returncode != 0:
+            raise _fail(Exit.CRASH, f"git {args[0]} failed: {proc.stderr.decode('utf-8', 'replace').strip()[:300]}")
+        return proc.stdout
+
+    def baseline(self) -> str:
+        self("init", "-q")
+        self("add", "-A", "--force")  # every exported file is tracked, ignored or not
+        return self("write-tree").decode().strip()
+
+    def patch(self, tree: str) -> bytes:
+        self("add", "-A")  # new files follow the repo's .gitignore, as a commit would
+        return self("diff", "--cached", "--binary", "--full-index", "--no-renames", "--no-ext-diff",
+                    "--no-textconv", tree)
+
+
+    def apply_check(self, patch_path: Path) -> str | None:
+        """None if the patch applies cleanly to the baseline; else Git's reason."""
+        cmd = ["git", "-c", f"core.hooksPath={os.devnull}", "-c", "core.autocrlf=false",
+               "apply", "--check", "--index", "--whitespace=nowarn", str(patch_path)]
+        proc = self.runner(cmd, cwd=self.worktree, env=self.env, capture_output=True, check=False)
+        if proc.returncode == 0:
+            return None
+        return proc.stderr.decode("utf-8", "replace").strip()[:300] or f"exit {proc.returncode}"
+
+
+def read_files(tar_path: Path, max_file: int = 1_000_000) -> dict[str, bytes]:
+    """Regular files of a GitHub tarball, top folder dropped, each up to `max_file` bytes."""
+    out: dict[str, bytes] = {}
+    with tarfile.open(tar_path, "r:") as tar:
+        for m in tar:
+            parts = PurePosixPath(m.name).parts
+            if len(parts) < 2 or not m.isfile() or m.size > max_file:
+                continue
+            fh = tar.extractfile(m)
+            if fh is not None:
+                out["/".join(parts[1:])] = fh.read()
+    return out

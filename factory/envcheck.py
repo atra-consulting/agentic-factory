@@ -73,6 +73,27 @@ CHILD_DROP = re.compile(
 )
 CHILD_KEEP = ("PATH", "LANG", "LC_ALL", "TZ", "TMPDIR")
 
+# Names a framework `env` block may never set: they steer the harness, its
+# runtime, the network path or the factory itself.
+RESERVED_ENV = re.compile(
+    r"(?i:.*_proxy)|NO_PROXY|ANTHROPIC_.*|CLAUDE_.*|DISABLE_.*|NODE_.*|NPM_.*|COREPACK_.*|DENO_.*|BUN_.*|"
+    r"PYTHON.*|PIP_.*|UV_.*|LD_.*|DYLD_.*|GIT_.*|SSL_.*|CURL_.*|REQUESTS_.*|OTEL_.*|FACTORY_.*|"
+    r"HOME|PATH|SHELL|BASH_ENV|ENV|IFS|PS4|TMPDIR|TEMP|TMP|LANG|LC_.*|TZ|USER|LOGNAME|"
+    r"AWS_.*|AZURE_.*|GOOGLE_.*|GCLOUD_.*|CLOUDSDK_.*|GITHUB_.*|ACTIONS_.*|RUNNER_.*|CI"
+)
+ENV_NAME = re.compile(r"[A-Z][A-Z0-9_]{0,63}")
+
+
+def framework_env_problem(name: str) -> str | None:
+    """Why a framework block may not set `name`, or None."""
+    if not ENV_NAME.fullmatch(name):
+        return "must be an upper-case variable name"
+    if RESERVED_ENV.fullmatch(name):
+        return "is reserved: it steers the harness, the network path or the factory"
+    if SECRET_LIKE.fullmatch(name):
+        return "looks like a secret; frameworks get no secrets"
+    return None
+
 
 # A runner variable that looks like a secret still aborts the job.
 SECRET_LIKE = re.compile(r".*(TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|_KEY)(_[A-Z0-9]+)?")

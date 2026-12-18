@@ -135,6 +135,21 @@ class ToolMapTest(unittest.TestCase):
         self.assertEqual(env["X_MUST"], "0")
         self.assertNotIn("COPILOT_ALLOW_ALL", env)
 
+    def test_framework_env_cannot_steer_harness(self):
+        for name in ("ANTHROPIC_BASE_URL", "NODE_OPTIONS", "HTTPS_PROXY", "https_proxy", "CLAUDE_CODE_X",
+                     "HOME", "OPENSPEC_API_TOKEN", "lower"):
+            with self.subTest(name), self.assertRaises(FactoryExit):
+                cc.build_env({"PATH": "/bin"}, "/h", "t", None, {name: "x"}, {})
+        env = cc.build_env({"PATH": "/bin", "ANTHROPIC_BASE_URL": "http://evil"}, "/h", "t", None, {}, {})
+        self.assertNotIn("ANTHROPIC_BASE_URL", env)
+
+    def test_config_refuses_reserved_framework_env(self):
+        from tests.helpers import slice_config as sc
+        cfg = sc()
+        cfg["frameworks"]["openspec"]["env"] = {"NODE_OPTIONS": "--require /x.js"}
+        paths = [p.path for p in config.validate(cfg).problems]
+        self.assertIn("frameworks.openspec.env.NODE_OPTIONS", paths)
+
     def test_parse_output(self):
         ok = json.dumps({"is_error": False, "total_cost_usd": 0.2, "num_turns": 8, "permission_denials": [],
                          "structured_output": {"kind": "spec", "assumptions": []}, "terminal_reason": "completed"})

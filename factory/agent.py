@@ -15,12 +15,12 @@ import os
 import re
 import shutil
 import subprocess
-import tarfile
 import tempfile
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import Any, Callable, Mapping
 
 from factory import config, envcheck, jsonio, prompt, runfiles
+from factory.export import Git, unpack
 from factory.exits import Exit, FactoryExit
 from factory.harness import claude_code
 
@@ -28,8 +28,6 @@ PHASE_MODE = {"spec": ("plan", "spec_prompts", "plan_tools"),
               "plan": ("plan", "plan_prompts", "plan_tools"),
               "build": ("build", "build_prompts", "build_tools")}
 MODEL_URL = re.compile(r"https?://[a-z0-9.-]{1,253}(:[0-9]{1,5})?/?")
-MAX_EXPORT_BYTES = 2_000_000_000
-MAX_EXPORT_FILES = 200_000
 
 # 12.5: egress counts as open until `doctor` can prove it closed (step 10).
 # So build runs get no shell tool, and other runs only exact argv entries.
@@ -38,76 +36,6 @@ EGRESS_CLOSED = False
 
 def _fail(code: Exit, message: str) -> FactoryExit:
     return FactoryExit(code, message)
-
-
-# --- export ------------------------------------------------------------------------
-
-def unpack(tar_path: Path, dest: Path) -> int:
-    """Unpack a GitHub tarball, dropping its one top folder. Returns the file count.
-
-    Refuses absolute paths, `..`, links that leave the export, device files and
-    anything outside the top folder (tarfile's `data` filter plus own checks).
-    """
-    count = 0
-    total = 0
-    top: str | None = None
-    try:
-        with tarfile.open(tar_path, "r:") as tar:
-            members = []
-            for m in tar:
-                if m.type == tarfile.XGLTYPE or m.name == "pax_global_header":
-                    continue
-                parts = PurePosixPath(m.name).parts
-                if not parts or m.name.startswith("/") or ".." in parts:
-                    raise _fail(Exit.CHECK_FAILED, f"in/base.tar: bad path {m.name!r}")
-                if top is None:
-                    top = parts[0]
-                if parts[0] != top:
-                    raise _fail(Exit.CHECK_FAILED, "in/base.tar: more than one top folder")
-                if len(parts) == 1:
-                    continue  # the top folder itself
-                if not (m.isfile() or m.isdir() or m.issym()):
-                    raise _fail(Exit.CHECK_FAILED, f"in/base.tar: unsupported entry {m.name!r}")
-                count += 1
-                total += max(m.size, 0)
-                if count > MAX_EXPORT_FILES or total > MAX_EXPORT_BYTES:
-                    raise _fail(Exit.CHECK_FAILED, "in/base.tar: too large")
-                m.name = "/".join(parts[1:])
-                members.append(m)
-            tar.extractall(dest, members=members, filter="data")
-    except tarfile.TarError as exc:
-        raise _fail(Exit.CHECK_FAILED, f"in/base.tar: {exc}") from None
-    return count
-
-
-# --- baseline and patch ------------------------------------------------------------
-
-class Git:
-    """Git with an outside Git folder and no user, system or repo config."""
-
-    def __init__(self, gitdir: Path, worktree: Path, home: Path, path_env: str, runner=subprocess.run):
-        self.env = {"PATH": path_env, "HOME": str(home), "GIT_DIR": str(gitdir), "GIT_WORK_TREE": str(worktree),
-                    "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "LC_ALL": "C"}
-        self.worktree = worktree
-        self.runner = runner
-
-    def __call__(self, *args: str) -> bytes:
-        cmd = ["git", "-c", f"core.hooksPath={os.devnull}", "-c", "core.autocrlf=false", "-c", "core.fsmonitor=false",
-               "-c", f"core.excludesFile={os.devnull}", "-c", "core.quotepath=false", *args]
-        proc = self.runner(cmd, cwd=self.worktree, env=self.env, capture_output=True, check=False)
-        if proc.returncode != 0:
-            raise _fail(Exit.CRASH, f"git {args[0]} failed: {proc.stderr.decode('utf-8', 'replace').strip()[:300]}")
-        return proc.stdout
-
-    def baseline(self) -> str:
-        self("init", "-q")
-        self("add", "-A", "--force")  # every exported file is tracked, ignored or not
-        return self("write-tree").decode().strip()
-
-    def patch(self, tree: str) -> bytes:
-        self("add", "-A")  # new files follow the repo's .gitignore, as a commit would
-        return self("diff", "--cached", "--binary", "--full-index", "--no-renames", "--no-ext-diff",
-                    "--no-textconv", tree)
 
 
 # --- the step ----------------------------------------------------------------------
