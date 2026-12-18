@@ -113,6 +113,18 @@ A review of guard, fetch, agent, check and export found 14 problems. All are fix
 82. **Lint** (`factory.workflow.lint`, for `doctor`). Fails: an action not pinned by commit SHA, a docker action not pinned by digest, an expression inside `run:`, a leftover placeholder, a job naming a secret its step may not hold, a secret job without its `factory-<step>` environment. Warns: no top-level `permissions:`, `pull_request_target`.
 83. **Pinned actions:** `actions/checkout` v7.0.1, `actions/upload-artifact` v7.0.2, `actions/download-artifact` v8.0.2, by commit SHA.
 
+## Step 10: `init` and `doctor`
+
+84. **Blob reader.** Git runs in a temporary bare folder that borrows the repo's objects through `alternates`. The repo's config, hooks and attributes never load. HEAD and refs are read as data, loose or packed. Symlinks and submodules are listed, never read. The remote keeps only `owner/repo`.
+85. **Assessment rules** (13.6, OQ 50): fixed regexes for test files, lockfiles, build files, linter and formatter configs, CI files and docs; framework folders; Claude Code instruction files; the 12.8 harness-config rule and secret patterns, shared with `check`. Vendored folders are left out of size measures. Paths are escaped.
+86. **Questions** cover the slice's keys. `?` means not known yet and writes `null`; for the two optional keys that may not be null (`gates.intent_approvers`, `git_host.default_branch`) it leaves the key out. Each answer is re-asked until it passes its pattern, up to five times (then exit 4).
+87. **Detected defaults:** remote `owner/repo`, the current branch, `key_pattern` `^[0-9]+$`, a test command from fixed build-file names (`make test`, `go test ./...`, `cargo test`, `npm test`), build paths from fixed top folder names.
+88. **Draft and hash.** The draft holds the answers, HEAD and hash, in `~/.factory/drafts/`, mode 0600. The 16-digit hash covers HEAD, each target's current sha256 and each proposed file. `--apply` scans again and refuses (exit 2) on another hash, a moved HEAD, an edited target, or a symlink at a target or a parent.
+89. **Existing config:** read from the committed blob. Schema problems: exit 4. Only `null` values are asked. A blocker sets `enabled: false`; nothing else changes beyond the answers and the `init` block.
+90. **`init` writes no workflow file.** The design gives the runner workflow to the factory owners (13.1). They render it with `factory.workflow.render`.
+91. **`doctor`** reads committed files. Local checks: schema, forbidden lists, approvers set, `enabled`, 13.8 completion, assessment blockers, DoD files, CODEOWNERS coverage (code, `.factory/`, CI files, itself; last match wins and must name an owner), and the workflow lint. Every host or tracker check fails as "cannot verify here" (13.3). Exit 3 on any failure.
+92. **Not done in step 10:** `--review-docs` (exit 4), host and tracker API checks in `doctor`.
+
 ## Design Points Found
 
 - **Team membership by login (fixed in step 2's adapter).** Logins can be renamed and reused. Team membership now checks that the login still names the account ID the guard saw.

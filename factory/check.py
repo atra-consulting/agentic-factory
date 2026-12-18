@@ -405,12 +405,17 @@ def _row_config_scan(inp: Inputs, r: Report) -> None:
     an intent the factory should not run under.
     """
     for name, data in inp.base_files.items():
-        low = name.lower()
-        if re.search(r"(^|/)\.claude/settings(\.local)?\.json$", low):
-            text = data.decode("utf-8", "replace")
-            if re.search(r"bypassPermissions|dangerously|\"defaultMode\"\s*:\s*\"(bypassPermissions|acceptEdits)\"",
-                         text):
-                r.fail("harness_config_scan", f"{name}: loosens permissions")
+        if harness_config_loosens(name, data):
+            r.fail("harness_config_scan", f"{name}: loosens permissions")
+
+
+def harness_config_loosens(name: str, data: bytes) -> bool:
+    """One rule for check (12.8) and the assessment (13.6)."""
+    if not re.search(r"(^|/)\.claude/settings(\.local)?\.json$", name.lower()):
+        return False
+    text = data.decode("utf-8", "replace")
+    return bool(re.search(r"bypassPermissions|dangerously|\"defaultMode\"\s*:\s*\"(bypassPermissions|acceptEdits)\"",
+                          text))
 
 
 # --- entry -----------------------------------------------------------------------------

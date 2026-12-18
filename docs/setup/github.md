@@ -1,6 +1,6 @@
 # GitHub Setup for the First Slice
 
-What a person sets up once per repo. `factory init` (build step 10) writes the two workflow files. Until then, render them by hand with `factory.workflow.render`.
+What a person sets up once per repo, after `factory init` (13.2). `init` writes no workflow file: the factory owners render the two templates with `factory.workflow.render` and merge them through a PR. `factory doctor` lints them.
 
 ## Workflows
 

@@ -105,10 +105,10 @@ class InitGateTest(unittest.TestCase):
 
     def test_init_doctor_config_skip_the_check(self):
         with TempRepo(None, dod=False, assessment=False) as repo:
-            for argv in (("init",), ("doctor",), ("config", "framework", "status")):
+            for argv in (("init", "--scan"), ("doctor",), ("config", "framework", "status")):
                 code, _, err = run("--repo", str(repo), *argv)
-                self.assertEqual(code, Exit.CRASH, argv)
-                self.assertIn("not built yet", err)
+                self.assertNotEqual(code, Exit.INIT_INCOMPLETE, argv)
+                self.assertNotIn("init is not complete", err)
 
     def test_not_built_after_init(self):
         with TempRepo(slice_config()) as repo:
@@ -117,11 +117,10 @@ class InitGateTest(unittest.TestCase):
         self.assertIn("local mode", err)
 
     def test_every_command_has_an_entry(self):
-        built = ("guard", "fetch", "agent", "check", "run-tests")
+        built = ("guard", "fetch", "agent", "check", "run-tests", "init", "doctor")
         for name in built:
             self.assertNotIn(name, cli.NOT_BUILT)
-        for name in ("publish", "answer", "assess",
-                     "init", "doctor", "refine", "intent", "spec", "plan", "build", "test"):
+        for name in ("publish", "answer", "assess", "refine", "intent", "spec", "plan", "build", "test"):
             self.assertIn(name, cli.NOT_BUILT)
 
 

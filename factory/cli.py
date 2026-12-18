@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Sequence, TextIO
@@ -24,8 +25,6 @@ NOT_BUILT: dict[str, tuple[str, bool]] = {
     "publish": ("--local is later (local mode)", True),
     "answer": ("later (local mode)", True),
     "assess": ("build step 4 or later (readiness check)", True),
-    "init": ("build step 10", False),
-    "doctor": ("build step 10", False),
     "config set": ("later (design 4.4)", False),
     "config framework": ("later (design 4.4, framework installer)", False),
     **{phase: ("later (local mode)", True) for phase in LOCAL_PHASES},
@@ -195,6 +194,30 @@ def cmd_publish(repo: Path, workdir: str | None, environ, err: TextIO, **hooks) 
                        log=lambda line: err.write(f"factory publish: {line}\n"), **hooks)
 
 
+def cmd_init(repo: Path, scan: bool, apply_hash: str | None, review_docs: bool, environ, out: TextIO,
+             err: TextIO, ask=None, stdin=None) -> Exit:
+    """No init gate: init is what completes it (13.8)."""
+    from factory import init_cmd
+    if review_docs:
+        raise FactoryExit(Exit.CONFIG_INVALID, "--review-docs is not built yet (13.6)")
+    if scan and apply_hash:
+        raise FactoryExit(Exit.CRASH, "--scan and --apply do not go together")
+    if apply_hash is not None and not re.fullmatch(r"[0-9a-f]{16}", apply_hash):
+        raise FactoryExit(Exit.REFUSED, "--apply takes the 16-digit hash that init printed")
+    home = Path(environ.get("HOME") or "~").expanduser()
+    if scan:
+        return init_cmd.run(repo, "scan", home, out)
+    if apply_hash:
+        return init_cmd.run(repo, "apply", home, out, apply_hash=apply_hash)
+    stdin = stdin or sys.stdin
+    if ask is None and stdin.isatty():
+        def ask(prompt: str) -> str:
+            out.write(prompt)
+            out.flush()
+            return stdin.readline()
+    return init_cmd.run(repo, "ask", home, out, ask=ask)
+
+
 def cmd_proxy(listen: str, environ, err: TextIO, serve=None) -> Exit:
     """No repo and no env allowlist: it runs in a stock Python container whose
     image variables are not the runner's. It reads one variable."""
@@ -342,6 +365,11 @@ def run(argv: Sequence[str] | None = None, out: TextIO | None = None, err: TextI
             return int(cmd_failure(repo, os.environ, err))
         if name == "publish" and not args.local:
             return int(cmd_publish(repo, args.workdir, os.environ, err))
+        if name == "init":
+            return int(cmd_init(repo, args.scan, args.apply, args.review_docs, os.environ, out, err))
+        if name == "doctor":
+            from factory import doctor
+            return int(doctor.run(repo, out))
         if name == "proxy":
             return int(cmd_proxy(args.listen, os.environ, err))
         if name == "run-tests":
