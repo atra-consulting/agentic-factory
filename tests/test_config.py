@@ -242,7 +242,8 @@ class FrameworkTest(unittest.TestCase):
                     "shell(prefix:Python3 -c)", "shell(prefix:env openspec)", "shell(prefix:node22 x)",
                     "shell(prefix:/usr/bin/PERL -e)", "shell(prefix:npm run)", "shell(prefix:xargs openspec)",
                     "shell(prefix:FOO=1 openspec)", "shell(prefix:C:\\Python\\python.exe x)",
-                    "shell(prefix:zsh -c)", "shell(prefix:pipx run)"):
+                    "shell(prefix:zsh -c)", "shell(prefix:pipx run)", "shell(prefix:openspec)",
+                    "shell(prefix:mytool run)", "shell(prefix:busybox sh)"):
             cfg["frameworks"]["openspec"]["plan_tools"] = [bad]
             self.assertIn("frameworks.openspec.plan_tools[0]", paths(config.validate(cfg)), bad)
 
@@ -282,8 +283,9 @@ class ReviewFindingsTest(unittest.TestCase):
 
     def test_tool_may_not_run_test_command(self):
         cfg = slice_config()
-        cfg["frameworks"]["openspec"]["build_tools"] = ["shell(make test)"]
-        self.assertIn("frameworks.openspec.build_tools[0]", paths(config.validate(cfg)))
+        for bad in ("shell(make test)", "shell(make lint)", "shell(/usr/bin/make)"):
+            cfg["frameworks"]["openspec"]["build_tools"] = [bad]
+            self.assertIn("frameworks.openspec.build_tools[0]", paths(config.validate(cfg)), bad)
 
     def test_default_framework_enum_always_checked(self):
         cfg = slice_config()

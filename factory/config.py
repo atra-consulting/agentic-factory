@@ -359,6 +359,10 @@ def _check_tool(ctx: _Ctx, path: str, entry: Any) -> bool:
         # A path such as ./gradlew or node_modules/.bin/x runs repo code (9.1).
         ctx.add(path, "the program must be a bare name found on PATH, not a path")
         return False
+    if m.group(1) and (argv[0] not in shipped.PREFIX_ALLOWED_PROGRAMS or len(argv) < 2):
+        ctx.add(path, "prefix entries must name a framework CLI ("
+                + ", ".join(shipped.PREFIX_ALLOWED_PROGRAMS) + ") and a fixed subcommand")
+        return False
     if m.group(1) and _refused_prefix_program(argv[0]):
         ctx.add(path, f"prefix entries may not name an interpreter, shell, wrapper or runner: `{argv[0]}`")
         return False
@@ -705,8 +709,12 @@ def _check_tools_not_test_command(ctx: _Ctx, cfg: dict, enabled_frameworks: list
                     argv = shlex.split(m.group(2))
                 except ValueError:
                     continue
-                if argv and test_argv[:len(argv)] == argv:
-                    ctx.add(f"frameworks.{name}.{key}[{i}]", "would run test_command; only the test job runs it")
+                # Same program as test_command: it could run the tests, or any
+                # target of the same runner. Refuse it (9.1).
+                if argv and test_argv and argv[0].rsplit("/", 1)[-1].casefold() == \
+                        test_argv[0].rsplit("/", 1)[-1].casefold():
+                    ctx.add(f"frameworks.{name}.{key}[{i}]",
+                            "uses the test_command program; only the test job runs it")
 
 
 def _check_dod(ctx: _Ctx, repo: Path) -> None:
