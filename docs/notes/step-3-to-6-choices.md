@@ -102,6 +102,17 @@ A review of guard, fetch, agent, check and export found 14 problems. All are fix
 74. **Failure job rules.** The first non-zero code in job order decides. 2, 7 and 10 post nothing. A job that started but did not finish counts as a crash. No run key (the guard started no run): nothing posted. A run key that already has a result marker: nothing posted, since the next guard run finishes an unfinished move. Otherwise: `stop` with `check_failed`, `config_invalid`, `transport_error`, `test_failed` or `crash`, then the move to `build_failed` (exit 6) or stopped. If the ticket left the run's state, the stop stays but the move is skipped.
 75. **Kill switch.** With `enabled: false` the failure job posts nothing.
 
+## Step 9: Workflow and Environments
+
+76. **Templates** ship in the core (`factory/templates/github/`). `factory.workflow.render` fills `{{name}}` values; each value must match a strict pattern, since values land in shell single quotes and YAML. Images must be pinned by digest.
+77. **`factory.yml`.** Seven jobs, `permissions: {}` at the top and `contents: read` per job, one concurrency group per key. Every job downloads the core and checks its sha256 before running it. Inputs reach steps only through `env:`. Each job writes its exit code as an output for the failure job.
+78. **Agent job (12.5, S4).** An internal Docker network. The proxy container joins both networks and holds the model token. The harness container runs as the runner's UID, with no capabilities, `no-new-privileges`, a PID limit, `env -i` with only `PATH`, `HOME`, the placeholder token and `FACTORY_MODEL_URL`. It mounts only `.factory/` (read-only), the work folder and the core.
+79. **Test job.** `--network none`, same container limits, no secrets, no environment.
+80. **`factory-events.yml`.** No secrets. Label events only for labels with the factory prefix. PR comments and reviews map to the key through a same-repo `factory/<key>` head. Comments and reviews from accounts below triage access are dropped (`role_name`). It dispatches `factory.yml` on the default branch.
+81. **New command `factory proxy`** (not in the design's command list). It reads only `FACTORY_MODEL_TOKEN` and skips the env allowlist, since it runs in a stock Python image.
+82. **Lint** (`factory.workflow.lint`, for `doctor`). Fails: an action not pinned by commit SHA, a docker action not pinned by digest, an expression inside `run:`, a leftover placeholder, a job naming a secret its step may not hold, a secret job without its `factory-<step>` environment. Warns: no top-level `permissions:`, `pull_request_target`.
+83. **Pinned actions:** `actions/checkout` v7.0.1, `actions/upload-artifact` v7.0.2, `actions/download-artifact` v8.0.2, by commit SHA.
+
 ## Design Points Found
 
 - **Team membership by login (fixed in step 2's adapter).** Logins can be renamed and reused. Team membership now checks that the login still names the account ID the guard saw.

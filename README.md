@@ -2,7 +2,7 @@
 
 A project-neutral agent factory. It takes a ticket, interviews people, writes intent, spec and plan with a spec-driven development (SDD) framework, builds the code with a coding agent, and opens a pull request. People approve at five gates. The factory never merges.
 
-**Status:** build steps 1 to 8 of 10 are done: config schema, markers, file schemas, CLI skeleton and exit codes; the HTTPS client and the GitHub adapters (hand-written fixtures); the guard as a pure function; `factory fetch`; the Claude Code adapter and `factory agent` (spec, plan and build); `factory check`; the Git mirror, the snapshot builder, `factory guard` and `factory publish` (spec, plan and build); `factory run-tests` and the failure job (`factory publish --failure`). Next: step 9 (workflow and environments). Spikes: S1 and S4 done, S2 partly done (needs an API key), S3 blocked (needs test accounts). See `docs/spikes/README.md`.
+**Status:** build steps 1 to 9 of 10 are done: config schema, markers, file schemas, CLI skeleton and exit codes; the HTTPS client and the GitHub adapters (hand-written fixtures); the guard as a pure function; `factory fetch`; the Claude Code adapter and `factory agent` (spec, plan and build); `factory check`; the Git mirror, the snapshot builder, `factory guard` and `factory publish` (spec, plan and build); `factory run-tests` and the failure job (`factory publish --failure`); the model proxy (`factory proxy`), the workflow templates and their lint. Next: step 10 (`init` and `doctor`). Setup: `docs/setup/github.md`. Spikes: S1 and S4 done, S2 partly done (needs an API key), S3 blocked (needs test accounts). See `docs/spikes/README.md`.
 
 ## Where the Design Lives
 
@@ -40,6 +40,8 @@ GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 
 | `factory/publish.py` | `factory publish`: reverify, check again, push, PR, result marker, state move. |
 | `factory/run_tests.py` | `factory run-tests`: `test_command` on base plus patch, two tries, no secrets. |
 | `factory/failure.py` | `factory publish --failure`: one `stop` marker per the exit table of 11.4. |
+| `factory/proxy.py` | `factory proxy`: the agent job's model proxy; allowlisted `/v1/messages` only. |
+| `factory/workflow.py` | Workflow templates (`factory/templates/github/`), rendering and the text lint. |
 | `factory/agent.py` | `factory agent`: export, baseline, harness calls, `out/patch` and `out/result.json` (6.7). |
 | `factory/envcheck.py` | Environment allowlist per job and child-process environment (11.4). |
 | `factory/dod.py` | Definition-of-done file parser (7.9). Provisional grammar (OQ 60). |
