@@ -177,7 +177,7 @@ class RowsTest(unittest.TestCase):
                 self.assertTrue(loosens(name, data))
         self.assertFalse(loosens(name, b'{"permissions": {"defaultMode": "default", "deny": ["Bash"]}}'))
         self.assertFalse(loosens("src/settings.json", b"{not json"))
-        inp = inputs("spec", make_patch(spec_edit), base_links=(".claude/settings.local.json",))
+        inp = inputs("spec", make_patch(spec_edit), base_skipped=(".claude/settings.local.json",))
         self.assertIn("harness_config_scan", failed(inp))
 
     def test_harness_config_always_fails(self):

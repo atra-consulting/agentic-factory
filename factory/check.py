@@ -72,7 +72,7 @@ class Inputs:
     base_files: Mapping[str, bytes]  # regular files of in/base.tar
     apply_error: str | None = None  # from `git apply --check`, or None
     secrets: tuple[str, ...] = ()   # the running step's own secret values (publish passes them)
-    base_links: tuple[str, ...] = ()  # non-regular entries of in/base.tar (links), by name
+    base_skipped: tuple[str, ...] = ()  # entries of in/base.tar that read_files left out (links, oversized)
 
 
 @dataclass
@@ -409,9 +409,9 @@ def _row_config_scan(inp: Inputs, r: Report) -> None:
     for name, data in inp.base_files.items():
         if harness_config_loosens(name, data):
             r.fail("harness_config_scan", f"{name}: loosens permissions")
-    for name in inp.base_links:
+    for name in inp.base_skipped:
         if harness_config_loosens(name, None):
-            r.fail("harness_config_scan", f"{name}: harness settings that are a link")
+            r.fail("harness_config_scan", f"{name}: harness settings that are a link or too large to read")
 
 
 HARNESS_SETTINGS = re.compile(r"(^|/)\.claude/settings(\.local)?\.json$", re.IGNORECASE)
@@ -528,7 +528,7 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str], run
     harness = _load_optional(outdir / "harness.json")
     try:
         base_files = export.read_files(base_tar)
-        base_links = export.link_names(base_tar)
+        base_skipped = export.skipped_names(base_tar)
     except Exception as exc:  # a broken tar fails the check, never passes it
         raise FactoryExit(Exit.CHECK_FAILED, f"in/base.tar: {type(exc).__name__}") from None
 
@@ -536,7 +536,7 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str], run
     if patch_bytes:
         err = apply_error(base_tar, patch_path, workdir, runner)
     inp = Inputs(cfg, guard, ticket, comments, patch_bytes or b"", result, harness, base_files, err,
-                 base_links=base_links)
+                 base_skipped=base_skipped)
     rep = evaluate(inp)
     if patch_bytes is None:
         rep.fail("patch_only", "out/patch is missing")

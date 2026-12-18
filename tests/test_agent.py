@@ -409,5 +409,26 @@ class AgentStepTest(unittest.TestCase):
         self.assertEqual(self.go(self.fake_harness({}))[0], Exit.CRASH)
 
 
+
+class SkippedNamesTest(unittest.TestCase):
+    def test_links_and_oversized_files_are_named(self):
+        from factory import export
+        with tempfile.TemporaryDirectory() as d:
+            tar = Path(d) / "base.tar"
+            make_tar(tar, {"a.txt": "x", ".claude/settings.json": "x" * 50},
+                     extra=[_link("example-org-example-repo-abc1234/.claude/settings.local.json", "../a.txt")])
+            files = export.read_files(tar, max_file=10)
+            self.assertNotIn(".claude/settings.json", files)
+            self.assertEqual(export.skipped_names(tar, max_file=10),
+                             (".claude/settings.json", ".claude/settings.local.json"))
+
+
+def _link(name, target):
+    info = tarfile.TarInfo(name)
+    info.type = tarfile.SYMTYPE
+    info.linkname = target
+    return info
+
+
 if __name__ == "__main__":
     unittest.main()

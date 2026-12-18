@@ -123,13 +123,15 @@ class Git:
         return proc.stderr.decode("utf-8", "replace").strip()[:300] or f"exit {proc.returncode}"
 
 
-def link_names(tar_path: Path) -> tuple[str, ...]:
-    """Names of entries that are neither files nor folders (links), top folder dropped."""
+def skipped_names(tar_path: Path, max_file: int = 1_000_000) -> tuple[str, ...]:
+    """Names `read_files` leaves out, top folder dropped: links and other
+    non-files, and files over `max_file`. A rule that reads file content
+    must fail these, never pass them."""
     out = []
     with tarfile.open(tar_path, "r:") as tar:
         for m in tar:
             parts = PurePosixPath(m.name).parts
-            if len(parts) >= 2 and not (m.isfile() or m.isdir()):
+            if len(parts) >= 2 and not m.isdir() and (not m.isfile() or m.size > max_file):
                 out.append("/".join(parts[1:]))
     return tuple(sorted(out))
 
