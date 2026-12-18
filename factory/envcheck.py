@@ -73,26 +73,25 @@ CHILD_DROP = re.compile(
 )
 CHILD_KEEP = ("PATH", "LANG", "LC_ALL", "TZ", "TMPDIR")
 
-# Names a framework `env` block may never set: they steer the harness, its
-# runtime, the network path or the factory itself.
-RESERVED_ENV = re.compile(
-    r"(?i:.*_proxy)|NO_PROXY|ANTHROPIC_.*|CLAUDE_.*|DISABLE_.*|NODE_.*|NPM_.*|COREPACK_.*|DENO_.*|BUN_.*|"
-    r"PYTHON.*|PIP_.*|UV_.*|LD_.*|DYLD_.*|GIT_.*|SSL_.*|CURL_.*|REQUESTS_.*|OTEL_.*|FACTORY_.*|"
-    r"HOME|PATH|SHELL|BASH_ENV|ENV|IFS|PS4|TMPDIR|TEMP|TMP|LANG|LC_.*|TZ|USER|LOGNAME|"
-    r"AWS_.*|AZURE_.*|GOOGLE_.*|GCLOUD_.*|CLOUDSDK_.*|GITHUB_.*|ACTIONS_.*|RUNNER_.*|CI"
-)
+# A framework `env` block may set only its own variables (allowlist): names
+# with the framework's prefix, plus generic telemetry opt-outs. Anything
+# else could steer the harness, its runtime or the network path.
+FRAMEWORK_ENV_PREFIXES = {"openspec": ("OPENSPEC_",), "speckit": ("SPECKIT_", "SPECIFY_"), "bmad": ("BMAD_",)}
+GENERIC_FRAMEWORK_ENV = ("DO_NOT_TRACK",)
 ENV_NAME = re.compile(r"[A-Z][A-Z0-9_]{0,63}")
 
 
-def framework_env_problem(name: str) -> str | None:
-    """Why a framework block may not set `name`, or None."""
+def framework_env_problem(framework: str, name: str) -> str | None:
+    """Why `framework`'s env block may not set `name`, or None."""
     if not ENV_NAME.fullmatch(name):
         return "must be an upper-case variable name"
-    if RESERVED_ENV.fullmatch(name):
-        return "is reserved: it steers the harness, the network path or the factory"
     if SECRET_LIKE.fullmatch(name):
         return "looks like a secret; frameworks get no secrets"
-    return None
+    prefixes = FRAMEWORK_ENV_PREFIXES.get(framework, ())
+    if name in GENERIC_FRAMEWORK_ENV or any(name.startswith(p) and len(name) > len(p) for p in prefixes):
+        return None
+    allowed = ", ".join([*(f"{p}*" for p in prefixes), *GENERIC_FRAMEWORK_ENV])
+    return f"is not a {framework} variable (allowed: {allowed})"
 
 
 # A runner variable that looks like a secret still aborts the job.

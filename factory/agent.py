@@ -110,7 +110,7 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
         tree = git.baseline()
 
         env = claude_code.build_env(child, str(home), token, model_url, block_cfg.get("env", {}),
-                                    cfg.get("forbidden_env", {}) | block_cfg.get("forbidden_env", {}))
+                                    cfg.get("forbidden_env", {}) | block_cfg.get("forbidden_env", {}), framework)
         got = harness_version(env)
         if got != cfg["harness"]["version"]:
             log(f"warning: Claude Code {got} differs from the pinned {cfg['harness']['version']}")

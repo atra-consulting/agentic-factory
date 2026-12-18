@@ -680,7 +680,7 @@ def _check_env_rules(ctx: _Ctx, cfg: dict, enabled_frameworks: list[str]) -> Non
         if not isinstance(env, dict):
             continue
         for var, value in env.items():
-            why = envcheck.framework_env_problem(var) if isinstance(var, str) else "must be a string"
+            why = envcheck.framework_env_problem(name, var) if isinstance(var, str) else "must be a string"
             if why is not None:
                 ctx.add(f"frameworks.{name}.env.{var}", why)
                 continue

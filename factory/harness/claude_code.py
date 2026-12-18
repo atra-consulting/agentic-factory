@@ -107,11 +107,12 @@ def build_command(plan: ToolPlan, model: str, json_schema: dict | None,
 
 
 def build_env(base: Mapping[str, str], home: str, model_token: str, model_url: str | None,
-              framework_env: Mapping[str, str], forbidden_env: Mapping[str, str]) -> dict[str, str]:
+              framework_env: Mapping[str, str], forbidden_env: Mapping[str, str],
+              framework: str = "openspec") -> dict[str, str]:
     """`base` is already the child allowlist (envcheck.child_env)."""
     env = dict(base)
     for name, value in framework_env.items():
-        why = envcheck.framework_env_problem(name)
+        why = envcheck.framework_env_problem(framework, name)
         if why is not None:  # config validation refuses these too
             raise FactoryExit(Exit.CONFIG_INVALID, f"framework env {name} {why}")
         env[name] = value

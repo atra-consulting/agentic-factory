@@ -137,9 +137,12 @@ class ToolMapTest(unittest.TestCase):
 
     def test_framework_env_cannot_steer_harness(self):
         for name in ("ANTHROPIC_BASE_URL", "NODE_OPTIONS", "HTTPS_PROXY", "https_proxy", "CLAUDE_CODE_X",
-                     "HOME", "OPENSPEC_API_TOKEN", "lower"):
+                     "HOME", "OPENSPEC_API_TOKEN", "lower", "JAVA_TOOL_OPTIONS", "XDG_CONFIG_HOME",
+                     "SPECKIT_X", "OPENSPEC_"):
             with self.subTest(name), self.assertRaises(FactoryExit):
                 cc.build_env({"PATH": "/bin"}, "/h", "t", None, {name: "x"}, {})
+        ok = cc.build_env({"PATH": "/bin"}, "/h", "t", None, {"OPENSPEC_TELEMETRY": "0", "DO_NOT_TRACK": "1"}, {})
+        self.assertEqual(ok["OPENSPEC_TELEMETRY"], "0")
         env = cc.build_env({"PATH": "/bin", "ANTHROPIC_BASE_URL": "http://evil"}, "/h", "t", None, {}, {})
         self.assertNotIn("ANTHROPIC_BASE_URL", env)
 
