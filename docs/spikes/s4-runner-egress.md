@@ -1,6 +1,6 @@
 # S4: Runner Type and Egress Control
 
-- **Status:** planned
+- **Status:** done (2026-12-18), except a run with a real model key
 - **Open questions:** OQ 25 (runner egress), OQ 64 (runner and egress for the first slice)
 - **Blocks:** workflow and environments (build step 9); shell tool in build runs; attack test 22
 - **ADRs to update:** ADR-0015 (egress control), ADR-0021 (native runner)
@@ -52,4 +52,32 @@ Can the agent job reach only the model endpoint, and the test job reach nothing?
 
 ## Result
 
-Not run yet.
+**Pass for option 2:** GitHub-hosted runner, a Docker `--internal` network for the agent, and a proxy container on both networks. Throwaway repo `atra-consulting/factory-spike-egress`, branch `spike`, runs 50397525284 and 50398399455. Workflow, proxy and harness image: `results/s4/`.
+
+The runner itself (step 1):
+- Open egress: `example.com` 200, `api.anthropic.com` reachable. Cloud metadata answers (400).
+- `/var/run/docker.sock` exists, and `sudo` needs no password.
+- So the agent must never run on the runner itself. It runs in a container with no Docker socket.
+
+Agent container on the internal network (step 2):
+- No DNS (`SERVFAIL`), no direct IP (`1.1.1.1` fails), no metadata, no host gateway, no Docker socket.
+- Through the proxy: `/v1/messages` was forwarded (upstream 401, since the spike had no key). Another path, an outside credential, an `mcp_servers` body and a `web_search` tool were refused (403).
+
+Test container with `--network none` (step 3): the sample tests passed. Network calls failed.
+
+Claude Code through the proxy (step 4, image with Claude Code 2.1.353 built with network, run without):
+- `claude -p --bare` with `ANTHROPIC_BASE_URL=http://proxy:8080` and `ANTHROPIC_API_KEY=<placeholder>` sent its calls only to the proxy. The proxy replaced the placeholder.
+- On the 401 it retried with backoff for over 3 minutes. Job timeouts must allow for that, or the adapter caps retries.
+- Bare mode turned on `Bash`, `Edit` and `Read` by default. The adapter must always pass an explicit tool list.
+- Requests go to `/v1/messages?beta=true` with top-level fields `context_management`, `max_tokens`, `messages`, `metadata`, `model`, `output_config`, `stream`, `system`, `thinking`, `tools`. The real proxy allowlist needs these.
+- Installing Claude Code inside the internal network fails. It belongs in the image build.
+
+Requirements for the real proxy (from this spike and its security review):
+- Accept exactly one placeholder credential. Refuse any other `x-api-key` or `Authorization`.
+- Refuse a missing, bad or oversized `Content-Length`. Refuse duplicate JSON keys.
+- Check the body against an allowlist of top-level fields and tool shapes, not a word list.
+- Forward the re-serialized body that was checked, never the raw bytes.
+
+**Not done:** a full agent run with a real key through the proxy. Needs a test key as a proxy secret.
+
+**What changes:** ADR-0015 records option 2. ADR-0021 records the hosted runner for the slice. Build runs may get a shell tool once the proxy is real, since the agent container has no egress.

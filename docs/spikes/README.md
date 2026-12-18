@@ -33,4 +33,4 @@ The four spikes below block build step 5 (harness adapter and OpenSpec block). S
 | S1 | done | Pass. Spec, plan and build stay apart with factory prompts that drive `openspec instructions`. Digit-only change names work. |
 | S2 | partly done | Bare mode needs an API key; skills still load in bare mode. Without bare, repo hooks and `.mcp.json` servers run (confirmed). |
 | S3 | blocked | Needs test accounts and `gh api`, which the session's rules deny. Commands for a person are in the file. |
-| S4 | planned | |
+| S4 | done | Hosted runner works: agent in a Docker internal network, key-adding proxy, tests with `--network none`. Claude Code `--bare` works through the proxy. |
