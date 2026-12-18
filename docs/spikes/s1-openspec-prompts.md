@@ -1,6 +1,6 @@
 # S1: OpenSpec Prompts Per Phase
 
-- **Status:** planned
+- **Status:** done (2026-12-18)
 - **Open questions:** OQ 2 (separate spec and plan steps), OQ 62 (digit-only change names)
 - **Blocks:** OpenSpec framework block (design 10.3), build step 5
 - **ADRs to update:** ADR-0024 (framework encapsulation), ADR-0003 (six phases)
@@ -48,4 +48,18 @@ Can OpenSpec write the spec files without the plan files? Which exact prompts gi
 
 ## Result
 
-Not run yet.
+**Pass.** Run on OpenSpec 2.0.0, Claude Code 2.1.353, model `sonnet`, not in bare mode (see S2). Raw output: `results/s1/`.
+
+- **Commands differ from the design.** OpenSpec 2.0.0 installs skills, not slash commands: `/openspec-propose`, `/openspec-apply-change`, `/openspec-explore`, `/openspec-update-change`, `/openspec-sync-specs`, `/openspec-archive-change`. The design's `/opsx:propose` is an alias in the skill text only.
+- **`/openspec-propose` writes spec and plan together:** `proposal.md`, `specs/`, `tasks.md` (and `design.md` when needed). So it cannot be the spec prompt.
+- **The CLI builds one artifact at a time.** `openspec new change <name>`, then `openspec instructions <artifact> --change <name> --json` for `proposal`, `specs`, `design`, `tasks`. The factory's own prompts drive it.
+- **Spec only:** 3 of 3 runs with the spec prompt wrote only `proposal.md`, `specs/<capability>/spec.md` and `.openspec.yaml`. Same files each time. About 0.18 USD and 8 to 9 turns each.
+- **Plan only:** the plan prompt on top wrote only `design.md` and `tasks.md`. It changed no spec file. 0.18 USD.
+- **Build:** `/openspec-apply-change t-123` changed `src/`, its test, and check-offs in `tasks.md` (3 lines). 0.29 USD. It asked a question at the end (a port was busy), so build prompts must say "ask nothing; write assumptions".
+- **Digit-only change names work.** OpenSpec accepted `123`. The change name stays `<key-lower>` with no prefix.
+- **`.openspec.yaml`:** `openspec new change` writes it into the change folder. The spec file list must allow it, or the check step refuses the spec patch.
+- **The build ran Python and probed a local port,** although `--allowedTools` allowed only `openspec` shell commands. It reported no permission denial. Most likely cause: without `--bare`, `claude -p` also applies the user-level allow rules from `~/.claude/settings.json` (not verified: the spike could not read that folder). So `--allowedTools` is not a boundary on a developer machine. See S2.
+
+Prompts used: `spec-prompt.tmpl` and `plan-prompt.tmpl` in `results/s1/`. They become the shipped `spec_prompts` and `plan_prompts` after review.
+
+Tool allowlist that worked for spec and plan runs: `Read`, `Write`, `Edit`, `Glob`, `Grep`, `Bash(openspec new change:*)`, `Bash(openspec instructions:*)`, `Bash(openspec status:*)`, `Bash(openspec validate:*)`, `Bash(openspec context:*)`, `Bash(openspec list:*)`. The skills themselves declare `allowed-tools: Bash(openspec:*)`, which would also allow `openspec feedback` (network), `openspec install` (download) and `openspec archive`.

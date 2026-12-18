@@ -1,6 +1,6 @@
 # S3: Who May Move a Ticket on GitHub
 
-- **Status:** planned
+- **Status:** blocked (2026-12-18)
 - **Open questions:** OQ 36 (GitHub Issues gates and teams), OQ 63 (identities and the pusher)
 - **Blocks:** GitHub tracker adapter (build step 2), guard rows for gate moves (step 3)
 - **ADRs to update:** ADR-0022 (gates are label moves), ADR-0010 (guard re-verifies), ADR-0012 (scoped tokens)
@@ -48,4 +48,17 @@ On GitHub Issues, a gate move is a label change. Who can add a label? How does t
 
 ## Result
 
-Not run yet.
+Not run. Two blocks:
+
+1. The spike needs three test accounts and a team in a test org. Only a person can create accounts.
+2. The tool rules of the session that ran the spikes deny `gh api`. The label timeline, team membership and permission calls all need it. Running them inside a workflow would get around that rule, so the spike did not.
+
+What a person can run with `gh` (replace OWNER, REPO, N, TEAM, USER):
+
+- Label actors: `gh api repos/OWNER/REPO/issues/N/timeline --paginate -q '.[] | select(.event=="labeled" or .event=="unlabeled") | [.id, .event, .label.name, .actor.login, .actor.id, .actor.type, .created_at] | @tsv'`
+- Team membership: `gh api orgs/OWNER/teams/TEAM/memberships/USER` (200 with `state`, or 404).
+- Repo permission: `gh api repos/OWNER/REPO/collaborators/USER/permission -q .permission`
+- Body edit time: `gh api graphql -f query='query{repository(owner:"OWNER",name:"REPO"){issue(number:N){lastEditedAt includesCreatedEdit comments(last:5){nodes{databaseId lastEditedAt includesCreatedEdit author{login}}}}}}'`
+- Pusher: the push event's `pusher` and `sender`, or `gh api repos/OWNER/REPO/activity?ref=refs/heads/BRANCH` (the activity API lists the actor per push).
+
+The step 2 adapters use hand-written fixtures until this runs. Their fixture folder says so.

@@ -1,6 +1,6 @@
 # S2: Claude Code Bare Mode and Framework Commands
 
-- **Status:** planned
+- **Status:** partly done (2026-12-18); bare-mode runs need an API key
 - **Open questions:** OQ 23 (`--bare` loads framework commands?), design 9.1 and 9.3
 - **Blocks:** harness adapter (build step 5), config scan (12.8)
 - **ADRs to update:** ADR-0023 (harness contract), ADR-0016 (config scan)
@@ -47,4 +47,18 @@ Can `claude -p --bare` run OpenSpec's commands? If yes, through which flag: `--p
 
 ## Result
 
-Not run yet.
+Claude Code 2.1.353. Raw output: `results/s2/`.
+
+- **Bare mode needs an API key.** `claude --help`: under `--bare`, "Anthropic auth is strictly ANTHROPIC_API_KEY or apiKeyHelper via --settings (OAuth and keychain are never read)." Step 2 failed with "Not logged in". No key was available, so steps 2 to 7 did not run.
+- **Bare mode still loads skills.** `claude --help`: "Skills still resolve via /skill-name." OpenSpec 2.0.0 ships skills (S1), so `--plugin-dir` and `--append-system-prompt-file` are likely not needed. Needs a run with a key to confirm.
+- **Bare mode skips hooks, with one exception.** It skips hooks "defined in settings and by installed plugins". The hooks of "your organization's managed plugins are unaffected". In the cloud runner there are none. On a developer machine there may be.
+- **Prompt position matters.** `--allowedTools` takes many values. A prompt after it is read as a tool name. The adapter must put the prompt first, or after `--`.
+- **Step 8 confirmed (no bare):** a `PreToolUse` hook in the repo's `.claude/settings.json` ran, and a server in the repo's `.mcp.json` started. No prompt. `-p` mode, model `haiku`. So the design's threat T15 is real, not an inference.
+- **User-level allow rules apply without bare** (S1, build run). So a non-bare run's tool list is wider than `--allowedTools`.
+
+**What changes:**
+- ADR-0023: cloud runs use `--bare` with `ANTHROPIC_API_KEY` set to a placeholder that the egress proxy replaces (S4). Skills load as `/skill-name`.
+- ADR-0016: the config scan must fail on any repo hook or MCP server whenever a run is not bare. Attack test 19 covers both.
+- Local mode (8.3): `--allowedTools` is not a boundary while user-level settings apply. Local runs need `--bare` plus a key, or the separate UID with an empty home.
+
+**To finish:** run steps 2 to 7 with a test API key that has a spend limit.
