@@ -76,7 +76,7 @@ def _members(cfg: dict, src: Sources, actors: dict[str, str], default_head: str)
             m = src.tracker.team_membership(org, team, login, expect_id=uid)
             if m.answer.value == "yes":
                 yes.add(uid)
-        out[group] = frozenset(yes)
+        out[f"group:{group}"] = frozenset(yes)
     if "codeowners" in cfg["tracker"]["comment_authors"]:
         owners: frozenset[str] = frozenset()
         for path in CODEOWNERS_PATHS:
@@ -164,6 +164,5 @@ def authors_doc(members: dict[str, frozenset[str]]) -> dict:
     """`in/authors.json` for fetch (step 4 choice 11)."""
     out = {}
     for name, ids in sorted(members.items()):
-        key = name if name in ("codeowners", "write") else f"group:{name}"
-        out[key] = sorted(ids, key=lambda x: (len(x), x))
+        out[name] = sorted(ids, key=lambda x: (len(x), x))
     return {"version": 1, "members": out}

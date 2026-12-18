@@ -81,6 +81,21 @@ GENERIC_FRAMEWORK_ENV = ("DO_NOT_TRACK",)
 ENV_NAME = re.compile(r"[A-Z][A-Z0-9_]{0,63}")
 
 
+# Names the harness adapter sets itself. Config may neither set nor unset them.
+HARNESS_CORE_ENV = frozenset({"HOME", "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "PATH",
+                              "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "DISABLE_AUTOUPDATER", "DISABLE_TELEMETRY"})
+
+
+def forbidden_env_problem(name: str, value: str, frameworks) -> str | None:
+    """`forbidden_env`: "" unsets a name; a value may only go to a name that
+    the framework allowlist accepts (choice 28), never to a core name."""
+    if name in HARNESS_CORE_ENV:
+        return "is set by the harness adapter"
+    if value != "" and all(framework_env_problem(fw, name) is not None for fw in frameworks):
+        return "may only be unset (\"\"): no framework allowlist accepts it"
+    return None
+
+
 def framework_env_problem(framework: str, name: str) -> str | None:
     """Why `framework`'s env block may not set `name`, or None."""
     if not ENV_NAME.fullmatch(name):

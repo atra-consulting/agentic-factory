@@ -3,10 +3,11 @@
 import io
 import json
 import unittest
+import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from factory import cli, config, fetch, markers, runfiles
+from factory import cli, config, fetch, markers, roles, runfiles
 from factory.adapters.types import Actor, ActorKind, Comment, Issue, IssueState
 from factory.exits import Exit, FactoryExit
 from factory.http import HttpError
@@ -153,6 +154,30 @@ class BuildTest(unittest.TestCase):
                          .comments["comments"], [])
         r = fetch.build(guard_doc("spec"), CFG, issue(), t.done(), {"codeowners": frozenset({"2002"})})
         self.assertEqual(len(r.comments["comments"]), 1)
+
+    def test_comment_edited_after_the_gate_is_kept(self):
+        t = Thread().add(person(ALICE), "[Human] before").gate("gate3", SPEC_C)
+        old = t.items[0]
+        t.items[0] = Comment(old.id, old.node_id, old.author, "[Human] edited answer", old.created_at,
+                             T0 + timedelta(hours=1), T0 + timedelta(hours=1))
+        r = fetch.build(guard_doc("plan"), CFG, issue(), t.done(), {})
+        self.assertEqual([c["text"] for c in r.comments["comments"]], ["[Human] edited answer"])
+
+    def test_group_named_write_does_not_meet_the_write_set(self):
+        cfg = slice_config()
+        cfg["tracker"]["comment_authors"] = ["group:write"]
+        cfg, _ = config.effective(cfg)
+        members = {"group:write": frozenset({"1001"}), "write": frozenset({"1001", "6666"})}
+        self.assertTrue(roles.is_comment_author(cfg, "1001", members))
+        self.assertFalse(roles.is_comment_author(cfg, "6666", members))
+
+    def test_malformed_authors_file_is_exit_3(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "authors.json"
+            p.write_text("{")
+            with self.assertRaises(FactoryExit) as cm:
+                fetch.load_authors(p)
+        self.assertEqual(cm.exception.code, Exit.CHECK_FAILED)
 
     def test_too_many_comments(self):
         t = Thread()

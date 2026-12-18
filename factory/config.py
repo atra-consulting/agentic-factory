@@ -613,6 +613,11 @@ def _check_lists(ctx: _Ctx, cfg: dict) -> None:
     ok, v = _present(ctx, cfg, "", "forbidden_env", False)
     if ok:
         _str_map(ctx, "forbidden_env", v, ENV_NAME, "an environment variable name")
+        if isinstance(v, dict):
+            fws = shipped.FRAMEWORKS
+            for name, value in v.items():
+                if isinstance(value, str) and (why := envcheck.forbidden_env_problem(name, value, fws)):
+                    ctx.add(_join("forbidden_env", name), why)
 
 
 MERGED_BLOCK_MAPS = ("env", "forbidden_env")

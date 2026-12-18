@@ -1,7 +1,9 @@
 """Who holds which role. Shared by the guard and fetch, so both apply one rule.
 
-`group_members` maps a group name, `codeowners` or `write` to the account IDs
-the adapters resolved. An unknown group is empty: fail closed.
+`group_members` maps `group:<name>`, `codeowners` or `write` to the account
+IDs the adapters resolved. Groups keep their prefix, so a group named
+`write` never meets the built-in `write` set. An unknown group is empty:
+fail closed.
 """
 
 from __future__ import annotations
@@ -17,7 +19,7 @@ def in_spec(user: str, spec: str, group_members: Mapping[str, frozenset[str]]) -
     parsed = approvers.parse(spec)
     if parsed.kind == "users":
         return user in parsed.users
-    members = group_members.get(parsed.group or "")
+    members = group_members.get(f"group:{parsed.group}") if parsed.group else None
     return members is not None and user in members
 
 

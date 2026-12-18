@@ -326,6 +326,14 @@ class EnvRulesTest(unittest.TestCase):
         cfg["frameworks"]["openspec"]["env"] = {"COPILOT_ALLOW_ALL": "1"}
         self.assertIn("frameworks.openspec.env.COPILOT_ALLOW_ALL", paths(config.validate(cfg)))
 
+    def test_forbidden_env_values(self):
+        for forced in ({"NODE_OPTIONS": "--require=/x"}, {"ANTHROPIC_BASE_URL": ""}, {"HOME": "/tmp"}):
+            with self.subTest(forced):
+                cfg = slice_config()
+                cfg["forbidden_env"] = forced
+                name = next(iter(forced))
+                self.assertIn(f"forbidden_env.{name}", paths(config.validate(cfg)))
+
     def test_framework_forbidden_env_conflict(self):
         cfg = slice_config()
         cfg["forbidden_env"] = {"X_MODE": "safe"}

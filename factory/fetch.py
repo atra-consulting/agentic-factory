@@ -61,17 +61,26 @@ def _strip_marker(body: str) -> str:
     return "\n".join(kept).rstrip("\n")
 
 
+def _effective_at(c: Comment) -> datetime:
+    """Same rule as the snapshot: an edited comment counts at its edit time."""
+    edited = c.last_edited_at or (c.updated_at if c.edited else None)
+    return max(c.created_at, edited) if edited else c.created_at
+
+
 def load_authors(path: Path) -> dict[str, frozenset[str]]:
     """`in/authors.json` from the guard: resolved `codeowners`, `write` and
     `group:` members. Missing means none: those entries then match nobody."""
     if not path.exists():
         return {}
-    doc = jsonio.load_file(path)
+    try:
+        doc = jsonio.load_file(path)
+    except jsonio.StrictJSONError as exc:
+        raise _fail(f"in/authors.json: {exc}") from None
     problems = runfiles.validate_authors(doc)
     if problems:
         raise _fail("in/authors.json: " + "; ".join(problems))
-    # Same keys as the guard's snapshot: `codeowners`, `write`, bare group names.
-    return {name.removeprefix("group:"): frozenset(ids) for name, ids in doc["members"].items()}
+    # Same keys as the guard's snapshot: `codeowners`, `write`, `group:<name>`.
+    return {name: frozenset(ids) for name, ids in doc["members"].items()}
 
 
 def build(guard: Mapping[str, Any], cfg: dict, issue: Issue, comments: tuple[Comment, ...],
@@ -99,8 +108,8 @@ def build(guard: Mapping[str, Any], cfg: dict, issue: Issue, comments: tuple[Com
     out = []
     total = 0
     for c in comments:
-        if since is not None and c.created_at <= since:
-            continue
+        if since is not None and _effective_at(c) <= since:
+            continue  # an edit after the approval is new input, as in the guard (7.5)
         if _is_bot(c, bot_id):
             if c.edited:
                 continue  # an edited bot comment is not the factory's text

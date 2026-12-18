@@ -209,7 +209,7 @@ class Gate1Test(unittest.TestCase):
         cfg = slice_config()
         cfg["tracker"]["gate1_actors"] = "group:org/requesters"
         s = Story(cfg).move("intent", STRANGER)
-        self.assertEqual(s.decide(group_members={"org/requesters": frozenset({STRANGER})},
+        self.assertEqual(s.decide(group_members={"group:org/requesters": frozenset({STRANGER})},
                                   reporter=STRANGER).outcome, "run")
         self.assertEqual(s.decide(reporter=STRANGER).outcome, "refuse")  # unknown group fails closed
 

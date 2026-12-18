@@ -55,7 +55,20 @@ def unpack(tar_path: Path, dest: Path) -> int:
                     raise _fail(Exit.CHECK_FAILED, "in/base.tar: too large")
                 m.name = "/".join(parts[1:])
                 members.append(m)
+            # Own checks, not only the `data` filter (it had bypasses before 3.12.11):
+            # no entry may sit below a symlink, so nothing is written through one.
+            links = {m.name for m in members if m.issym()}
+            for m in members:
+                below = PurePosixPath(m.name).parents
+                if any(str(p) in links for p in below if str(p) != "."):
+                    raise _fail(Exit.CHECK_FAILED, f"in/base.tar: {m.name!r} sits below a symlink")
             tar.extractall(dest, members=members, filter="data")
+            # Every link must resolve inside the export, so nothing reads through one.
+            root = os.path.realpath(dest)
+            for name in sorted(links):
+                real = os.path.realpath(os.path.join(dest, name))
+                if real != root and not real.startswith(root + os.sep):
+                    raise _fail(Exit.CHECK_FAILED, f"in/base.tar: link {name!r} leaves the export")
     except tarfile.TarError as exc:
         raise _fail(Exit.CHECK_FAILED, f"in/base.tar: {exc}") from None
     return count

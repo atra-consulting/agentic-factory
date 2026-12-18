@@ -11,6 +11,7 @@ import shutil
 import tarfile
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from factory import agent, cli, config, markers, prompt, runfiles, shipped
@@ -128,12 +129,19 @@ class ToolMapTest(unittest.TestCase):
 
     def test_env(self):
         env = cc.build_env({"PATH": "/bin", "SECRET": "x"}, "/h", "tok", "http://proxy:8080",
-                           {"OPENSPEC_TELEMETRY": "0"}, {"COPILOT_ALLOW_ALL": "", "X_MUST": "0"})
+                           {"OPENSPEC_TELEMETRY": "0"}, {"COPILOT_ALLOW_ALL": "", "SPECKIT_COPILOT_ALLOW_ALL_TOOLS": "0"})
         self.assertEqual(env["HOME"], "/h")
         self.assertEqual(env["ANTHROPIC_API_KEY"], "tok")
         self.assertEqual(env["ANTHROPIC_BASE_URL"], "http://proxy:8080")
-        self.assertEqual(env["X_MUST"], "0")
+        self.assertEqual(env["SPECKIT_COPILOT_ALLOW_ALL_TOOLS"], "0")
         self.assertNotIn("COPILOT_ALLOW_ALL", env)
+
+    def test_forbidden_env_cannot_steer_harness(self):
+        for forced in ({"ANTHROPIC_BASE_URL": "http://evil.example"}, {"NODE_OPTIONS": "--require=/x"},
+                       {"ANTHROPIC_BASE_URL": ""}, {"HOME": ""}):
+            with self.subTest(forced), self.assertRaises(FactoryExit) as cm:
+                cc.build_env({"PATH": "/bin"}, "/h", "tok", None, {}, forced)
+            self.assertEqual(cm.exception.code, Exit.CONFIG_INVALID)
 
     def test_framework_env_cannot_steer_harness(self):
         for name in ("ANTHROPIC_BASE_URL", "NODE_OPTIONS", "HTTPS_PROXY", "https_proxy", "CLAUDE_CODE_X",
@@ -206,6 +214,59 @@ class UnpackTest(unittest.TestCase):
                 with self.assertRaises(FactoryExit) as cm:
                     agent.unpack(tar, dest)
                 self.assertEqual(cm.exception.code, Exit.CHECK_FAILED)
+
+    def test_symlink_chains(self):
+        def sym(name, target):
+            info = tarfile.TarInfo(f"t/{name}")
+            info.type, info.linkname = tarfile.SYMTYPE, target
+            return info
+        file_below = tarfile.TarInfo("t/top/x")  # written through the link `top`
+        tar, dest = self.tmp / "below.tar", self.tmp / "below"
+        dest.mkdir()
+        make_tar(tar, {"a": "1"}, top="t", extra=[sym("top", "."), file_below])
+        with self.assertRaises(FactoryExit) as cm:
+            agent.unpack(tar, dest)
+        self.assertEqual(cm.exception.code, Exit.CHECK_FAILED)
+
+        # Newer tarfile versions rewrite this target; older ones may not. Either
+        # unpack refuses, or every link on disk resolves inside the export.
+        tar, dest = self.tmp / "up.tar", self.tmp / "up"
+        dest.mkdir()
+        make_tar(tar, {"a": "1"}, top="t", extra=[sym("top", "."), sym("evil", "top/..")])
+        try:
+            agent.unpack(tar, dest)
+        except FactoryExit as exc:
+            self.assertEqual(exc.code, Exit.CHECK_FAILED)
+        else:
+            root = os.path.realpath(dest)
+            for name in os.listdir(dest):
+                real = os.path.realpath(dest / name)
+                self.assertTrue(real == root or real.startswith(root + os.sep), name)
+
+    def test_post_check_catches_a_link_an_old_filter_let_through(self):
+        link = tarfile.TarInfo("t/docs")
+        link.type, link.linkname = tarfile.SYMTYPE, "."
+        tar, dest = self.tmp / "old.tar", self.tmp / "old"
+        dest.mkdir()
+        make_tar(tar, {"a": "1"}, top="t", extra=[link])
+        real_extractall = tarfile.TarFile.extractall
+
+        def old_filter(self_tar, path, members=None, filter=None):
+            real_extractall(self_tar, path, members=members, filter=filter)
+            os.remove(os.path.join(path, "docs"))
+            os.symlink("..", os.path.join(path, "docs"))  # what a bypassed filter could leave
+        with mock.patch.object(tarfile.TarFile, "extractall", old_filter):
+            with self.assertRaises(FactoryExit) as cm:
+                agent.unpack(tar, dest)
+        self.assertEqual(cm.exception.code, Exit.CHECK_FAILED)
+
+    def test_inside_links_are_fine(self):
+        link = tarfile.TarInfo("t/docs/README.md")
+        link.type, link.linkname = tarfile.SYMTYPE, "../README.md"
+        tar, dest = self.tmp / "ok.tar", self.tmp / "ok"
+        dest.mkdir()
+        make_tar(tar, {"README.md": "r\n", "docs/x.md": "x\n"}, top="t", extra=[link])
+        self.assertEqual(agent.unpack(tar, dest), 3)
 
     def test_two_top_folders(self):
         tar = self.tmp / "two.tar"

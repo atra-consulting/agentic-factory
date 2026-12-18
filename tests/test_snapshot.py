@@ -117,7 +117,7 @@ class SnapshotTest(RemoteFixture):
         events = (LabelEvent(1, "LE_1", LabelAction.LABELED, "factory:intent", ALICE, T, None),)
         tr = FakeTracker(self.issue(), events, (), teams={("org", "approvers", "1001")})
         s = snapshot.build(cfg, "123", "r1", "main", 1, snapshot.Sources(tr, FakeHost(self.base), self.repo))
-        self.assertEqual(s.group_members["org/approvers"], frozenset({"1001"}))
+        self.assertEqual(s.group_members["group:org/approvers"], frozenset({"1001"}))
         self.assertIn(("org", "approvers", "alice", "1001"), tr.membership_calls)
 
     def test_codeowners_parse(self):
@@ -125,7 +125,7 @@ class SnapshotTest(RemoteFixture):
         self.assertEqual(got, frozenset({"bob", "carol-2"}))
 
     def test_authors_doc(self):
-        doc = snapshot.authors_doc({"codeowners": frozenset({"2002"}), "org/approvers": frozenset({"10", "9"})})
+        doc = snapshot.authors_doc({"codeowners": frozenset({"2002"}), "group:org/approvers": frozenset({"10", "9"})})
         self.assertEqual(doc, {"version": 1, "members": {"codeowners": ["2002"], "group:org/approvers": ["9", "10"]}})
 
 

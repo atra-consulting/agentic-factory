@@ -127,6 +127,9 @@ def build_env(base: Mapping[str, str], home: str, model_token: str, model_url: s
     if model_url:
         env["ANTHROPIC_BASE_URL"] = model_url
     for name, must in forbidden_env.items():
+        why = envcheck.forbidden_env_problem(name, must, shipped.FRAMEWORKS)
+        if why is not None:
+            raise FactoryExit(Exit.CONFIG_INVALID, f"forbidden_env {name} {why}")
         if must == "":
             env.pop(name, None)
         else:
