@@ -15,7 +15,7 @@ We keep project config in `.factory/config.json`, on the default branch. JSON, w
 
 - **Key groups:** `init`, `enabled`, `key_pattern`, `tracker`, `identities`, `git_host`, `harness`, `frameworks`, `phases`, `gates`, `debug`, `intake`, `artifacts`, `test_command`, `build_paths`, `protected_paths`, `caps`, `forbidden_flags`, `forbidden_env`.
 - **Strict:** unknown keys and unknown enum values fail closed (exit 4). Run files use the same rule (8.9): JSON, `"version": 1`, unknown fields fail.
-- **Defaults:** shipped defaults fill optional keys. Examples: `gates.four_eyes` is `true`. `phases.*.eagerness` is `never`. `debug.trace` is `false`. `artifacts` is `tag: true`, `attach: none`, `post_merge_links: false`. Caps are defaults, not measured values.
+- **Defaults:** shipped defaults fill optional keys. Examples: `gates.four_eyes` is `true`. `phases.*.eagerness` is `never`. `debug.trace` is `false`. `artifacts` is `tag: false`, `attach: none`, `post_merge_links: false`. `enabled` is `false`. Caps are defaults, not measured values.
 - **`enabled` is `false` at start.** `init` writes it (see ADR-0029). While it is `false`, a required key may be `null`.
 - **Approvers:** `gates.spec_approvers` and `gates.plan_approvers` are required. They are `group:<name>` or `users:<ids>`. `intent_approvers` defaults to `tracker.gate1_actors`. `four_eyes: false` needs a `risk_acceptance` with who, date and reason.
 - **State mapping:** `tracker.states` maps every state of 7.1 to a tracker status or a GitHub label. On GitHub Issues, `backlog` and `done` are not label-mapped. No two states share a status or label.
@@ -31,8 +31,8 @@ We keep project config in `.factory/config.json`, on the default branch. JSON, w
 - A config change is a PR. CODEOWNERS on `.factory/` is the real control.
 - The schema is part of the stable contract (ADR-0027). A second core must read the same file.
 - JSON has no comments. Whether users accept it is open.
-- The default `artifacts.tag: true` conflicts in time with the first-slice cut: tags are a later feature (4.4). The feature must do nothing until built.
-- `enabled` has the shipped default `true` when the key is absent. `init` always writes `false` explicitly.
+- A missing `enabled` key counts as `false`. `init` always writes `false` explicitly.
+- `artifacts.*` keys are later features (4.4). The slice validates them and does nothing with them.
 - Builders must write the full schema, the shipped lists and a validator before the guard.
 
 ## Open Questions
