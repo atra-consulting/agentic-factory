@@ -1,0 +1,473 @@
+"""Guard tests: each transition-table row in the slice gets a pass and a fail case."""
+
+import hashlib
+import unittest
+
+from factory import config, guard, markers, runfiles
+from factory.exits import Exit
+from factory.guard import Comment, Commit, LabelEvent, PullRequest, Snapshot
+from tests.helpers import slice_config
+
+BOT = "41898282"
+GATE1 = "1001"       # gate1 actor, intent approver, spec approver
+SPEC2 = "1003"       # spec approver
+PLAN1 = "1002"       # plan approver, also a gate1 actor
+PLAN2 = "1004"       # plan approver
+STRANGER = "9999"
+KEY = "123"
+TITLE, BODY = "Health endpoint", "## Intent\n\nOps need a /health endpoint, so load balancers can check the app.\n"
+BASE = "0" * 40
+INTENT_C, SPEC_C, PLAN_C = "1" * 40, "2" * 40, "3" * 40
+CHANGE = "123"
+LBL = slice_config()["tracker"]["states"]
+
+
+def h(sha: str) -> str:
+    return hashlib.sha256(sha.encode()).hexdigest()
+
+
+class Story:
+    """Builds a ticket history step by step, one second per event."""
+
+    def __init__(self, cfg=None):
+        cfg = cfg or slice_config()
+        self.cfg, _ = config.effective(cfg)
+        self.t = 1_000_000
+        self.events: list[LabelEvent] = []
+        self.comments: list[Comment] = []
+        self.labels: set[str] = set()
+        self.commits: dict[str, Commit] = {}
+        self.head = None
+        self.n = 0
+        self.title, self.body = TITLE, BODY
+        self.body_edited_at = None
+        self.pr = None
+        self.issue_open = True
+
+    def tick(self) -> int:
+        self.t += 1
+        self.n += 1
+        return self.t
+
+    def move(self, state, actor, bot=False, keep=False):
+        at = self.tick()
+        if not keep:
+            for lb in list(self.labels):
+                self.labels.discard(lb)
+                self.events.append(LabelEvent(f"e{self.n}r{lb}", actor, bot, lb, False, at))
+        if state is not None:
+            self.labels.add(LBL[state])
+            self.events.append(LabelEvent(f"e{self.n}", actor, bot, LBL[state], True, at))
+        return self
+
+    def unstop(self, actor):
+        at = self.tick()
+        self.labels.discard(LBL["stopped"])
+        self.events.append(LabelEvent(f"e{self.n}", actor, False, LBL["stopped"], False, at))
+        return self
+
+    def bot(self, kind, edited=False, **fields):
+        base = {"key": KEY, "phase": fields.pop("phase", "intent"), "run": "r1",
+                "runkey": fields.pop("runkey", "0123456789abcdef")}
+        line = markers.format_marker(kind, base | fields)
+        self.comments.append(Comment(f"c{self.tick()}", BOT, True, f"[AI] text\n\n{line}", self.t, edited))
+        return self
+
+    def human(self, author=GATE1, body="[Human] please change X", edited=False):
+        self.comments.append(Comment(f"c{self.tick()}", author, False, body, self.t, edited))
+        return self
+
+    def gate1(self, actor=GATE1):
+        self.move("intent", actor)
+        return self.bot("gate1", actor=actor, tickethash=markers.ticket_hash(self.title, self.body))
+
+    def doc(self, kind, commit, parent, added, source=None, phase=None):
+        self.commits[commit] = Commit(commit, (parent,), tuple(added))
+        self.head = commit
+        fields = {"commit": commit, "base": BASE, "framework": "openspec", "change": CHANGE,
+                  "hash": h(commit), "assumes": []}
+        if source:
+            fields["source"] = source
+        return self.bot(kind, phase=phase or kind, **fields)
+
+    def intent_doc(self, source="drafted"):
+        return self.doc("intent", INTENT_C, BASE, [f"openspec/changes/{CHANGE}/intent.md"], source=source)
+
+    def spec_doc(self):
+        return self.doc("spec", SPEC_C, INTENT_C, [f"openspec/changes/{CHANGE}/proposal.md",
+                                                   f"openspec/changes/{CHANGE}/specs/health/spec.md"],
+                        source="drafted")
+
+    def plan_doc(self):
+        return self.doc("plan", PLAN_C, SPEC_C, [f"openspec/changes/{CHANGE}/tasks.md"])
+
+    def snap(self, **over) -> Snapshot:
+        kw = dict(key=KEY, run_id="r2", ref="main", now=self.t + 10, config=self.cfg,
+                  title=self.title, body=self.body, reporter=GATE1, issue_open=self.issue_open,
+                  labels=frozenset(self.labels), body_edited_at=self.body_edited_at,
+                  label_events=tuple(self.events), comments=tuple(self.comments),
+                  branch_head=self.head, commits=dict(self.commits),
+                  on_default_branch=frozenset({BASE}),
+                  files_hashes={c: h(c) for c in self.commits}, pr=self.pr, default_head=BASE)
+        kw.update(over)
+        return Snapshot(**kw)
+
+    def decide(self, **over) -> guard.Decision:
+        return guard.decide(self.snap(**over))
+
+    # common histories
+    def at_intent_review(self):
+        self.gate1().bot("start", attempt="1", expires=str(self.t + 99999))
+        self.intent_doc().move("intent_review", BOT, bot=True)
+        return self
+
+    def at_spec_review(self):
+        self.at_intent_review()
+        self.move("spec", GATE1)
+        self.bot("gate2", phase="spec", commit=INTENT_C, approver=GATE1, auto="0")
+        self.spec_doc().move("spec_review", BOT, bot=True)
+        return self
+
+    def at_plan_review(self):
+        self.at_spec_review()
+        self.move("plan", SPEC2)
+        self.bot("gate3", phase="plan", commit=SPEC_C, approver=SPEC2)
+        self.plan_doc().move("plan_review", BOT, bot=True)
+        return self
+
+
+def actions(d):
+    return [(a.kind, a.marker_kind or a.state) for a in d.actions]
+
+
+class BasicsTest(unittest.TestCase):
+    def test_disabled_is_ignored(self):
+        cfg = slice_config()
+        cfg["enabled"] = False
+        d = Story(cfg).gate1().decide()
+        self.assertEqual((d.outcome, d.exit_code), ("ignore", Exit.IGNORED))
+
+    def test_wrong_ref_refused_without_post(self):
+        d = Story().gate1().decide(ref="feature")
+        self.assertEqual((d.outcome, d.actions), ("refuse", ()))
+
+    def test_bad_key(self):
+        d = Story().decide(key="ABC-1")
+        self.assertEqual(d.exit_code, Exit.REFUSED)
+
+    def test_closed_and_stopped_and_backlog_ignored(self):
+        self.assertEqual(Story().move("intent", GATE1).decide(issue_open=False).outcome, "ignore")
+        self.assertEqual(Story().move("stopped", GATE1).decide().outcome, "ignore")
+        self.assertEqual(Story().decide().outcome, "ignore")
+
+    def test_unknown_factory_label(self):
+        s = Story()
+        s.labels.add("factory:deploy")
+        d = s.decide()
+        self.assertEqual(d.outcome, "refuse")
+        self.assertIn(("set_state", "stopped"), actions(d))
+
+    def test_label_mix(self):
+        s = Story().move("intent", GATE1).move("plan", GATE1, keep=True)
+        d = s.decide()
+        self.assertEqual(d.outcome, "refuse")
+        self.assertIn("label_mix", d.reason)
+
+    def test_change_name(self):
+        self.assertEqual(guard.change_name("ABC-12"), "abc-12")
+        self.assertEqual(guard.change_name("123"), "123")
+
+
+class Gate1Test(unittest.TestCase):
+    def test_pass(self):
+        d = Story().move("intent", GATE1).decide()
+        self.assertEqual((d.outcome, d.phase), ("run", "intent"))
+        self.assertEqual(actions(d), [("post_marker", "gate1"), ("post_marker", "start")])
+        self.assertEqual(d.actions[0].fields["actor"], GATE1)
+        self.assertEqual(runfiles.validate_guard(dict(d.guard_file)), [])
+        self.assertEqual(d.guard_file["base"], BASE)
+
+    def test_markers_render(self):
+        d = Story().move("intent", GATE1).decide()
+        for a in d.actions:
+            markers.parse_line(markers.format_marker(a.marker_kind, dict(a.fields)))
+
+    def test_actor_not_allowed(self):
+        d = Story().move("intent", STRANGER).decide()
+        self.assertEqual(d.outcome, "refuse")
+        self.assertIn("actor_not_allowed", d.reason)
+        self.assertEqual(actions(d), [("post_marker", "stop"), ("set_state", "stopped")])
+
+    def test_bot_cannot_pass(self):
+        self.assertEqual(Story().move("intent", BOT, bot=True).decide().outcome, "refuse")
+
+    def test_reporter_not_allowed(self):
+        self.assertEqual(Story().move("intent", GATE1).decide(reporter=STRANGER).outcome, "refuse")
+
+    def test_group_actor_resolved_from_snapshot(self):
+        cfg = slice_config()
+        cfg["tracker"]["gate1_actors"] = "group:org/requesters"
+        s = Story(cfg).move("intent", STRANGER)
+        self.assertEqual(s.decide(group_members={"org/requesters": frozenset({STRANGER})},
+                                  reporter=STRANGER).outcome, "run")
+        self.assertEqual(s.decide(reporter=STRANGER).outcome, "refuse")  # unknown group fails closed
+
+    def test_ticket_changed_after_gate1(self):
+        s = Story().gate1()
+        s.body = BODY + "more"
+        d = s.decide()
+        self.assertIn("ticket_changed", d.reason)
+
+
+class IntentPhaseTest(unittest.TestCase):
+    def test_live_lock_ignored(self):
+        s = Story().gate1()
+        rk = guard._Ctx(s.snap()).run_key("intent", approved="")
+        s.bot("start", runkey=rk, attempt="1", expires=str(s.t + 9999))
+        self.assertEqual(s.decide().outcome, "ignore")
+
+    def test_expired_start_reruns(self):
+        s = Story().gate1()
+        rk = guard._Ctx(s.snap()).run_key("intent", approved="")
+        s.bot("start", runkey=rk, attempt="1", expires=str(s.t - 1))
+        d = s.decide()
+        self.assertEqual(d.outcome, "run")
+        self.assertEqual(d.actions[-1].fields["attempt"], "2")
+
+    def test_finish_move_after_result(self):
+        s = Story().gate1()
+        rk = guard._Ctx(s.snap()).run_key("intent", approved="")
+        s.bot("questions", runkey=rk, round="1", asks=["Q1"], assumes=[])
+        d = s.decide()
+        self.assertEqual((d.outcome, actions(d)), ("move", [("set_state", "intent_waiting")]))
+
+    def test_waiting_resumes_on_comment(self):
+        s = Story().gate1().bot("questions", round="1", asks=["Q1"], assumes=[]).move("intent_waiting", BOT, bot=True)
+        self.assertEqual(s.decide().outcome, "ignore")
+        s.human(GATE1, "[Human] all users")
+        d = s.decide()
+        self.assertEqual(d.outcome, "run")
+        self.assertEqual(actions(d)[0], ("set_state", "intent"))
+
+    def test_comment_by_non_author_ignored(self):
+        s = Story().gate1().bot("questions", round="1", asks=["Q1"], assumes=[]).move("intent_waiting", BOT, bot=True)
+        s.human(STRANGER, "[Human] do it my way")
+        self.assertEqual(s.decide().outcome, "ignore")
+
+    def test_review_comment_sends_back(self):
+        s = Story().at_intent_review().human(GATE1)
+        d = s.decide()
+        self.assertEqual((d.outcome, d.phase, actions(d)[0]), ("run", "intent", ("set_state", "intent")))
+
+
+class Gate2Test(unittest.TestCase):
+    def test_manual_pass(self):
+        s = Story().at_intent_review().move("spec", GATE1)
+        d = s.decide()
+        self.assertEqual((d.outcome, d.phase), ("run", "spec"), d.reason)
+        g = d.actions[0]
+        self.assertEqual((g.marker_kind, g.fields["auto"], g.fields["approver"]), ("gate2", "0", GATE1))
+        self.assertEqual(runfiles.validate_guard(dict(d.guard_file)), [])
+        self.assertEqual(d.guard_file["intent"], INTENT_C)
+
+    def test_non_approver(self):
+        d = Story().at_intent_review().move("spec", SPEC2).decide()
+        self.assertIn("actor_not_allowed", d.reason)
+
+    def test_comment_between_marker_and_move_voids(self):
+        s = Story().at_intent_review().human(GATE1).move("spec", GATE1)
+        d = s.decide()
+        self.assertEqual((d.outcome, d.phase, actions(d)[0]), ("run", "intent", ("set_state", "intent")))
+
+    def test_head_moved(self):
+        s = Story().at_intent_review().move("spec", GATE1)
+        d = s.decide(branch_head="f" * 40)
+        self.assertIn("head_changed", d.reason)
+
+    def test_hash_mismatch(self):
+        s = Story().at_intent_review().move("spec", GATE1)
+        d = s.decide(files_hashes={INTENT_C: "0" * 64})
+        self.assertIn("head_changed", d.reason)
+
+    def test_intent_commit_with_extra_file(self):
+        s = Story().at_intent_review().move("spec", GATE1)
+        s.commits[INTENT_C] = Commit(INTENT_C, (BASE,), (f"openspec/changes/{CHANGE}/intent.md", "src/app.py"))
+        self.assertIn("head_changed", s.decide().reason)
+
+    def test_base_not_on_default_branch(self):
+        s = Story().at_intent_review().move("spec", GATE1)
+        self.assertIn("head_changed", s.decide(on_default_branch=frozenset()).reason)
+
+
+class AutoGate2Test(unittest.TestCase):
+    def story(self, gate1_actor=GATE1, cfg=None):
+        s = Story(cfg).gate1(gate1_actor)
+        s.bot("assess", verdict="ready", reasons=[])
+        s.intent_doc(source="ticket")
+        s.move("spec", BOT, bot=True)
+        return s
+
+    def test_pass(self):
+        d = self.story().decide()
+        self.assertEqual((d.outcome, d.phase), ("run", "spec"), d.reason)
+        g = d.actions[0]
+        self.assertEqual((g.marker_kind, g.fields["auto"], g.fields["approver"]), ("gate2", "1", GATE1))
+
+    def test_gate1_actor_not_intent_approver(self):
+        d = self.story(gate1_actor=PLAN1).decide(reporter=PLAN1)
+        self.assertIn("approval_void", d.reason)
+
+    def test_comment_after_gate1(self):
+        s = Story().gate1()
+        s.human(GATE1, "[Human] wait")
+        s.bot("assess", verdict="ready", reasons=[])
+        s.intent_doc(source="ticket").move("spec", BOT, bot=True)
+        self.assertIn("approval_void", s.decide().reason)
+
+    def test_description_edited(self):
+        s = self.story()
+        s.body_edited_at = s.t
+        self.assertIn("approval_void", s.decide().reason)
+
+    def test_not_ready(self):
+        s = Story().gate1()
+        s.bot("assess", verdict="not_ready", reasons=["vague"])
+        s.intent_doc(source="ticket").move("spec", BOT, bot=True)
+        self.assertIn("approval_void", s.decide().reason)
+
+    def test_drafted_intent_cannot_auto_pass(self):
+        s = Story().gate1()
+        s.bot("assess", verdict="ready", reasons=[])
+        s.intent_doc(source="drafted").move("spec", BOT, bot=True)
+        self.assertIn("approval_void", s.decide().reason)
+
+    def test_publish_result_finishes_move_to_spec(self):
+        s = Story().gate1()
+        rk = guard._Ctx(s.snap()).run_key("intent", approved="")
+        s.bot("assess", verdict="ready", reasons=[], runkey=rk)
+        s.doc("intent", INTENT_C, BASE, [f"openspec/changes/{CHANGE}/intent.md"], source="ticket")
+        # The intent marker carries the run key of the intent run.
+        s.comments[-1] = Comment(s.comments[-1].id, BOT, True, s.comments[-1].body.replace(
+            "runkey=0123456789abcdef", f"runkey={rk}"), s.comments[-1].at, False)
+        d = s.decide()
+        self.assertEqual((d.outcome, actions(d)), ("move", [("set_state", "spec")]))
+
+
+class Gate3And4Test(unittest.TestCase):
+    def test_gate3_pass(self):
+        d = Story().at_spec_review().move("plan", SPEC2).decide()
+        self.assertEqual((d.outcome, d.phase), ("run", "plan"), d.reason)
+        self.assertEqual(d.actions[0].marker_kind, "gate3")
+        self.assertEqual(runfiles.validate_guard(dict(d.guard_file)), [])
+        self.assertEqual(d.guard_file["spec"], SPEC_C)
+        self.assertEqual(d.guard_file["approver"], SPEC2)
+
+    def test_gate3_wrong_actor(self):
+        self.assertIn("actor_not_allowed", Story().at_spec_review().move("plan", PLAN2).decide().reason)
+
+    def test_gate3_needs_review_state(self):
+        s = Story().at_intent_review().move("spec", GATE1)
+        s.bot("gate2", phase="spec", commit=INTENT_C, approver=GATE1, auto="0")
+        s.spec_doc().move("plan", SPEC2)  # skipped spec review
+        self.assertIn("bad_transition", s.decide().reason)
+
+    def test_spec_commit_adds_plan_file(self):
+        s = Story().at_spec_review().move("plan", SPEC2)
+        s.commits[SPEC_C] = Commit(SPEC_C, (INTENT_C,), (f"openspec/changes/{CHANGE}/proposal.md",
+                                                          f"openspec/changes/{CHANGE}/tasks.md"))
+        self.assertIn("head_changed", s.decide().reason)
+
+    def test_gate4_pass(self):
+        d = Story().at_plan_review().move("build", PLAN2).decide()
+        self.assertEqual((d.outcome, d.phase), ("run", "build"), d.reason)
+        self.assertEqual(d.actions[0].marker_kind, "gate4")
+        self.assertEqual(runfiles.validate_guard(dict(d.guard_file)), [])
+        self.assertEqual(d.guard_file["plan"], PLAN_C)
+
+    def test_gate4_four_eyes(self):
+        cfg = slice_config()
+        cfg["gates"]["plan_approvers"] = "users:1003,1004"
+        d = Story(cfg).at_plan_review().move("build", SPEC2).decide()
+        self.assertIn("four eyes", d.reason)
+
+    def test_gate4_four_eyes_off(self):
+        cfg = slice_config()
+        cfg["gates"]["plan_approvers"] = "users:1003,1004"
+        cfg["gates"]["four_eyes"] = False
+        cfg["gates"]["risk_acceptance"] = {"who": "lead", "date": "2026-12-18", "reason": "small team"}
+        d = Story(cfg).at_plan_review().move("build", SPEC2).decide()
+        self.assertEqual(d.outcome, "run", d.reason)
+
+    def test_gate4_gate1_actor_is_not_plan_approver(self):
+        cfg = slice_config()
+        cfg["gates"]["plan_approvers"] = "users:1001,1004"
+        d = Story(cfg).at_plan_review().move("build", GATE1).decide()
+        self.assertIn("four eyes", d.reason)
+
+    def test_gate_move_in_progress_two_labels(self):
+        s = Story().at_spec_review().move("plan", SPEC2, keep=True)
+        d = s.decide()
+        self.assertEqual((d.outcome, d.phase), ("run", "plan"), d.reason)
+
+
+class OtherRowsTest(unittest.TestCase):
+    def test_edited_bot_marker(self):
+        s = Story().gate1()
+        c = s.comments[-1]
+        s.comments[-1] = Comment(c.id, c.author, True, c.body, c.at, True)
+        self.assertIn("marker_edited", s.decide().reason)
+
+    def test_bot_marker_for_other_key(self):
+        s = Story().move("intent", GATE1)
+        s.comments.append(Comment("x", BOT, True, markers.format_marker(
+            "gate1", {"key": "999", "phase": "intent", "run": "r", "runkey": "0123456789abcdef",
+                      "actor": GATE1, "tickethash": "a" * 64}), s.tick(), False))
+        self.assertEqual(s.decide().outcome, "refuse")
+
+    def test_fake_bot_marker_from_person_ignored(self):
+        s = Story().move("intent", GATE1)
+        s.comments.append(Comment("x", GATE1, False, markers.format_marker(
+            "gate1", {"key": KEY, "phase": "intent", "run": "r", "runkey": "0123456789abcdef",
+                      "actor": GATE1, "tickethash": "a" * 64}), s.tick(), False))
+        d = s.decide()
+        self.assertEqual((d.outcome, actions(d)[0][1]), ("run", "gate1"))
+
+    def test_cap_reached(self):
+        cfg = slice_config()
+        cfg["caps"] = {"max_runs_per_ticket_per_day": 2}
+        s = Story(cfg).gate1()
+        for i in range(2):
+            s.bot("start", runkey=f"{i:016x}", attempt="1", expires="1")
+        self.assertIn("cap_reached", s.decide().reason)
+
+    def test_stop_marker_then_reset(self):
+        s = Story().gate1().bot("stop", reason="check_failed").move("stopped", BOT, bot=True)
+        self.assertEqual(s.decide().outcome, "ignore")
+        s.unstop(GATE1)
+        self.assertEqual(s.decide().outcome, "ignore")  # back in backlog
+        d = s.move("intent", GATE1).decide()
+        self.assertEqual((d.outcome, actions(d)[0][1]), ("run", "gate1"))
+
+    def test_code_review(self):
+        s = Story().at_plan_review().move("code_review", BOT, bot=True)
+        self.assertIn("no pull request", s.decide().reason)
+        s.pr = PullRequest(7, True, False)
+        self.assertEqual(s.decide().outcome, "ignore")
+        s.pr = PullRequest(7, False, True)
+        self.assertEqual(s.decide().outcome, "ignore")
+        s.pr = PullRequest(7, False, False)
+        self.assertEqual(s.decide().outcome, "refuse")
+
+    def test_state_without_gate1(self):
+        self.assertIn("bad_transition", Story().move("plan", GATE1).decide().reason)
+
+    def test_decide_never_raises_on_odd_comments(self):
+        s = Story().gate1()
+        s.human(GATE1, "FACTORY v1 kind=nonsense")
+        s.human(GATE1, "FACTORY v9")
+        s.comments.append(Comment("z", BOT, True, "no marker here", s.tick(), False))
+        self.assertIn(s.decide().outcome, ("run", "ignore", "refuse", "move"))
+
+
+if __name__ == "__main__":
+    unittest.main()
