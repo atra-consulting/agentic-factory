@@ -3,6 +3,7 @@
 import io
 import json
 import unittest
+from pathlib import Path
 from dataclasses import replace
 from datetime import timedelta
 
@@ -46,7 +47,7 @@ class TarHost(FakeHost):
 
     def download_tarball(self, sha, dest, max_bytes=0):
         self.tarballs.append(sha)
-        open(dest, "wb").write(b"tar")
+        Path(dest).write_bytes(b"tar")
 
 
 class GuardCommandTest(RemoteFixture):

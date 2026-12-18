@@ -22,7 +22,7 @@ LOCAL_PHASES = ("refine", "intent", "spec", "plan", "build", "test")
 # command -> (build step or later feature, needs init complete)
 NOT_BUILT: dict[str, tuple[str, bool]] = {
     "run-tests": ("build step 8", True),
-    "publish": ("build step 7; --failure in step 8; --local is later (local mode)", True),
+    "publish": ("--failure is build step 8; --local is later (local mode)", True),
     "answer": ("later (local mode)", True),
     "assess": ("build step 4 or later (readiness check)", True),
     "init": ("build step 10", False),
@@ -67,6 +67,8 @@ def build_parser() -> argparse.ArgumentParser:
     mode = pub.add_mutually_exclusive_group()
     mode.add_argument("--local", action="store_true")
     mode.add_argument("--failure", action="store_true")
+    pub.add_argument("--workdir", default=None,
+                     help="folder with in/, out/ and the Git mirror (default: $FACTORY_WORKDIR, else the current folder)")
 
     for phase in LOCAL_PHASES:
         lp = sub.add_parser(phase, help=f"local: interactive {phase} session")
@@ -181,6 +183,15 @@ def cmd_guard(repo: Path, workdir: str | None, environ, err: TextIO, **hooks) ->
                          log=lambda line: err.write(f"factory guard: {line}\n"), **hooks)
 
 
+def cmd_publish(repo: Path, workdir: str | None, environ, err: TextIO, **hooks) -> Exit:
+    from factory import publish
+    _init_gate(repo, err)
+    cfg = _load_config(repo)
+    wd = Path(workdir or environ.get("FACTORY_WORKDIR") or ".")
+    return publish.run(cfg, repo, wd, environ, hooks.pop("make_sources", github_sources),
+                       log=lambda line: err.write(f"factory publish: {line}\n"), **hooks)
+
+
 def cmd_check(repo: Path, workdir: str | None, environ, err: TextIO) -> Exit:
     from factory import check
     _init_gate(repo, err)
@@ -282,6 +293,8 @@ def run(argv: Sequence[str] | None = None, out: TextIO | None = None, err: TextI
             return int(cmd_config_show(repo, args.effective, args.json, out))
         if name == "fetch":
             return int(cmd_fetch(repo, args.workdir, os.environ, err))
+        if name == "publish" and not (args.local or args.failure):
+            return int(cmd_publish(repo, args.workdir, os.environ, err))
         if name == "guard":
             return int(cmd_guard(repo, args.workdir, os.environ, err))
         if name == "check":

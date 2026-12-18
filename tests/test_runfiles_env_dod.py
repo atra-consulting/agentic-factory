@@ -153,7 +153,8 @@ class HostedRunnerEnvTest(unittest.TestCase):
     def test_real_hosted_runner_env_passes(self):
         # Names captured from an ubuntu-24.04 hosted runner in spike S4.
         path = os.path.join(os.path.dirname(__file__), "fixtures", "hosted-runner-env-names.txt")
-        names = [n.strip() for n in open(path, encoding="utf-8") if n.strip()]
+        with open(path, encoding="utf-8") as fh:
+            names = [n.strip() for n in fh if n.strip()]
         self.assertGreater(len(names), 100)
         self.assertEqual(envcheck.check_job_env("check", {n: "x" for n in names}), [])
 
