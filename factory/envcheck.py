@@ -44,7 +44,25 @@ GITHUB_RUNNER_VARS = (
     "SHLVL", "TMPDIR", "TERM", "HOSTNAME", "_", "ImageOS", "ImageVersion", "AGENT_TOOLSDIRECTORY",
     "DEBIAN_FRONTEND", "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR", "INVOCATION_ID", "JOURNAL_STREAM",
     "SYSTEMD_EXEC_PID",
+    # Runner internals seen on ubuntu-24.04 hosted runners (spike S4).
+    "ACTIONS_ORCHESTRATION_ID", "ACTIONS_RUNNER_ACTION_ARCHIVE_CACHE",
+    "ACTIONS_RUNNER_RETURN_JOB_RESULT_FOR_HOSTED", "ENABLE_RUNNER_TRACING", "GITHUB_ACTION_REF",
+    "GITHUB_ARTIFACTS", "GITHUB_ARTIFACTS_LIST", "HCA_CLOUD_PROVIDER", "MEMORY_PRESSURE_WATCH",
+    "MEMORY_PRESSURE_WRITE",
+    # Tool paths and flags of the hosted runner image (spike S4). Not secrets;
+    # child processes never get them (CHILD_KEEP).
+    "ACCEPT_EULA", "ANDROID_HOME", "ANDROID_NDK", "ANDROID_NDK_HOME", "ANDROID_NDK_LATEST_HOME",
+    "ANDROID_NDK_ROOT", "ANDROID_SDK_ROOT", "ANT_HOME", "AZURE_EXTENSION_DIR",
+    "BOOTSTRAP_HASKELL_NONINTERACTIVE", "CHROMEWEBDRIVER", "CHROME_BIN", "DOTNET_MULTILEVEL_LOOKUP",
+    "DOTNET_NOLOGO", "DOTNET_SKIP_FIRST_TIME_EXPERIENCE", "EDGEWEBDRIVER", "GECKOWEBDRIVER",
+    "GHCUP_INSTALL_BASE_PREFIX", "GRADLE_HOME", "HOMEBREW_CLEANUP_PERIODIC_FULL_DAYS",
+    "HOMEBREW_NO_AUTO_UPDATE", "JAVA_HOME", "NVM_DIR", "PIPX_BIN_DIR", "PIPX_HOME",
+    "POWERSHELL_DISTRIBUTION_CHANNEL", "PSModulePath", "SELENIUM_JAR_PATH", "SGX_AESM_ADDR",
+    "SWIFT_PATH", "USE_BAZEL_FALLBACK_VERSION", "VCPKG_INSTALLATION_ROOT",
 )
+
+# Versioned tool paths on the hosted image. Narrow on purpose: digits only.
+RUNNER_VERSIONED = re.compile(r"JAVA_HOME_[0-9]{1,3}_(X64|ARM64)|GOROOT_[0-9]{1,2}_[0-9]{1,3}_(X64|ARM64)")
 
 # Never passed to a child unless an adapter or framework `env` sets it.
 CHILD_DROP = re.compile(
@@ -72,7 +90,7 @@ def check_job_env(job: str, environ: Mapping[str, str], runner_vars: tuple[str, 
         if SECRET_LIKE.fullmatch(name):
             problems.append(f"{name} looks like a secret and is not on the factory allowlist")
             continue
-        if name in runner:
+        if name in runner or (runner_vars is GITHUB_RUNNER_VARS and RUNNER_VERSIONED.fullmatch(name)):
             continue
         problems.append(f"{name} is neither a runner variable nor on the factory allowlist")
     return problems

@@ -97,14 +97,18 @@ class NullsAndEnabledTest(unittest.TestCase):
         del cfg["init"]
         self.assertEqual(config.validate(cfg).problems, [])
 
-    def test_unpinned_framework_fails_once_enabled(self):
+    def test_shipped_block_is_pinned(self):
         cfg = slice_config()
         del cfg["frameworks"]["openspec"]
-        self.assertIn("frameworks.openspec.version", paths(config.validate(cfg)))
-        cfg["enabled"] = False
         report = config.validate(cfg)
         self.assertEqual(report.problems, [])
-        self.assertIn("frameworks.openspec.version", report.nulls)
+        eff, _ = config.effective(cfg)
+        self.assertEqual(eff["frameworks"]["openspec"]["version"], "2.0.0")
+
+    def test_shipped_block_passes_its_own_checks(self):
+        cfg = slice_config()
+        cfg["frameworks"]["openspec"] = dict(shipped.SHIPPED_FRAMEWORK_BLOCKS["openspec"])
+        self.assertEqual(config.validate(cfg).problems, [])
 
 
 class TrackerTest(unittest.TestCase):

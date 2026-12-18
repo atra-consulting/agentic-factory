@@ -36,3 +36,15 @@ We require default-deny egress for the agent and test jobs before go-live.
 
 - `OQ 25`: can any core-set runner restrict the agent and test steps without self-hosting? Can each harness use a key-injecting proxy, and where does it run?
 - `OQ 64`: hosted or self-hosted runner for the first slice, the proxy technology and where it runs.
+
+## Spike Results (2026-12-18)
+
+Spike S4 tested the hosted GitHub runner:
+
+- The runner has open egress, a Docker socket and passwordless `sudo`. So the agent never runs on the runner itself.
+- The agent runs in a container on a Docker `--internal` network. It had no DNS, no direct IP, no metadata and no Docker socket. Its only route out was a proxy container on both networks.
+- The proxy accepted one placeholder key, added the real one, and refused other paths, other credentials, MCP fields and server-side tools.
+- The test job runs in a container with `--network none`. Tests passed with dependencies in the image.
+- Real-proxy rules: an allowlist of top-level fields and tool shapes, strict `Content-Length`, no duplicate JSON keys, and the checked body re-serialized before forwarding.
+
+Decision for the slice: hosted runner, internal Docker network, proxy container. Not yet run with a real key.
