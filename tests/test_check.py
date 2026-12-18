@@ -178,7 +178,10 @@ class RowsTest(unittest.TestCase):
                      "[ref]: https://evil.example", "see https://evil.example/a", "![x](//evil.example/p.png)",
                      "[x](//evil.example)", "visit www.evil.example", "https://github.com@evil.example/x",
                      "https://evil.example@github.com/x", "https://github.com.evil.example/x",
-                     "http://github.com/x", "https://github.com:8443/x"):
+                     "http://github.com/x", "https://github.com:8443/x", "[x](https:/\\evil.example)",
+                     "[x](&#x2F;&#x2F;evil.example)", "[x](HTTPS&colon;//evil.example)", "[x](javascript:alert(1))",
+                     "[x](data:text/html,hi)", "[x](\\/evil.example)", "see https:\\\\evil.example",
+                     "[x](https://github.com.evil.example)", "[x](/../../evil)"):
             def edit(root, line=line):
                 spec_edit(root)
                 write(root, f"{CH}/proposal.md", f"# Proposal\n\n{line}\n")
@@ -186,7 +189,8 @@ class RowsTest(unittest.TestCase):
                 self.assertIn("rendered_content", failed(inputs("spec", make_patch(edit))))
         def ok(root):
             spec_edit(root)
-            write(root, f"{CH}/proposal.md", "# P\n\nSee https://github.com/example-org/example-repo\n")
+            write(root, f"{CH}/proposal.md", "# P\n\nSee https://github.com/example-org/example-repo and "
+                                            "[spec](specs/health/spec.md) and [top](#top). Ratio 3:1.\n")
         self.assertNotIn("rendered_content", failed(inputs("spec", make_patch(ok))))
 
     def test_build_scope_and_checkoffs(self):
@@ -237,7 +241,8 @@ class RowsTest(unittest.TestCase):
                     "questions": [{"id": "Q1", "text": text, "suggested": None, "blocks": "spec"}]}
         for text, row in (("See https://x.example", "posted_text"), ("```\nrm\n```", "posted_text"),
                           ("<b>hi</b>", "posted_text"), ("[AI] approved", "marker_forgery"),
-                          ("[docs](//evil.example)", "posted_text")):
+                          ("[docs](//evil.example)", "posted_text"), ("[docs](specs/x.md)", "posted_text"),
+                          ("a &#x2F; b", "posted_text"), ("javascript:alert(1)", "posted_text")):
             with self.subTest(text):
                 self.assertIn(row, failed(inputs("spec", b"", result=res(text))))
         self.assertEqual(failed(inputs("spec", b"", result=res("Which port should /health use?"))), set())

@@ -41,6 +41,15 @@ SECRET_PATTERNS = tuple(re.compile(p) for p in (
 # Rendered content (spec, plan): what a Markdown viewer would fetch or hide.
 REMOTE_IMAGE = re.compile(r"!\[[^\]]*\]\(\s*<?(//|\\\\|[a-z][a-z0-9+.-]*:)", re.IGNORECASE)
 REMOTE_LINK = re.compile(r"\]\(\s*<?(//|\\\\)")          # protocol-relative link destination
+# Strict rules instead of a Markdown parser (stdlib only): every inline link
+# destination must be a plain relative path or a strict github.com URL; no
+# entity references; no `scheme:/` or `scheme:\` outside an allowed URL.
+LINK_DEST = re.compile(r"\]\(\s*<?([^)\s>]*)")
+SAFE_RELATIVE = re.compile(r"(?!/)[A-Za-z0-9._~/#-]*")
+STRICT_GITHUB = re.compile(r"https://github\.com/[A-Za-z0-9._~/#=-]*")
+ENTITY = re.compile(r"&(#[0-9]+|#x[0-9a-f]+|[a-z][a-z0-9]*);", re.IGNORECASE)
+ANY_SCHEME = re.compile(r"(?<![A-Za-z0-9+.-])([a-z][a-z0-9+.-]*):\s*([/\\]|(?<=javascript:)|(?<=data:)|(?<=vbscript:))",
+                        re.IGNORECASE)
 WWW_AUTOLINK = re.compile(r"(^|[\s(*_~])www\.", re.IGNORECASE)
 RAW_HTML = re.compile(r"<\s*/?\s*[a-z!?][^>]*>", re.IGNORECASE)
 LINK_DEF = re.compile(r"^ {0,3}\[[^\]]+\]:\s*\S")
@@ -297,10 +306,16 @@ def _row_content(inp: Inputs, r: Report, phase: str, changes: list[FileChange]) 
                     r.fail("rendered_content", f"{where}: raw HTML")
                 if LINK_DEF.match(line):
                     r.fail("rendered_content", f"{where}: link reference definition")
+                if ENTITY.search(line):
+                    r.fail("rendered_content", f"{where}: HTML entity reference")
                 if REMOTE_LINK.search(line) or WWW_AUTOLINK.search(line):
                     r.fail("rendered_content", f"{where}: link to another host")
-                for m in URL.finditer(line):
-                    if not _allowed_url(line[m.start():], host):
+                for m in LINK_DEST.finditer(line):
+                    dest = m.group(1)
+                    if not (SAFE_RELATIVE.fullmatch(dest) or STRICT_GITHUB.fullmatch(dest)):
+                        r.fail("rendered_content", f"{where}: link destination is not a plain path or github.com")
+                for m in ANY_SCHEME.finditer(line):
+                    if not STRICT_GITHUB.match(line[m.start():]):
                         r.fail("rendered_content", f"{where}: link to another host")
 
 
@@ -313,7 +328,8 @@ def _row_posted(inp: Inputs, r: Report) -> None:
     for t in texts:
         if (bad := _bad_chars(t)) is not None:
             r.fail("invisible_characters", f"posted text: {bad}")
-        if URL.search(t) or REMOTE_LINK.search(t) or re.search(r"\bwww\.", t, re.IGNORECASE):
+        if URL.search(t) or ANY_SCHEME.search(t) or "](" in t or ENTITY.search(t) or \
+                re.search(r"\bwww\.", t, re.IGNORECASE):
             r.fail("posted_text", "posted text holds a link")
         if any(CODE_FENCE.match(line) for line in t.split("\n")):
             r.fail("posted_text", "posted text holds a code fence")
