@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Sequence, TextIO
@@ -21,7 +22,6 @@ LOCAL_PHASES = ("refine", "intent", "spec", "plan", "build", "test")
 # command -> (build step or later feature, needs init complete)
 NOT_BUILT: dict[str, tuple[str, bool]] = {
     "guard": ("build step 3 (guard) and step 9 (workflow)", True),
-    "fetch": ("build step 4", True),
     "agent": ("build step 5 (after spikes S1 and S2)", True),
     "check": ("build step 6", True),
     "run-tests": ("build step 8", True),
@@ -53,7 +53,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub.required = True
 
     sub.add_parser("guard", help="cloud: re-read tracker and host, evaluate 7.6, post start")
-    sub.add_parser("fetch", help="cloud: read ticket and authorized comments")
+    fe = sub.add_parser("fetch", help="cloud: read ticket and authorized comments")
+    fe.add_argument("--workdir", default=None,
+                    help="folder holding in/ and out/ (default: $FACTORY_WORKDIR, else the current folder)")
     sub.add_parser("agent", help="cloud: run the harness headless")
     sub.add_parser("check", help="cloud and local: run the checks of 12.8")
     rt = sub.add_parser("run-tests", help="cloud: run test_command on base plus patch")
@@ -111,6 +113,35 @@ def _load_config(repo: Path):
         return config.load(path)
     except jsonio.StrictJSONError as exc:
         raise FactoryExit(Exit.CONFIG_INVALID, f"{config.CONFIG_REL.as_posix()}: {exc}") from None
+
+
+def _init_gate(repo: Path, err: TextIO) -> None:
+    missing = config.init_problems(repo)
+    if missing:
+        # 11.4: exit 7 writes one log line.
+        raise FactoryExit(Exit.INIT_INCOMPLETE, "init is not complete; run `factory init`: " + "; ".join(missing))
+
+
+def _github_tracker(cfg: dict, token: str):
+    from factory.adapters.github_tracker import GitHubTracker
+    from factory.http import HttpClient
+    # The API URL is fixed: a runner variable must not redirect the token (12.4).
+    return GitHubTracker(HttpClient("https://api.github.com", token), cfg["tracker"]["repo"])
+
+
+def cmd_fetch(repo: Path, workdir: str | None, environ, err: TextIO, make_tracker=None) -> Exit:
+    from factory import fetch
+    from factory.http import HttpError
+    _init_gate(repo, err)
+    cfg = _load_config(repo)
+    tracker = cfg.get("tracker") if isinstance(cfg, dict) else None
+    if not isinstance(tracker, dict) or tracker.get("type") != "github-issues":
+        raise FactoryExit(Exit.CONFIG_INVALID, "fetch supports tracker type github-issues only (first slice)")
+    wd = Path(workdir or environ.get("FACTORY_WORKDIR") or ".")
+    try:
+        return fetch.run(cfg, repo, wd, environ, make_tracker or _github_tracker)
+    except HttpError as exc:
+        raise FactoryExit(Exit.TRANSPORT, f"tracker: {exc}") from None
 
 
 def cmd_config_validate(repo: Path, as_json: bool, out: TextIO) -> Exit:
@@ -199,6 +230,8 @@ def run(argv: Sequence[str] | None = None, out: TextIO | None = None, err: TextI
             return int(cmd_config_validate(repo, args.json, out))
         if name == "config show":
             return int(cmd_config_show(repo, args.effective, args.json, out))
+        if name == "fetch":
+            return int(cmd_fetch(repo, args.workdir, os.environ, err))
         step, needs_init = NOT_BUILT[name]
         if needs_init:
             missing = config.init_problems(repo)

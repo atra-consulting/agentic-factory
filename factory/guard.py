@@ -21,7 +21,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Mapping
 
-from factory import approvers, markers
+from factory import markers, roles
 from factory.exits import Exit
 
 # --- snapshot ----------------------------------------------------------------------
@@ -170,38 +170,13 @@ class _Ctx:
 
     # roles
     def in_role(self, user: str, role: str) -> bool:
-        if role == "gate1_actors":
-            spec = self.cfg["tracker"]["gate1_actors"]
-        elif role in ("intent_approvers", "spec_approvers", "plan_approvers"):
-            spec = self.cfg["gates"][role]
-        elif role == "reporters":
-            spec = self.cfg["tracker"]["reporters"]
-            if spec == "gate1_actors":
-                return self.in_role(user, "gate1_actors")
-        else:
-            raise ValueError(role)
-        return self._in_spec(user, spec)
+        return roles.in_role(self.cfg, user, role, self.s.group_members)
 
     def _in_spec(self, user: str, spec: str) -> bool:
-        parsed = approvers.parse(spec)
-        if parsed.kind == "users":
-            return user in parsed.users
-        members = self.s.group_members.get(parsed.group or "")
-        return members is not None and user in members  # unknown group: fail closed
+        return roles.in_spec(user, spec, self.s.group_members)
 
     def is_comment_author(self, user: str) -> bool:
-        for entry in self.cfg["tracker"]["comment_authors"]:
-            if entry.startswith("group:"):
-                if self._in_spec(user, entry):
-                    return True
-            elif entry in ("gate1_actors", "intent_approvers", "spec_approvers", "plan_approvers"):
-                if self.in_role(user, entry):
-                    return True
-            # `codeowners` and `write` need host data: step 4 resolves them
-            # into group_members under these names.
-            elif user in self.s.group_members.get(entry, frozenset()):
-                return True
-        return False
+        return roles.is_comment_author(self.cfg, user, self.s.group_members)
 
     # markers
     def bot_markers(self, since: int = 0) -> list[_Marker]:

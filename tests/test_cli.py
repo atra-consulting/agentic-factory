@@ -112,12 +112,15 @@ class InitGateTest(unittest.TestCase):
 
     def test_not_built_after_init(self):
         with TempRepo(slice_config()) as repo:
-            code, _, err = run("--repo", str(repo), "fetch")
+            code, _, err = run("--repo", str(repo), "check")
         self.assertEqual(code, Exit.CRASH)
-        self.assertIn("build step 4", err)
+        self.assertIn("build step 6", err)
 
     def test_every_command_has_an_entry(self):
-        for name in ("guard", "fetch", "agent", "check", "run-tests", "publish", "answer", "assess",
+        built = ("fetch",)
+        for name in built:
+            self.assertNotIn(name, cli.NOT_BUILT)
+        for name in ("guard", "agent", "check", "run-tests", "publish", "answer", "assess",
                      "init", "doctor", "refine", "intent", "spec", "plan", "build", "test"):
             self.assertIn(name, cli.NOT_BUILT)
 

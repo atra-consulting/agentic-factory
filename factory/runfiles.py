@@ -237,3 +237,82 @@ VALIDATORS = {
     "verdict": validate_verdict,
     "qa": validate_qa,
 }
+
+
+# --- in/ticket.json, in/comments.json, in/authors.json (step 4) ------------------
+# The design names these files but not their fields; step-4-choices.md does.
+
+TS = r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z"
+
+
+def _text(path: str, v: Any, out: list[str]) -> None:
+    """Any string, empty allowed: ticket text is data."""
+    if not isinstance(v, str):
+        out.append(f"{path}: must be a string")
+
+
+def _ids(path: str, v: Any, out: list[str]) -> None:
+    if not isinstance(v, list) or any(not isinstance(x, str) or not re.fullmatch(r"[0-9]{1,20}", x) for x in v):
+        out.append(f"{path}: must be a list of numeric account IDs")
+    elif len(set(v)) != len(v):
+        out.append(f"{path}: has duplicates")
+
+
+TICKET_FIELDS: dict[str, tuple[bool, Check]] = {
+    "version": (True, _version),
+    "key": (True, _s()),
+    "title": (True, _text),
+    "body": (True, _text),
+    "tickethash": (True, _s(HEX64, what="64 lowercase hex digits")),
+}
+
+COMMENT = _obj({
+    "id": (True, _s(r"[0-9]{1,20}", what="a numeric comment ID")),
+    "from": (True, _enum(("person", "factory"))),
+    "author": (True, _s(r"[0-9]{1,20}", what="a numeric account ID")),
+    "at": (True, _s(TS, what="a UTC time like 2026-12-18T10:00:00Z")),
+    "edited": (True, _bool),
+    "text": (True, _text),
+})
+
+COMMENTS_FIELDS: dict[str, tuple[bool, Check]] = {
+    "version": (True, _version),
+    "key": (True, _s()),
+    "phase": (True, _enum(shipped.PHASES)),
+    "since": (True, _s(TS, nullable=True, what="a UTC time")),
+    "comments": (True, _list(COMMENT)),
+}
+
+def _members(path: str, v: Any, out: list[str]) -> None:
+    if not isinstance(v, dict):
+        out.append(f"{path}: must be an object")
+        return
+    for name, ids in v.items():
+        if re.fullmatch(r"codeowners|write|group:[A-Za-z0-9._/-]{1,100}", name):
+            _ids(f"{path}.{name}", ids, out)
+        else:
+            out.append(f"{path}.{name}: must be codeowners, write or group:<name>")
+
+
+AUTHORS_FIELDS: dict[str, tuple[bool, Check]] = {
+    "version": (True, _version),
+    "members": (True, _members),
+}
+
+
+def validate_ticket(doc: Any) -> list[str]:
+    out: list[str] = []
+    _check_object("", doc, TICKET_FIELDS, out)
+    return out
+
+
+def validate_comments(doc: Any) -> list[str]:
+    out: list[str] = []
+    _check_object("", doc, COMMENTS_FIELDS, out)
+    return out
+
+
+def validate_authors(doc: Any) -> list[str]:
+    out: list[str] = []
+    _check_object("", doc, AUTHORS_FIELDS, out)
+    return out
