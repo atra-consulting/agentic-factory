@@ -123,6 +123,17 @@ class Git:
         return proc.stderr.decode("utf-8", "replace").strip()[:300] or f"exit {proc.returncode}"
 
 
+def link_names(tar_path: Path) -> tuple[str, ...]:
+    """Names of entries that are neither files nor folders (links), top folder dropped."""
+    out = []
+    with tarfile.open(tar_path, "r:") as tar:
+        for m in tar:
+            parts = PurePosixPath(m.name).parts
+            if len(parts) >= 2 and not (m.isfile() or m.isdir()):
+                out.append("/".join(parts[1:]))
+    return tuple(sorted(out))
+
+
 def read_files(tar_path: Path, max_file: int = 1_000_000) -> dict[str, bytes]:
     """Regular files of a GitHub tarball, top folder dropped, each up to `max_file` bytes."""
     out: dict[str, bytes] = {}

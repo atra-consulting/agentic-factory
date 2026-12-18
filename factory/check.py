@@ -10,6 +10,7 @@ publish. Publish re-runs every row here.
 from __future__ import annotations
 
 import os
+import json
 import re
 import shlex
 import shutil
@@ -71,6 +72,7 @@ class Inputs:
     base_files: Mapping[str, bytes]  # regular files of in/base.tar
     apply_error: str | None = None  # from `git apply --check`, or None
     secrets: tuple[str, ...] = ()   # the running step's own secret values (publish passes them)
+    base_links: tuple[str, ...] = ()  # non-regular entries of in/base.tar (links), by name
 
 
 @dataclass
@@ -407,15 +409,37 @@ def _row_config_scan(inp: Inputs, r: Report) -> None:
     for name, data in inp.base_files.items():
         if harness_config_loosens(name, data):
             r.fail("harness_config_scan", f"{name}: loosens permissions")
+    for name in inp.base_links:
+        if harness_config_loosens(name, None):
+            r.fail("harness_config_scan", f"{name}: harness settings that are a link")
 
 
-def harness_config_loosens(name: str, data: bytes) -> bool:
-    """One rule for check (12.8) and the assessment (13.6)."""
-    if not re.search(r"(^|/)\.claude/settings(\.local)?\.json$", name.lower()):
+HARNESS_SETTINGS = re.compile(r"(^|/)\.claude/settings(\.local)?\.json$", re.IGNORECASE)
+
+
+def harness_config_loosens(name: str, data: bytes | None) -> bool:
+    """One rule for check (12.8) and the assessment (13.6). Parses the JSON,
+    so escapes cannot hide a value. `data` None means a link or other
+    non-file at the path: that fails too. So does JSON that does not parse."""
+    if not HARNESS_SETTINGS.search(name):
         return False
-    text = data.decode("utf-8", "replace")
-    return bool(re.search(r"bypassPermissions|dangerously|\"defaultMode\"\s*:\s*\"(bypassPermissions|acceptEdits)\"",
-                          text))
+    if data is None:
+        return True
+    try:
+        doc = json.loads(data.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return True
+
+    def walk(v) -> bool:
+        if isinstance(v, dict):
+            return any(walk(k) or walk(x) for k, x in v.items())
+        if isinstance(v, list):
+            return any(walk(x) for x in v)
+        return isinstance(v, str) and ("dangerously" in v.casefold() or "bypasspermissions" in v.casefold())
+
+    perms = doc.get("permissions") if isinstance(doc, dict) else None
+    mode = perms.get("defaultMode") if isinstance(perms, dict) else None
+    return walk(doc) or (isinstance(mode, str) and mode.casefold() in ("bypasspermissions", "acceptedits"))
 
 
 # --- entry -----------------------------------------------------------------------------
@@ -504,13 +528,15 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str], run
     harness = _load_optional(outdir / "harness.json")
     try:
         base_files = export.read_files(base_tar)
+        base_links = export.link_names(base_tar)
     except Exception as exc:  # a broken tar fails the check, never passes it
         raise FactoryExit(Exit.CHECK_FAILED, f"in/base.tar: {type(exc).__name__}") from None
 
     err = None
     if patch_bytes:
         err = apply_error(base_tar, patch_path, workdir, runner)
-    inp = Inputs(cfg, guard, ticket, comments, patch_bytes or b"", result, harness, base_files, err)
+    inp = Inputs(cfg, guard, ticket, comments, patch_bytes or b"", result, harness, base_files, err,
+                 base_links=base_links)
     rep = evaluate(inp)
     if patch_bytes is None:
         rep.fail("patch_only", "out/patch is missing")

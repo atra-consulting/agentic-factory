@@ -144,8 +144,9 @@ def assess(blobs: Blobs, cfg: Mapping[str, Any] | None) -> list[Finding]:
     has_codeowners = any(p in paths for p in (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"))
     if "codeowners" in comment_authors and not has_codeowners:
         add("blocker", "fit", "-", "comment_authors names codeowners, but there is no CODEOWNERS file (8.2).")
-    for e in files:
-        if check.harness_config_loosens(e.path, blobs.read(e.path) or b""):
+    for e in blobs.entries:
+        data = blobs.read(e.path) if e.mode in ("100644", "100755") else None
+        if check.harness_config_loosens(e.path, data):
             add("blocker", "fit", e.path, "Harness config that the 12.8 scan rejects: it loosens permissions.")
     harness = (cfg.get("harness") or {}).get("type")
     if harness not in (None, "claude-code"):

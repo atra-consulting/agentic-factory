@@ -167,6 +167,19 @@ class RowsTest(unittest.TestCase):
             write(root, "openspec/changes/999/proposal.md", "# P\n")
         self.assertIn("spec_plan_scope", failed(inputs("spec", make_patch(edit))))
 
+    def test_harness_config_rule_parses_json(self):
+        loosens = check.harness_config_loosens
+        name = ".claude/settings.json"
+        for data in (b'{"permissions": {"defaultMode": "\\u0062ypassPermissions"}}',
+                     b'{"permissions": {"defaultMode": "acceptEdits"}}', b'{"x": ["--dangerously-skip"]}',
+                     b'{"\\u0064angerouslyAllow": true}', b"{not json", b"\xff", None):
+            with self.subTest(data):
+                self.assertTrue(loosens(name, data))
+        self.assertFalse(loosens(name, b'{"permissions": {"defaultMode": "default", "deny": ["Bash"]}}'))
+        self.assertFalse(loosens("src/settings.json", b"{not json"))
+        inp = inputs("spec", make_patch(spec_edit), base_links=(".claude/settings.local.json",))
+        self.assertIn("harness_config_scan", failed(inp))
+
     def test_harness_config_always_fails(self):
         def edit(root):
             spec_edit(root)

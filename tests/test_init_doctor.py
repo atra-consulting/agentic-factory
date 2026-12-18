@@ -194,6 +194,18 @@ class InitTest(RepoCase):
         self.assertEqual(self.call("--apply", h)[0], Exit.REFUSED)
         self.assertFalse((self.tmp / "config.json").exists())
 
+    def test_apply_writes_through_no_planted_temp_link(self):
+        _, out, _ = self.call()
+        h = self.hash_from(out)
+        (self.repo / ".factory").mkdir()
+        victim = self.tmp / "victim.txt"
+        victim.write_text("keep\n")
+        for name in (".config.json.factory-tmp", ".assessment.md.factory-tmp"):
+            os.symlink(victim, self.repo / ".factory" / name)
+        self.assertEqual(self.call("--apply", h)[0], Exit.OK)
+        self.assertEqual(victim.read_text(), "keep\n")
+        self.assertFalse((self.repo / ".factory" / "config.json").is_symlink())
+
     def test_no_terminal(self):
         code, _, err = self.call(ask=None)
         self.assertEqual(code, Exit.CONFIG_INVALID)

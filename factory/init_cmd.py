@@ -20,6 +20,7 @@ import hashlib
 import json
 import os
 import re
+import tempfile
 from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
@@ -229,6 +230,26 @@ def _safe_target(repo: Path, rel: str) -> Path:
     return target
 
 
+def _write_new(repo: Path, rel: str, text: str) -> None:
+    """Write through no link: a fresh O_EXCL temp file with a random name in
+    the checked folder, then a rename (which replaces a link, never follows it)."""
+    target = _safe_target(repo, rel)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    _safe_target(repo, rel)  # again, after mkdir
+    fd, tmp = tempfile.mkstemp(prefix=".factory-init-", dir=target.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.chmod(tmp, 0o644)
+        _safe_target(repo, rel)
+        if target.is_symlink():
+            raise FactoryExit(Exit.REFUSED, f"{rel} became a link")
+        os.replace(tmp, target)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
 def propose(repo: Path, answered: dict, existing: dict | None, blobs: Blobs) -> Proposal:
     cfg = copy.deepcopy(answered)
     findings = assess.assess(blobs, cfg)
@@ -326,11 +347,7 @@ def run(repo: Path, mode: str, home: Path, out, ask: Callable[[str], str] | None
         if p.hash != apply_hash:
             raise FactoryExit(Exit.REFUSED, "a target file or the scan changed since the draft; run factory init again")
         for rel, text in sorted(p.files.items()):
-            target = _safe_target(repo, rel)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            tmp = target.with_name(f".{target.name}.factory-tmp")
-            tmp.write_text(text, encoding="utf-8")
-            os.replace(tmp, target)
+            _write_new(repo, rel, text)
             out.write(f"wrote {rel}\n")
         path.unlink()
         out.write("Open a PR with these files. Set `enabled: true` by hand once no blocker is left.\n")

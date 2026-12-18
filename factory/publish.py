@@ -119,7 +119,8 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
     apply_err = check.apply_error(base_tar, outdir / "patch", workdir) if patch else None
     rep = check.evaluate(check.Inputs(cfg, gdoc, ticket, comments, patch, result,
                                       jsonio.load_file(outdir / "harness.json") if (outdir / "harness.json").is_file()
-                                      else None, export.read_files(base_tar), apply_err, secrets))
+                                      else None, export.read_files(base_tar), apply_err, secrets,
+                                      base_links=export.link_names(base_tar)))
     if rep.failures:
         for f in rep.failures[:10]:
             log(f"check failed: {f['check']}: {f['detail']}")
