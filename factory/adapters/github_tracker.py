@@ -180,12 +180,18 @@ class GitHubTracker:
         events.sort(key=lambda e: (e.created_at, e.id))
         return tuple(events)
 
-    def team_membership(self, org: str, team: str, login: str) -> TeamMembership:
+    def team_membership(self, org: str, team: str, login: str,
+                        expect_id: str | None = None) -> TeamMembership:
         """Is `login` an active member of `org/team`? Child-team members count (GitHub docs).
 
         The membership call answers 404 both for "not a member" and for "team not
         visible". So the team is read first: if that fails, the answer is
         CANNOT_TELL, never NO.
+
+        Logins can be renamed and reused. With `expect_id` (the account ID the
+        guard saw on the event), an active membership counts only if the login
+        still names that account; otherwise CANNOT_TELL. The guard always
+        passes it.
         """
         if not SLUG.fullmatch(org or "") or not SLUG.fullmatch(team or ""):
             raise ValueError("org and team must be slugs")
@@ -204,6 +210,15 @@ class GitHubTracker:
             return TeamMembership(org, team, login, Answer.CANNOT_TELL, None, "access denied (status 403)")
         state = p.string(data, "state", "membership")
         if state == "active":
+            if expect_id is not None:
+                try:
+                    uid = p.rest_actor(self.client.get(f"/users/{_seg(login)}"), "user").id
+                except (NotFound, AccessDenied) as exc:
+                    return TeamMembership(org, team, login, Answer.CANNOT_TELL, state,
+                                          f"cannot read user {login} (status {exc.status})")
+                if uid != expect_id:
+                    return TeamMembership(org, team, login, Answer.CANNOT_TELL, state,
+                                          "the login names another account than expected")
             return TeamMembership(org, team, login, Answer.YES, state, "active member")
         if state == "pending":
             return TeamMembership(org, team, login, Answer.NO, state, "invitation pending")

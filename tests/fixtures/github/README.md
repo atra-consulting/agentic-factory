@@ -41,3 +41,4 @@ Accounts: `alice` (1001), `bob` (1002), `carol` (1003), `github-actions[bot]` (4
 | `pull-created.json` | `POST /repos/{owner}/{repo}/pulls` | The new PR. |
 | `reviews.json` | `GET /repos/{owner}/{repo}/pulls/{n}/reviews` | Changes requested, approved, a ghost comment, dismissed. |
 | `status-created.json` | `POST /repos/{owner}/{repo}/statuses/{sha}` | The new status, made by the App. |
+| `user.json` | `GET /users/{login}` | The account behind a login, for the ID check on team membership. |

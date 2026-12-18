@@ -186,6 +186,27 @@ class MembershipTest(unittest.TestCase):
                 m = tracker(f).team_membership("example-org", "factory-approvers", "alice")
                 self.assertIs(m.answer, t.Answer.CANNOT_TELL)
 
+    def test_expect_id_matches(self):
+        f = (FakeTransport().add("GET", self.TEAM, ok("team.json"))
+             .add("GET", f"{self.TEAM}/memberships/alice", ok("team-membership-active.json"))
+             .add("GET", f"{API}/users/alice", ok("user.json")))
+        m = tracker(f).team_membership("example-org", "factory-approvers", "alice", expect_id="1001")
+        self.assertIs(m.answer, t.Answer.YES)
+
+    def test_expect_id_renamed_login_cannot_tell(self):
+        f = (FakeTransport().add("GET", self.TEAM, ok("team.json"))
+             .add("GET", f"{self.TEAM}/memberships/alice", ok("team-membership-active.json"))
+             .add("GET", f"{API}/users/alice", ok("user.json")))
+        m = tracker(f).team_membership("example-org", "factory-approvers", "alice", expect_id="424242")
+        self.assertIs(m.answer, t.Answer.CANNOT_TELL)
+
+    def test_expect_id_user_gone_cannot_tell(self):
+        f = (FakeTransport().add("GET", self.TEAM, ok("team.json"))
+             .add("GET", f"{self.TEAM}/memberships/alice", ok("team-membership-active.json"))
+             .add("GET", f"{API}/users/alice", error(404)))
+        m = tracker(f).team_membership("example-org", "factory-approvers", "alice", expect_id="1001")
+        self.assertIs(m.answer, t.Answer.CANNOT_TELL)
+
     def test_bad_names(self):
         with self.assertRaises(ValueError):
             tracker(FakeTransport()).team_membership("example-org", "a/b", "alice")
