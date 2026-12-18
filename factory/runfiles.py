@@ -146,11 +146,12 @@ RESULT_FIELDS: dict[str, tuple[bool, Check]] = {
     "verdict": (False, _enum(("ready", "not_ready"))),
     "reasons": (False, _list(_s())),
     "change": (False, _s(CHANGE, what="a change name ([a-z0-9-]+)")),
+    "reason_ids": (False, _list(_s(r"[a-z_]{1,32}", what="a reason ID"))),
 }
 
 # Provisional: which fields each kind needs and allows.
 RESULT_KIND_FIELDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
-    "assess": (("verdict", "reasons"), ()),
+    "assess": (("verdict", "reasons"), ("questions", "reason_ids")),
     "questions": (("questions",), ("assumptions",)),
     "assumptions": (("assumptions",), ()),
     "intent": (("change",), ("assumptions",)),
@@ -185,6 +186,8 @@ def validate_result(doc: Any, max_question_chars: int = 500, require_blocks: boo
             out.append(f"questions[{i}].blocks: required when eagerness is `blockers`")
     if doc["kind"] == "questions" and not doc.get("questions"):
         out.append("questions: must not be empty for kind questions")
+    if doc["kind"] == "assess" and doc.get("verdict") == "ready" and (doc.get("questions") or doc.get("reasons")):
+        out.append("a ready verdict carries no questions and no reasons")
     for i, a in enumerate(doc.get("assumptions", [])):
         if a["id"] in ids:
             out.append(f"assumptions[{i}].id: duplicate ID")

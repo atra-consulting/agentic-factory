@@ -93,10 +93,10 @@ def _compiled(patterns: Iterable[str]) -> list[re.Pattern]:
 
 
 def _posted_texts(result: Any) -> list[str]:
-    """Agent text that publish would post: question and assumption texts."""
+    """Agent text that publish would post: question and assumption texts, and assess reasons."""
     if not isinstance(result, dict):
         return []
-    out = []
+    out = [x for x in result.get("reasons") or [] if isinstance(x, str)]
     for name in ("questions", "assumptions"):
         for item in result.get(name) or []:
             if isinstance(item, dict):
@@ -146,6 +146,23 @@ def _row_key_and_ref(inp: Inputs, r: Report) -> None:
 def _row_harness(inp: Inputs, r: Report, phase: str) -> None:
     """Events and caps: out/harness.json must exist and stay within limits."""
     h = inp.harness
+    if phase == "intent":
+        # 7.7: one read-only call with no tools. No call at all only when a
+        # fixed check already said not_ready: `ready` needs the model's answer.
+        if not isinstance(h, dict) or not isinstance(h.get("calls"), list) or len(h["calls"]) > 1:
+            r.fail("events", "out/harness.json is missing or holds more than one call")
+            return
+        if h.get("tools") != [] or h.get("mode") != "read_only":
+            r.fail("forbidden_flags", "the intent review runs read-only with no tools")
+        ready = isinstance(inp.result, dict) and inp.result.get("verdict") == "ready"
+        if ready and not h["calls"]:
+            r.fail("events", "a ready verdict with no model call")
+        for call in h["calls"]:
+            if not isinstance(call, dict):
+                r.fail("events", "unknown call record format")
+            elif ready and call.get("is_error") is not False:
+                r.fail("events", "a ready verdict from a failed call")
+        return
     if not isinstance(h, dict) or not isinstance(h.get("calls"), list) or not h["calls"]:
         r.fail("events", "out/harness.json is missing or has no calls")
         return
@@ -181,9 +198,18 @@ def _row_result(inp: Inputs, r: Report, phase: str) -> None:
         r.fail("result_schema", p)
     if problems:
         return
-    allowed = {"spec": ("spec", "questions"), "plan": ("plan", "questions"), "build": ("build", "questions")}
+    allowed = {"intent": ("assess",), "spec": ("spec", "questions"), "plan": ("plan", "questions"),
+               "build": ("build", "questions")}
     if res["kind"] not in allowed.get(phase, ()):
         r.fail("result_schema", f"kind {res['kind']} is not allowed in the {phase} phase")
+    if res["kind"] == "assess":
+        if res.get("questions"):
+            if ph.get("eagerness", "never") == "never":
+                r.fail("result_schema", f"the {phase} phase asks no questions (eagerness never)")
+            if len(res["questions"]) > ph.get("max_questions", 0):
+                r.fail("result_schema", f"{len(res['questions'])} questions; the cap is {ph.get('max_questions')}")
+        if inp.patch:
+            r.fail("spec_plan_scope", "an intent run writes no file: the core copies the section")
     if res["kind"] == "questions":
         if ph.get("eagerness", "never") == "never":
             r.fail("result_schema", f"the {phase} phase asks no questions (eagerness never)")
@@ -514,12 +540,14 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str], run
 
     indir, outdir = workdir / "in", workdir / "out"
     guard = _load_required(indir / "guard.json", runfiles.validate_guard, "in/guard.json")
-    if guard["phase"] not in ("spec", "plan", "build"):
+    if guard["phase"] not in ("intent", "spec", "plan", "build"):
         raise FactoryExit(Exit.CRASH, f"factory check: the {guard['phase']} phase is not built yet")
     ticket = _load_required(indir / "ticket.json", runfiles.validate_ticket, "in/ticket.json")
     comments = _load_required(indir / "comments.json", runfiles.validate_comments, "in/comments.json")
     base_tar = indir / "base.tar"
-    if not base_tar.is_file():
+    if guard["phase"] == "intent":
+        base_tar = None  # an intent run gets no code (7.7)
+    elif not base_tar.is_file():
         raise FactoryExit(Exit.CRASH, "in/base.tar is missing")
 
     patch_path = outdir / "patch"
@@ -527,13 +555,13 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str], run
     result = _load_optional(outdir / "result.json")
     harness = _load_optional(outdir / "harness.json")
     try:
-        base_files = export.read_files(base_tar)
-        base_skipped = export.skipped_names(base_tar)
+        base_files = export.read_files(base_tar) if base_tar else {}
+        base_skipped = export.skipped_names(base_tar) if base_tar else ()
     except Exception as exc:  # a broken tar fails the check, never passes it
         raise FactoryExit(Exit.CHECK_FAILED, f"in/base.tar: {type(exc).__name__}") from None
 
     err = None
-    if patch_bytes:
+    if patch_bytes and base_tar:
         err = apply_error(base_tar, patch_path, workdir, runner)
     inp = Inputs(cfg, guard, ticket, comments, patch_bytes or b"", result, harness, base_files, err,
                  base_skipped=base_skipped)

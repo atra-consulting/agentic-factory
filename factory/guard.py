@@ -11,7 +11,8 @@ a fail test (OQ 61).
 Scope: the first slice (design 4.4). GitHub Issues states are labels.
 Not in the slice, and refused or ignored here with a named reason: refine,
 local mode and `local-*` markers, the test phase, drafted intent (an
-incomplete intent waits for answers but cannot be drafted), revise-build,
+incomplete intent waits, cannot be drafted, and needs Gate 1 again after
+the description is fixed), revise-build,
 `group:` approvers (resolved from snapshot data when given).
 """
 

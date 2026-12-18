@@ -20,7 +20,9 @@ TEXT = {
     "stop": "Stopped. A person must look at this ticket.",
     "questions": "Questions before the factory can go on.",
     "assumptions": "Assumptions the factory made.",
-    "intent": "Intent written.",
+    "intent": "Intent copied from the ticket, word for word.",
+    "assess": ("The intent is not complete yet. Edit the Intent section of the description. Then pass Gate 1 "
+               "again: move the ticket to stopped, then back to intent."),
     "spec": "Spec written. Please review it.",
     "plan": "Plan written. Please review it.",
     "build": "Build done. Please review the pull request.",
@@ -30,6 +32,8 @@ TEXT = {
 def comment_body(kind: str, fields: Mapping, extra: str = "") -> str:
     """`[AI] <text>`, optional checked agent text, then the marker as the last line (8.8)."""
     text = TEXT.get(kind, kind)
+    if kind == "assess" and fields.get("verdict") == "ready":
+        text = "Intent check passed: the Intent section is complete."
     if kind == "stop" and fields.get("reason"):
         text = f"Stopped ({fields['reason']}). A person must look at this ticket."
     parts = [f"[AI] {text}"]

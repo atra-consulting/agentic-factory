@@ -125,6 +125,18 @@ A review of guard, fetch, agent, check and export found 14 problems. All are fix
 91. **`doctor`** reads committed files. Local checks: schema, forbidden lists, approvers set, `enabled`, 13.8 completion, assessment blockers, DoD files, CODEOWNERS coverage (code, `.factory/`, CI files, itself; last match wins and must name an owner), and the workflow lint. Every host or tracker check fails as "cannot verify here" (13.3). Exit 3 on any failure.
 92. **Not done in step 10:** `--review-docs` (exit 4), host and tracker API checks in `doctor`.
 
+## First-Slice Intent: The Copy and the Gate 2 Model Check (7.7)
+
+93. **Intake** (`factory/intake.py`): exactly one ATX heading equal to `intake.intent_heading` (case-insensitive) outside fences and HTML blocks. The section runs to the next heading of the same or a higher level. CRLF becomes LF; trailing spaces go. Refused: no section, two, empty, over `caps.max_intent_chars`, raw HTML, HTML comments, link definitions, remote images, invisible characters, marker-like or `[AI]` lines. Setext headings do not count (fail closed: the ticket counts as incomplete).
+94. **`[auto]` DoD lines run** (`dod.evaluate_auto`): `file-exists`, `one-sentence` (one sentence end, at the end, no blank line), `max-chars`, `has-heading`. Used for the intent now; spec, plan and build still only parse theirs.
+95. **The intent run** gets no code and no `base.tar`. Fixed checks first; a failure is `not_ready` with no model call. Otherwise one call: no tools (`--tools ""`), an empty folder, the DoD file and the section as escaped JSON data blocks, a fixed schema. An error, a missing or odd answer: `not_ready` (`model_no_answer`). Result kind `assess`, with `reason_ids` for the marker and `reasons` as checked posted text. The patch is empty.
+96. **check for intent:** kind `assess` only; at most one call; read-only and no tools; `ready` needs a successful call; questions only with eagerness on and within `max_questions`; the patch must be empty.
+97. **publish for intent:** `not_ready` posts `assess` and moves to `intent_waiting`. `ready` runs the fixed checks again on the re-verified ticket text, writes the section plus one newline to `<change folder>/<intent_file>` on the `base` commit, pushes with a lease, posts `assess` (ready), then `intent` (`source=ticket`), and moves to spec. The bot's label move fires the events workflow (the tracker token is not `GITHUB_TOKEN`), and the next guard run verifies Gate 2 (auto-pass).
+98. **The intent path** comes from `spec_change_re` with look-aheads dropped and the change group filled in. A pattern that does not yield a plain path that `_file_of_kind` accepts: exit 4.
+99. **OpenSpec finding:** `openspec new change <name>` fails when the folder exists ("Change '42' already exists"). `instructions` and `status` work without `.openspec.yaml`. So the shipped spec prompt now says the folder exists and holds `intent.md`, and `openspec new change` left the tool list.
+100. **Design gap: retry after `not_ready`.** The slice cannot draft, and the review sees only the section, not comments. So answers change nothing. A fixed description voids auto-pass ("edited after Gate 1"). The only path: edit the section, then Gate 1 again (stopped, then intent). The posted text says so. Drafted intent (later) closes this.
+101. **Gap: a crash between the `assess` and `intent` markers** leaves the run key processed with no move. The failure job posts nothing for a processed run key. A person resets. Crash recovery by `attempt` is later.
+
 ## Design Points Found
 
 - **Team membership by login (fixed in step 2's adapter).** Logins can be renamed and reused. Team membership now checks that the login still names the account ID the guard saw.

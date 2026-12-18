@@ -5,17 +5,23 @@ a fresh snapshot and `guard.reverify`, then every 12.8 check again (with its
 own secrets in the scan). Effect order (6.7): push the branch with a lease,
 open or find the PR (build), post the result marker, move the state last.
 
-The slice publishes spec, plan and build runs. Intent copies, test runs,
-tags (7.11) and the failure job come later.
+The slice publishes intent, spec, plan and build runs. An intent run (7.7)
+posts its `assess` verdict. On `ready`, publish copies the ticket's Intent
+section word for word into the intent file, commits it on the default-branch
+base, posts an `intent` marker with `source=ticket` and moves the ticket to
+spec. The next guard run verifies Gate 2 (auto-pass). Test runs and tags
+(7.11) come later; the failure job is `factory publish --failure`.
 """
 
 from __future__ import annotations
 
+import re
 import time
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
-from factory import check, config, effects, envcheck, export, guard, guard_cmd, jsonio, markers, runfiles, snapshot
+from factory import (agent, check, config, effects, envcheck, export, guard, guard_cmd, intake, jsonio, markers,
+                     runfiles, snapshot)
 from factory.exits import Exit, FactoryExit
 
 REVIEW_STATE = {"spec": "spec_review", "plan": "plan_review", "build": "code_review"}
@@ -44,6 +50,8 @@ def _reason(problem: str) -> str:
 def items_text(result: dict) -> str:
     """Questions and assumptions as plain lines. The 12.8 posted-text rows checked them."""
     lines = []
+    for x in result.get("reasons") or []:
+        lines.append(f"- {x}")
     for q in result.get("questions") or []:
         extra = f" Suggested: {q['suggested']}" if q.get("suggested") else ""
         lines.append(f"- {q['id']}: {q['text']}{extra}")
@@ -81,7 +89,7 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
     indir, outdir = workdir / "in", workdir / "out"
     gdoc = _load(indir / "guard.json", runfiles.validate_guard, "in/guard.json")
     phase, key = gdoc["phase"], gdoc["key"]
-    if phase not in REVIEW_STATE:
+    if phase not in REVIEW_STATE and phase != "intent":
         raise FactoryExit(Exit.CRASH, f"factory publish: the {phase} phase is not built yet")
     ticket = _load(indir / "ticket.json", runfiles.validate_ticket, "in/ticket.json")
     comments = _load(indir / "comments.json", runfiles.validate_comments, "in/comments.json")
@@ -115,12 +123,12 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
 
     # Every 12.8 row again, with this step's own secrets in the scan.
     secrets = tuple(v for k, v in environ.items() if k in envcheck.FACTORY_SECRETS and v)
-    base_tar = indir / "base.tar"
-    apply_err = check.apply_error(base_tar, outdir / "patch", workdir) if patch else None
+    base_tar = indir / "base.tar" if phase != "intent" else None
+    apply_err = check.apply_error(base_tar, outdir / "patch", workdir) if patch and base_tar else None
     rep = check.evaluate(check.Inputs(cfg, gdoc, ticket, comments, patch, result,
                                       jsonio.load_file(outdir / "harness.json") if (outdir / "harness.json").is_file()
-                                      else None, export.read_files(base_tar), apply_err, secrets,
-                                      base_skipped=export.skipped_names(base_tar)))
+                                      else None, export.read_files(base_tar) if base_tar else {}, apply_err, secrets,
+                                      base_skipped=export.skipped_names(base_tar) if base_tar else ()))
     if rep.failures:
         for f in rep.failures[:10]:
             log(f"check failed: {f['check']}: {f['detail']}")
@@ -129,6 +137,9 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
     bot = str(cfg["tracker"]["bot_account_id"])
     base_fields = {"key": key, "phase": phase, "run": run_id, "runkey": gdoc["runkey"]}
     text = items_text(result)
+
+    if phase == "intent":
+        return _publish_intent(cfg, repo, src, snap, gdoc, ticket, result, base_fields, text, fresh, stop_if, now, log)
 
     if result["kind"] == "questions":
         fields = base_fields | {"round": str(_round(snap, phase, bot)),
@@ -175,3 +186,70 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
     src.tracker.add_comment(number, effects.comment_body(phase, fields, text))
     effects.set_state(src.tracker, number, cfg, REVIEW_STATE[phase], expect_from=(phase,))
     return Exit.OK
+
+
+def intent_path(block: dict, change: str) -> str:
+    """The intent file's path: the change folder of `spec_change_re` plus
+    `intent_file`. Refuses a pattern it cannot turn into a plain path."""
+    rx = block["spec_change_re"].lstrip("^")
+    rx = re.sub(r"\(\?![^()]*\)", "", rx)          # drop look-aheads such as (?!archive/)
+    rx = rx.replace("([a-z0-9-]+)", change, 1).replace("\\.", ".")
+    path = rx + block["intent_file"]
+    if not re.fullmatch(r"[A-Za-z0-9._/-]+", path) or not guard._file_of_kind(block, change, "intent", path):
+        raise FactoryExit(Exit.CONFIG_INVALID, "cannot place the intent file from spec_change_re")
+    return path
+
+
+def new_file_patch(path: str, text: str) -> bytes:
+    """A Git patch that adds one text file. `text` ends with one newline."""
+    lines = text.split("\n")[:-1]
+    head = (f"diff --git a/{path} b/{path}\nnew file mode 100644\n--- /dev/null\n+++ b/{path}\n"
+            f"@@ -0,0 +1,{len(lines)} @@\n")
+    return (head + "".join(f"+{ln}\n" for ln in lines)).encode("utf-8")
+
+
+def _publish_intent(cfg, repo, src, snap, gdoc, ticket, result, base_fields, text, fresh, stop_if, now, log) -> Exit:
+    key = gdoc["key"]
+    number = int(key)
+    assess = base_fields | {"verdict": result["verdict"], "reasons": list(result.get("reason_ids") or [])}
+    if result["verdict"] != "ready":
+        src.tracker.add_comment(number, effects.comment_body("assess", assess, text))
+        effects.set_state(src.tracker, number, cfg, "intent_waiting", expect_from=("intent",))
+        return Exit.OK
+
+    # `ready` is the model's half. The fixed half runs here again, on the
+    # ticket text re-verified above: the model alone can never complete it.
+    heading, cap = cfg["intake"]["intent_heading"], int(cfg["caps"]["max_intent_chars"])
+    section, reason = intake.extract(ticket["body"], heading, cap)
+    if reason is not None:
+        raise FactoryExit(Exit.CHECK_FAILED, f"ready verdict, but the intent section fails: {reason}")
+    block = cfg["frameworks"][gdoc["framework"]]
+    _, failed = agent.intent_auto_lines(repo, section, block["intent_file"])
+    if failed:
+        raise FactoryExit(Exit.CHECK_FAILED, "ready verdict, but the intent fails its definition of done")
+    path = intent_path(block, gdoc["change"])
+    base = gdoc["base"]
+    if not base:
+        raise FactoryExit(Exit.CRASH, "in/guard.json names no base commit")
+    branch = snapshot.branch_name(key)
+    observed = snap.branch_head
+    message = f"factory: intent for ticket {key}\n\nCopied from the ticket. Run {gdoc['run']}, run key {gdoc['runkey']}.\n"
+    sha = src.repo.commit_patch(base, new_file_patch(path, section + "\n"), message, at=int(now()))
+    commit = src.repo.commit(sha)
+    if commit.changed or tuple(commit.added) != (path,):
+        raise FactoryExit(Exit.CHECK_FAILED, "the intent commit must add exactly the intent file")
+    digest = src.repo.files_hash(sha, commit.added)
+    if digest is None:
+        raise FactoryExit(Exit.CHECK_FAILED, "the intent file is not a regular file")
+
+    stop_if(fresh())
+    src.repo.push(branch, sha, expected=observed)
+    log(f"pushed {sha} to {branch}")
+    src.tracker.add_comment(number, effects.comment_body("assess", assess))
+    fields = base_fields | {"commit": sha, "base": base, "framework": gdoc["framework"], "change": gdoc["change"],
+                            "hash": digest, "assumes": [], "source": "ticket"}
+    src.tracker.add_comment(number, effects.comment_body("intent", fields))
+    # Publish moves; the next guard run verifies Gate 2 (7.7). Nobody makes a second move.
+    effects.set_state(src.tracker, number, cfg, "spec", expect_from=("intent",))
+    return Exit.OK
+

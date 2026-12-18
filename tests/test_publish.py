@@ -168,3 +168,115 @@ class PublishTest(RemoteFixture):
         code, log = self.call(cli.cmd_publish, self.env())
         self.assertNotEqual(code, Exit.OK, log)
         self.assertNotEqual(markers.extract(self.tracker.posted[-1]).kind, "spec")
+
+
+INTENT_BODY = ("## Intent\n\nLet ops see the service health, so the load balancer can route around failures.\n\n"
+               "## Notes\n\nSee the runbook.")
+INTENT_TICKET = {"version": 1, "key": "123", "title": "Health", "body": INTENT_BODY,
+                 "tickethash": markers.ticket_hash("Health", INTENT_BODY)}
+
+
+class IntentCopyTest(PublishTest):
+    """7.7 end to end: Gate 1, the intent run, the copy, and Gate 2 passing by itself."""
+
+    def setUp(self):
+        super().setUp()
+        subprocess.run(["git", "-C", str(self.remote), "update-ref", "-d", "refs/heads/factory/123"], check=True)
+        events = (LabelEvent(1, "LE1", LabelAction.LABELED, LBL["intent"], ALICE, T, None),)
+        issue = replace(self.issue(), body=INTENT_BODY, labels=(LBL["intent"],))
+        self.tracker = WritableTracker(issue, events, ())
+
+    def agent_out(self, result, calls=1, patch=b""):
+        out = self.wd / "out"
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "patch").write_bytes(patch)
+        (out / "result.json").write_text(json.dumps(result))
+        call = {"exit_code": 0, "is_error": False, "cost_usd": 0.01, "turns": 1, "denials": 0,
+                "terminal_reason": "completed"}
+        (out / "harness.json").write_text(json.dumps({"version": 1, "mode": "read_only", "tools": [],
+                                                      "calls": [call] * calls}))
+        (self.wd / "in" / "ticket.json").write_text(json.dumps(INTENT_TICKET))
+        (self.wd / "in" / "comments.json").write_text(json.dumps(
+            {"version": 1, "key": "123", "phase": "intent", "since": None, "comments": []}))
+
+    def gate1(self):
+        code, log = self.call(cli.cmd_guard, self.env())
+        self.assertEqual(code, Exit.OK, log)
+        self.assertEqual([markers.extract(b).kind for b in self.tracker.posted], ["gate1", "start"])
+        self.assertEqual(self.host.tarballs, [])  # an intent run gets no code
+        self.clock += 60
+
+    def ready(self):
+        return {"version": 1, "kind": "assess", "verdict": "ready", "reasons": [], "reason_ids": []}
+
+    def test_copy_then_gate2_passes_by_itself(self):
+        self.gate1()
+        self.agent_out(self.ready())
+        code, log = self.call(cli.cmd_publish, self.env())
+        self.assertEqual(code, Exit.OK, log)
+        kinds = [markers.extract(b) for b in self.tracker.posted]
+        self.assertEqual([m.kind for m in kinds], ["gate1", "start", "assess", "intent"])
+        self.assertEqual(kinds[2].get("verdict"), "ready")
+        intent = kinds[3]
+        self.assertEqual(intent.get("source"), "ticket")
+        self.assertEqual(intent.get("base"), self.base)
+        head = subprocess.run(["git", "-C", str(self.remote), "rev-parse", "refs/heads/factory/123"],
+                              capture_output=True, text=True, check=True).stdout.strip()
+        self.assertEqual(intent.get("commit"), head)
+        text = subprocess.run(["git", "-C", str(self.remote), "show", f"{head}:{CH}/intent.md"],
+                              capture_output=True, text=True, check=True).stdout
+        self.assertEqual(text, "Let ops see the service health, so the load balancer can route around failures.\n")
+        self.assertEqual(self.tracker.issue.labels, (LBL["spec"],))
+
+        # The bot's move fires the events workflow; the next guard run verifies Gate 2.
+        moved = T + timedelta(minutes=11)
+        self.tracker.events = (*self.tracker.events,
+                               LabelEvent(2, "LE2", LabelAction.UNLABELED, LBL["intent"], BOT, moved, None),
+                               LabelEvent(3, "LE3", LabelAction.LABELED, LBL["spec"], BOT, moved, None))
+        self.clock += 60
+        code, log = self.call(cli.cmd_guard, self.env(GITHUB_RUN_ID="78"))
+        self.assertEqual(code, Exit.OK, log)
+        gate2 = markers.extract(self.tracker.posted[-2])
+        self.assertEqual((gate2.kind, gate2.get("auto"), gate2.get("approver")), ("gate2", "1", "1001"))
+        self.assertEqual(markers.extract(self.tracker.posted[-1]).kind, "start")
+        self.assertEqual(self.host.tarballs, [head])
+
+    def test_not_ready_waits(self):
+        self.gate1()
+        self.agent_out({"version": 1, "kind": "assess", "verdict": "not_ready", "reasons": ["It names a solution."],
+                        "reason_ids": ["model_not_ready"]})
+        code, log = self.call(cli.cmd_publish, self.env())
+        self.assertEqual(code, Exit.OK, log)
+        posted = self.tracker.posted[-1]
+        self.assertIn("- It names a solution.", posted)
+        self.assertEqual(markers.extract(posted).get("verdict"), "not_ready")
+        self.assertEqual(self.tracker.issue.labels, (LBL["intent_waiting"],))
+        self.assertIsNone(self.host.branch_head("factory/123"))
+
+    def test_ready_but_section_fails_is_refused(self):
+        self.gate1()
+        self.agent_out(self.ready())
+        body = "## Intent\n\nFirst sentence. Second sentence."
+        self.tracker.issue = replace(self.tracker.issue, body=body)
+        (self.wd / "in" / "ticket.json").write_text(json.dumps(
+            {"version": 1, "key": "123", "title": "Health", "body": body,
+             "tickethash": markers.ticket_hash("Health", body)}))
+        code, _ = self.call(cli.cmd_publish, self.env())
+        self.assertNotEqual(code, Exit.OK)
+        self.assertIsNone(self.host.branch_head("factory/123"))
+
+    def test_ready_without_a_call_fails_the_check(self):
+        self.gate1()
+        self.agent_out(self.ready(), calls=0)
+        code, log = self.call(cli.cmd_publish, self.env())
+        self.assertEqual(code, Exit.CHECK_FAILED, log)
+
+    def test_intent_patch_is_refused(self):
+        self.gate1()
+        self.agent_out(self.ready(), patch=b"diff --git a/x b/x\nnew file mode 100644\n--- /dev/null\n+++ b/x\n@@ -0,0 +1 @@\n+x\n")
+        code, _ = self.call(cli.cmd_publish, self.env())
+        self.assertEqual(code, Exit.CHECK_FAILED)
+
+    # The PublishTest spec cases do not apply to this fixture.
+    test_spec_run_publishes = test_ticket_edited_during_run_stops = test_check_fails_again_at_publish = None
+    test_questions = test_lease_refuses_a_moved_branch = None

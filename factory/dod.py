@@ -70,3 +70,34 @@ def parse(text: str) -> list[DodLine]:
     if not out:
         raise DodError(0, "has no [auto] or [review] line")
     return out
+
+
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=\S)")
+
+
+def evaluate_auto(lines: list[DodLine], text: str, files: frozenset[str] | set[str]) -> list[str]:
+    """Run the `[auto]` lines on one deliverable. `text` is the main file's
+    text; `files` the names present. Returns the failed lines as text.
+    `[review]` lines are not run here (a model judges them, and can only block)."""
+    failed = []
+    body = text.strip()
+    for ln in lines:
+        if ln.kind != "auto":
+            continue
+        ok = True
+        if ln.check == "file-exists":
+            ok = ln.args[0] in files
+        elif ln.check == "one-sentence":
+            flat = " ".join(body.split())
+            ok = bool(flat) and "\n\n" not in body and not SENTENCE_END.search(flat) and flat[-1] in ".!?"
+        elif ln.check == "max-chars":
+            ok = len(body) <= int(ln.args[0])
+        elif ln.check == "has-heading":
+            ok = any(re.fullmatch(r"#{1,6}\s+" + re.escape(ln.args[0]) + r"\s*#*\s*", x.strip())
+                     for x in body.splitlines())
+        else:  # parse() refuses unknown names; fail closed anyway
+            ok = False
+        if not ok:
+            failed.append(f"line {ln.lineno}: {ln.check} {' '.join(ln.args)}".rstrip())
+    return failed
+
