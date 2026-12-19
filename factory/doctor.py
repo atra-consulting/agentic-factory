@@ -131,8 +131,10 @@ def checks(repo: Path) -> list[Result]:
             out.append(Result(not uncovered, "CODEOWNERS covers code, .factory/, CI files and itself",
                               ", ".join(uncovered)))
 
-        # Workflow files (text lint).
-        for wf in WORKFLOWS:
+        # Workflow files (text lint). The events workflow turns GitHub issue
+        # events into runs; YouTrack runs start by hand, so it has none.
+        github_tickets = not isinstance(cfg, dict) or (cfg.get("tracker") or {}).get("type") != "youtrack"
+        for wf in WORKFLOWS if github_tickets else WORKFLOWS[:1]:
             body = blobs.read_text(wf)
             if body is None:
                 out.append(Result(False, f"workflow {wf}", "missing"))
@@ -143,6 +145,8 @@ def checks(repo: Path) -> list[Result]:
                 out.append(Result(True, f"workflow {wf}", f"warning: {w}"))
 
     for item in HOST_ONLY:
+        if not github_tickets and "triage access" in item:
+            continue  # approvers are YouTrack users; repo roles do not apply
         out.append(Result(False, item, "cannot verify here: needs the host or tracker API (13.3)"))
     return out
 

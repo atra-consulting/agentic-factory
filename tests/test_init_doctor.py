@@ -270,6 +270,17 @@ class DoctorTest(RepoCase):
         (self.repo / ".factory" / "config.json").write_text("{broken")  # not committed
         self.assertTrue(self.results()["config schema"].ok)
 
+    def test_youtrack_needs_no_events_workflow(self):
+        from tests.test_youtrack_tracker import yt_config
+        self.ready()
+        os.remove(self.repo / ".github" / "workflows" / "factory-events.yml")
+        self.write({".factory/config.json": json.dumps(yt_config())})
+        self.commit()
+        res = self.results()
+        self.assertNotIn("workflow .github/workflows/factory-events.yml", res)
+        self.assertTrue(res["workflow .github/workflows/factory.yml"].ok)
+        self.assertFalse(any("triage access" in name for name in res))
+
     def test_codeowners_matching(self):
         text = "* @all\n/docs/ @docs\n.factory/ @ops\n"
         self.assertTrue(doctor.codeowners_cover(text, ".factory/config.json"))
