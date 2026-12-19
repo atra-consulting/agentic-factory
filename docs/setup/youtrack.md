@@ -4,6 +4,16 @@ Tickets in YouTrack, code and runs on GitHub. Do the GitHub steps in [github.md]
 
 Status: built and tested against a fake YouTrack. The REST shapes come from JetBrains' docs, not records (OQ 55). The first live run checks them.
 
+## 0. Check the Adapter Live
+
+Read-only. Use any token that can read the project, and a ticket whose `State` has changed:
+
+```bash
+YT_TOKEN=perm:... python3 -I scripts/probe_youtrack.py https://bpf.youtrack.cloud AH-16 --field State
+```
+
+It prints the field's history and comment counts, never comment text. A shape error here means the adapter needs a fix before anything else.
+
 ## 1. The Factory Field
 
 The factory keeps its state in a field of its own. `State` and your boards stay as they are.
