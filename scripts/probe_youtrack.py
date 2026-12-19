@@ -41,7 +41,7 @@ def main() -> int:
     events = tr.list_label_events(args.key)
     print(f"{len(events)} {args.field} events:")
     for e in events[-10:]:
-        print(f"  {e.created_at:%Y-%m-%d %H:%M} {e.action.value:9} {e.label!r} by {e.actor.id} ({e.actor.kind.value})")
+        print(f"  {e.created_at:%Y-%m-%d %H:%M} {e.action.value:9} {e.label!r} by {e.actor.id}{' (token user)' if e.actor.id == me.get('id') else ''}")
     comments = tr.list_comments(args.key)
     print(f"{len(comments)} comments; edited: {sum(c.edited for c in comments)}; "
           f"authors: {sorted({c.author.id or '?' for c in comments})}")
