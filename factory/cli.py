@@ -129,11 +129,9 @@ def _init_gate(repo: Path, err: TextIO) -> None:
         raise FactoryExit(Exit.INIT_INCOMPLETE, "init is not complete; run `factory init`: " + "; ".join(missing))
 
 
-def _github_tracker(cfg: dict, token: str):
-    from factory.adapters.github_tracker import GitHubTracker
-    from factory.http import HttpClient
-    # The API URL is fixed: a runner variable must not redirect the token (12.4).
-    return GitHubTracker(HttpClient("https://api.github.com", token), cfg["tracker"]["repo"])
+def _tracker(cfg: dict, token: str):
+    from factory import trackers
+    return trackers.make(cfg, token)
 
 
 def cmd_fetch(repo: Path, workdir: str | None, environ, err: TextIO, make_tracker=None) -> Exit:
@@ -142,11 +140,11 @@ def cmd_fetch(repo: Path, workdir: str | None, environ, err: TextIO, make_tracke
     _init_gate(repo, err)
     cfg = _load_config(repo)
     tracker = cfg.get("tracker") if isinstance(cfg, dict) else None
-    if not isinstance(tracker, dict) or tracker.get("type") != "github-issues":
-        raise FactoryExit(Exit.CONFIG_INVALID, "fetch supports tracker type github-issues only (first slice)")
+    if not isinstance(tracker, dict) or tracker.get("type") not in ("github-issues", "youtrack"):
+        raise FactoryExit(Exit.CONFIG_INVALID, "fetch supports tracker types github-issues and youtrack")
     wd = Path(workdir or environ.get("FACTORY_WORKDIR") or ".")
     try:
-        return fetch.run(cfg, repo, wd, environ, make_tracker or _github_tracker)
+        return fetch.run(cfg, repo, wd, environ, make_tracker or _tracker)
     except HttpError as exc:
         raise FactoryExit(Exit.TRANSPORT, f"tracker: {exc}") from None
 
@@ -161,8 +159,8 @@ def cmd_agent(repo: Path, workdir: str | None, environ, err: TextIO, **hooks) ->
 
 def github_sources(cfg: dict, environ, workdir: Path):
     """Real adapters: tracker with the tracker token, host and mirror with the Git token."""
+    from factory import trackers
     from factory.adapters.github_host import GitHubHost
-    from factory.adapters.github_tracker import GitHubTracker
     from factory.gitrepo import GitRepo
     from factory.http import HttpClient
     from factory.snapshot import Sources
@@ -170,7 +168,7 @@ def github_sources(cfg: dict, environ, workdir: Path):
     if not tracker_token or not git_token:
         raise FactoryExit(Exit.CRASH, "FACTORY_TRACKER_TOKEN and FACTORY_GIT_TOKEN must be set")
     repo_name = cfg["git_host"]["repo"]
-    tracker = GitHubTracker(HttpClient("https://api.github.com", tracker_token), cfg["tracker"]["repo"])
+    tracker = trackers.make(cfg, tracker_token)
     host = GitHubHost(HttpClient("https://api.github.com", git_token), repo_name, cfg["git_host"]["status_context"])
     mirror = GitRepo(workdir / "mirror.git", f"https://github.com/{repo_name}.git", token=git_token)
     return Sources(tracker, host, mirror)
@@ -244,12 +242,8 @@ def cmd_run_tests(repo: Path, workdir: str | None, trial: bool, environ, err: Te
 
 
 def github_tracker_for_failure(cfg: dict, environ):
-    from factory.adapters.github_tracker import GitHubTracker
-    from factory.http import HttpClient
-    token = environ.get("FACTORY_TRACKER_TOKEN")
-    if not token:
-        raise FactoryExit(Exit.CRASH, "FACTORY_TRACKER_TOKEN must be set")
-    return GitHubTracker(HttpClient("https://api.github.com", token), cfg["tracker"]["repo"])
+    from factory import trackers
+    return trackers.make(cfg, environ.get("FACTORY_TRACKER_TOKEN"))
 
 
 def cmd_failure(repo: Path, environ, err: TextIO, **hooks) -> Exit:

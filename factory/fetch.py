@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
-from factory import config, envcheck, jsonio, markers, roles, runfiles
+from factory import config, envcheck, jsonio, markers, roles, runfiles, trackers
 from factory.adapters.types import ActorKind, Comment, Issue, IssueState
 from factory.exits import Exit, FactoryExit
 
@@ -87,8 +87,8 @@ def build(guard: Mapping[str, Any], cfg: dict, issue: Issue, comments: tuple[Com
           group_members: Mapping[str, frozenset[str]]) -> FetchResult:
     """Pure: check the ticket against the guard's view, select comments."""
     key, phase = guard["key"], guard["phase"]
-    if str(issue.number) != key:
-        raise _fail(f"issue {issue.number} is not ticket {key}")
+    if issue.ticket_key != key:
+        raise _fail(f"issue {issue.ticket_key} is not ticket {key}")
     if issue.state is not IssueState.OPEN:
         raise _fail("the ticket was closed after the guard ran")
     if markers.ticket_hash(issue.title, issue.body) != guard["tickethash"]:
@@ -161,12 +161,12 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
     problems = runfiles.validate_guard(guard)
     if problems:
         raise FactoryExit(Exit.CRASH, "in/guard.json: " + "; ".join(problems))
-    if guard["phase"] == "refine" or not guard["key"].isdigit():
+    if guard["phase"] == "refine" or not trackers.key_ok(cfg, guard["key"]):
         raise FactoryExit(Exit.CRASH, f"fetch does not serve {guard['phase']} runs of key {guard['key']}")
     group_members = load_authors(indir / "authors.json")
 
     tracker = make_tracker(cfg, token)
-    number = int(guard["key"])
+    number = trackers.ref(cfg, guard["key"])
     issue = tracker.get_issue(number)
     comments = tracker.list_comments(number)
     result = build(guard, cfg, issue, comments, group_members)

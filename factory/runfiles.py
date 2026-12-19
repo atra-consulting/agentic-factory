@@ -270,9 +270,9 @@ TICKET_FIELDS: dict[str, tuple[bool, Check]] = {
 }
 
 COMMENT = _obj({
-    "id": (True, _s(r"[0-9]{1,20}", what="a numeric comment ID")),
+    "id": (True, _s(r"[0-9]{1,20}(-[0-9]{1,20})?", what="a comment ID (GitHub 123, YouTrack 4-56)")),
     "from": (True, _enum(("person", "factory"))),
-    "author": (True, _s(r"[0-9]{1,20}", what="a numeric account ID")),
+    "author": (True, _s(r"[0-9]{1,20}(-[0-9]{1,20})?", what="an account ID (GitHub 123, YouTrack 1-5)")),
     "at": (True, _s(TS, what="a UTC time like 2026-12-18T10:00:00Z")),
     "edited": (True, _bool),
     "text": (True, _text),

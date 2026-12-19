@@ -137,6 +137,18 @@ A review of guard, fetch, agent, check and export found 14 problems. All are fix
 100. **Design gap: retry after `not_ready`.** The slice cannot draft, and the review sees only the section, not comments. So answers change nothing. A fixed description voids auto-pass ("edited after Gate 1"). The only path: edit the section, then Gate 1 again (stopped, then intent). The posted text says so. Drafted intent (later) closes this.
 101. **Gap: a crash between the `assess` and `intent` markers** leaves the run key processed with no move. The failure job posts nothing for a processed run key. A person resets. Crash recovery by `attempt` is later.
 
+## YouTrack Tracker (Ahead of the Design's Order)
+
+Asked for by the user to test on a real YouTrack project. The design puts YouTrack after the slice (ext-jira-youtrack.md, OQ 55).
+
+102. **Code on GitHub, tickets in YouTrack.** Only the tracker adapter is new. Host, runner and mirror stay GitHub.
+103. **State in a field of its own** (`tracker.state_field`, default `Factory`, single-value enum). The user chose this over `State` and over tags: `State` and boards stay untouched. Field history stands in for label events: A→B reads as "A removed", then "B added", in one activity. Empty means backlog or done, as with GitHub labels.
+104. **Manual start.** No YouTrack trigger. `gh workflow run factory.yml -f key=AH-12` after each move. The guard derives everything from history anyway.
+105. **Keys** carry the project: `[A-Z][A-Z0-9_]{0,19}-[1-9][0-9]{0,9}`, plus `key_pattern`. `trackers.py` checks keys and builds adapters for both trackers; `ref()` gives the GitHub number or the YouTrack key. Change name: `ah-12`. Branch: `factory/AH-12`.
+106. **Identity.** Account IDs are YouTrack user IDs (`1-5`), never logins. The bot is the user whose ID is `bot_account_id`; its activities and comments read as `Bot`. `group:` and `codeowners` are refused with YouTrack: both name GitHub accounts, which a YouTrack login could fake.
+107. **REST.** `GET /api/issues/{key}` with `customFields(name,value(name))`; enum values by `name`, never `localizedName` (project AH shows "Done" as "Erledigt"). Edit times from `SummaryCategory` and `DescriptionCategory` activities. Field history from `CustomFieldCategory` activities, matched on the field's name. Comments, deleted ones left out. Writes: `POST /api/issues/{key}` with the field, `POST .../comments`. Pages by `$skip`/`$top`, 100 at a time. `HttpClient(github=False)` sends plain JSON headers.
+108. **Not verified live** (OQ 55): activity shapes, whether a workflow rule's change is told apart (T27), comment visibility. Tested against an in-memory YouTrack: Gate 1, fetch, the intent copy, Gate 2 auto-pass, wrong actors, bot moves.
+
 ## Design Points Found
 
 - **Team membership by login (fixed in step 2's adapter).** Logins can be renamed and reused. Team membership now checks that the login still names the account ID the guard saw.

@@ -189,7 +189,8 @@ class HttpClient:
                  attempts: int = DEFAULT_ATTEMPTS, max_wait: float = DEFAULT_MAX_WAIT,
                  wait_budget: float = DEFAULT_WAIT_BUDGET,
                  sleep: Callable[[float], None] = time.sleep, now: Callable[[], float] = time.time,
-                 log: Callable[[str], None] | None = None):
+                 log: Callable[[str], None] | None = None, github: bool = True):
+        """`github=False`: a plain JSON API (YouTrack). No GitHub media type or version header."""
         parts = urllib.parse.urlsplit(base_url)
         if parts.scheme != "https" or not parts.hostname or parts.query or parts.fragment:
             raise HttpError("the API base URL must be a plain https:// URL")
@@ -207,6 +208,8 @@ class HttpClient:
         self._sleep = sleep
         self._now = now
         self._log = log
+        self.github = github
+        self.json_accept = "application/vnd.github+json" if github else "application/json"
 
     def __repr__(self) -> str:
         return f"HttpClient({self.base_url!r})"
@@ -246,8 +249,9 @@ class HttpClient:
         return host
 
     def _headers(self, host: str, accept: str, has_body: bool) -> tuple[tuple[str, str], ...]:
-        headers = [("Accept", accept), ("User-Agent", USER_AGENT), ("X-GitHub-Api-Version", API_VERSION),
-                   ("Accept-Encoding", "identity")]
+        headers = [("Accept", accept), ("User-Agent", USER_AGENT), ("Accept-Encoding", "identity")]
+        if self.github:
+            headers.insert(2, ("X-GitHub-Api-Version", API_VERSION))
         if has_body:
             headers.append(("Content-Type", "application/json"))
         if host == self.host:
@@ -420,7 +424,7 @@ class HttpClient:
         data = None if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8")
         if idempotent is None:
             idempotent = method in IDEMPOTENT
-        resp = self._send(method, url, data, "application/vnd.github+json", idempotent,
+        resp = self._send(method, url, data, self.json_accept, idempotent,
                           frozenset({self.host}), self.timeout)
         what = f"{method} {_path_only(url)}"
         raw = self._read_capped(resp, max_bytes or self.max_bytes, what)

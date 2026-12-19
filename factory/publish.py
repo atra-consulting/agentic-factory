@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Callable, Mapping
 
 from factory import (agent, check, config, effects, envcheck, export, guard, guard_cmd, intake, jsonio, markers,
-                     runfiles, snapshot)
+                     runfiles, snapshot, trackers)
 from factory.exits import Exit, FactoryExit
 
 REVIEW_STATE = {"spec": "spec_review", "plan": "plan_review", "build": "code_review"}
@@ -99,7 +99,7 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
     if patch is None:
         raise FactoryExit(Exit.CHECK_FAILED, "out/patch is missing")
 
-    number = int(key)
+    number = trackers.ref(cfg, key)
     run_id = f"{environ.get('GITHUB_RUN_ID', 'local')}-{environ.get('GITHUB_RUN_ATTEMPT', '1')}"
     ref = environ.get("GITHUB_REF_NAME", "")
     src = make_sources(cfg, environ, workdir)
@@ -178,7 +178,7 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
     if phase == "build":
         pulls = [p for p in src.host.list_pulls_for_head(branch) if p.state.value == "open"]
         pr = pulls[-1] if pulls else src.host.create_pull(
-            f"factory: {ticket['title'][:200]}", f"Built by the factory for ticket #{key}. Review the intent, spec, "
+            f"factory: {ticket['title'][:200]}", f"Built by the factory for ticket {'#' if key.isdigit() else ''}{key}. Review the intent, spec, "
             "plan and code here. The factory never merges.", branch, cfg["git_host"]["default_branch"])
         fields["pr"] = str(pr.number)
         src.host.set_status(sha, "success", STATUS_TEXT)
@@ -210,7 +210,7 @@ def new_file_patch(path: str, text: str) -> bytes:
 
 def _publish_intent(cfg, repo, src, snap, gdoc, ticket, result, base_fields, text, fresh, stop_if, now, log) -> Exit:
     key = gdoc["key"]
-    number = int(key)
+    number = trackers.ref(cfg, key)
     assess = base_fields | {"verdict": result["verdict"], "reasons": list(result.get("reason_ids") or [])}
     if result["verdict"] != "ready":
         src.tracker.add_comment(number, effects.comment_body("assess", assess, text))

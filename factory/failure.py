@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 from typing import Any, Callable, Mapping
 
-from factory import config, effects, envcheck, markers, shipped
+from factory import config, effects, envcheck, markers, shipped, trackers
 from factory.exits import Exit, FactoryExit
 
 JOBS = ("guard", "fetch", "agent", "check", "test", "publish")
@@ -69,8 +69,7 @@ def run(cfg_raw: Any, repo, environ: Mapping[str, str], make_tracker: Callable[[
         return Exit.OK
 
     key, runkey, phase = environ.get("FACTORY_KEY", ""), environ.get("FACTORY_RUNKEY", ""), environ.get("FACTORY_PHASE", "")
-    if not re.fullmatch(cfg["key_pattern"], key) or not key.isdigit():
-        raise FactoryExit(Exit.REFUSED, f"key {key!r} does not match key_pattern")
+    trackers.check_key(cfg, key)
     code = first_failure(parse_exits(environ.get("FACTORY_EXITS", "")))
     if code is None or code in SILENT:
         log(f"nothing to post (exit {code})")
@@ -82,7 +81,7 @@ def run(cfg_raw: Any, repo, environ: Mapping[str, str], make_tracker: Callable[[
         raise FactoryExit(Exit.CRASH, "FACTORY_RUNKEY or FACTORY_PHASE is malformed")
 
     tracker = make_tracker(cfg, environ)
-    number = int(key)
+    number = trackers.ref(cfg, key)
     bot = str(cfg["tracker"]["bot_account_id"])
     for c in tracker.list_comments(number):
         if c.author.id != bot or c.edited:

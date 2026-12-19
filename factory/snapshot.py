@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from factory import approvers, guard
+from factory import approvers, guard, trackers
 from factory.adapters.types import ActorKind, LabelAction
 
 MAX_CHAIN = 20
@@ -77,7 +77,9 @@ def _members(cfg: dict, src: Sources, actors: dict[str, str], default_head: str)
             if m.answer.value == "yes":
                 yes.add(uid)
         out[f"group:{group}"] = frozenset(yes)
-    if "codeowners" in cfg["tracker"]["comment_authors"]:
+    # CODEOWNERS names GitHub logins. On another tracker the same login may be
+    # someone else, so codeowners match nobody there (config refuses it too).
+    if "codeowners" in cfg["tracker"]["comment_authors"] and cfg["tracker"]["type"] == "github-issues":
         owners: frozenset[str] = frozenset()
         for path in CODEOWNERS_PATHS:
             data = src.repo.read_file(default_head, path)
@@ -112,7 +114,7 @@ def _chain(src: Sources, head: str | None, default_head: str) -> tuple[dict, fro
 
 def build(cfg: dict, key: str, run_id: str, ref: str, now: int, src: Sources,
           phase_hint: str | None = None, framework_hint: str | None = None) -> guard.Snapshot:
-    number = int(key)
+    number = trackers.ref(cfg, key)
     issue = src.tracker.get_issue(number)
     events = src.tracker.list_label_events(number)
     comments = src.tracker.list_comments(number)

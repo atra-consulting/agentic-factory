@@ -136,8 +136,8 @@ def assess(blobs: Blobs, cfg: Mapping[str, Any] | None) -> list[Finding]:
     # Factory fit.
     tracker = (cfg.get("tracker") or {}).get("type")
     host = (cfg.get("git_host") or {}).get("type")
-    if tracker not in (None, "github-issues"):
-        add("blocker", "fit", "-", "Only GitHub Issues runs in the first slice (4.3, OQ 45).")
+    if tracker not in (None, "github-issues", "youtrack"):
+        add("blocker", "fit", "-", "Only GitHub Issues and YouTrack trackers are built (4.3, OQ 45).")
     if host not in (None, "github"):
         add("blocker", "fit", "-", "Only GitHub runs in the first slice (12.4).")
     comment_authors = (cfg.get("tracker") or {}).get("comment_authors") or []

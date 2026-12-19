@@ -55,6 +55,11 @@ class Issue:
     updated_at: datetime
     last_edited_at: datetime | None  # body or title edit time; None means never edited
     edit_count: int                  # entries in `userContentEdits`, including the created edit
+    key: str | None = None           # the ticket key where it is not the number (YouTrack `AH-12`)
+
+    @property
+    def ticket_key(self) -> str:
+        return self.key if self.key is not None else str(self.number)
 
 
 @dataclass(frozen=True)

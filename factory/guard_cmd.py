@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
-from factory import config, effects, envcheck, guard, jsonio, snapshot
+from factory import config, effects, envcheck, guard, jsonio, snapshot, trackers
 from factory.exits import Exit, FactoryExit
 
 # The input commit each phase works on (6.7), from in/guard.json fields.
@@ -57,13 +57,8 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
     if report.problems:
         raise FactoryExit(Exit.CONFIG_INVALID, f"config invalid: {len(report.problems)} problem(s)")
     cfg, _ = config.effective(cfg_raw)
-    if cfg["tracker"]["type"] != "github-issues":
-        raise FactoryExit(Exit.CONFIG_INVALID, "the first slice runs on GitHub Issues only")
-
-    key = environ.get("FACTORY_KEY", "")
     # Key pattern before any use (12.8). Branch names come only from the checked key.
-    if not re.fullmatch(cfg["key_pattern"], key) or not key.isdigit():
-        raise FactoryExit(Exit.REFUSED, f"key {key!r} does not match key_pattern")
+    key = trackers.check_key(cfg, environ.get("FACTORY_KEY", ""))
     run_id = f"{environ.get('GITHUB_RUN_ID', 'local')}-{environ.get('GITHUB_RUN_ATTEMPT', '1')}"
     ref = environ.get("GITHUB_REF_NAME", "")
     phase_hint = environ.get("FACTORY_PHASE_HINT") or None
@@ -76,7 +71,7 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
     decision = guard.decide(snap)
     log(f"{decision.outcome}: {decision.reason}")
 
-    effects.apply_actions(src.tracker, int(key), cfg, decision.actions)
+    effects.apply_actions(src.tracker, trackers.ref(cfg, key), cfg, decision.actions)
 
     if decision.outcome == "run" and decision.guard_file is not None:
         doc = dict(decision.guard_file)

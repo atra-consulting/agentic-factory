@@ -195,7 +195,7 @@ EXACT_VERSION = r"[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?"
 def _check_tracker(ctx: _Ctx, cfg: dict, test_enabled: bool) -> None:
     obj = _object(ctx, "tracker", cfg["tracker"], {
         "type": True, "site": False, "repo": False, "bot_account_id": True, "states": True,
-        "gate1_actors": True, "comment_authors": False, "reporters": False,
+        "gate1_actors": True, "comment_authors": False, "reporters": False, "state_field": False,
     })
     if obj is None:
         return
@@ -223,9 +223,18 @@ def _check_tracker(ctx: _Ctx, cfg: dict, test_enabled: bool) -> None:
         if ok:
             _str(ctx, "tracker.site", v, r"https://[^\s/]+(?:/[^\s]*)?", "an https:// URL")
 
+    ok, v = _present(ctx, obj, "tracker", "state_field", False)
+    if ok:
+        if ttype != "youtrack":
+            ctx.add("tracker.state_field", "only youtrack keeps the factory state in a field of its own")
+        else:
+            _str(ctx, "tracker.state_field", v, r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,59}", "a field name")
+
     ok, v = _present(ctx, obj, "tracker", "bot_account_id", True)
     if ok:
         _str(ctx, "tracker.bot_account_id", v)
+        if ttype == "youtrack" and isinstance(v, str) and not re.fullmatch(r"[0-9]{1,20}-[0-9]{1,20}", v):
+            ctx.add("tracker.bot_account_id", "a YouTrack user ID looks like 1-5")
 
     ok, v = _present(ctx, obj, "tracker", "gate1_actors", True)
     if ok:
@@ -254,12 +263,13 @@ def _check_states(ctx: _Ctx, states: Any, ttype: str | None, test_enabled: bool)
     if not isinstance(states, dict):
         ctx.add(path, "must be an object")
         return
-    unmapped = shipped.GITHUB_UNMAPPED_STATES if ttype == "github-issues" else ()
+    # GitHub labels and the YouTrack factory field: no value means backlog or done.
+    unmapped = shipped.GITHUB_UNMAPPED_STATES if ttype in ("github-issues", "youtrack") else ()
     for key in states:
         if key not in shipped.STATES:
             ctx.add(_join(path, key), "unknown state")
         elif key in unmapped:
-            ctx.add(_join(path, key), "github-issues does not map this state to a label")
+            ctx.add(_join(path, key), f"{ttype} does not map this state: an empty value means {key}")
     for key in shipped.STATES:
         if key in unmapped or (key == "test" and not test_enabled):
             continue
@@ -280,6 +290,24 @@ def _check_states(ctx: _Ctx, states: Any, ttype: str | None, test_enabled: bool)
             ctx.add(_join(path, key), f"shares its status or label with `{seen[folded]}`")
         else:
             seen[folded] = key
+
+
+def _check_youtrack_identities(ctx: _Ctx, cfg: dict) -> None:
+    """YouTrack accounts are not GitHub accounts. GitHub teams (`group:`) and
+    CODEOWNERS logins would match a YouTrack user by name only: refused."""
+    tracker = cfg.get("tracker") if isinstance(cfg.get("tracker"), dict) else {}
+    if tracker.get("type") != "youtrack":
+        return
+    if "codeowners" in (tracker.get("comment_authors") or []):
+        ctx.add("tracker.comment_authors", "codeowners names GitHub logins; not usable with youtrack")
+    gates = cfg.get("gates") if isinstance(cfg.get("gates"), dict) else {}
+    specs = {"tracker.gate1_actors": tracker.get("gate1_actors"), "tracker.reporters": tracker.get("reporters"),
+             **{f"gates.{k}": gates.get(k) for k in ("intent_approvers", "spec_approvers", "plan_approvers")}}
+    for i, e in enumerate(tracker.get("comment_authors") or []):
+        specs[f"tracker.comment_authors[{i}]"] = e
+    for path, v in specs.items():
+        if isinstance(v, str) and v.startswith("group:"):
+            ctx.add(path, "group: names a GitHub team; use users: with YouTrack user IDs")
 
 
 def _check_git_host(ctx: _Ctx, cfg: dict) -> None:
@@ -805,6 +833,7 @@ def validate(cfg: Any, repo: Path | None = None) -> Report:
             ctx.add("identities", "must be one-to-one; a host user ID appears twice")
 
     test_enabled = _check_phases(ctx, cfg)
+    _check_youtrack_identities(ctx, cfg)
     for key, fn in (("tracker", lambda: _check_tracker(ctx, cfg, test_enabled)),
                     ("git_host", lambda: _check_git_host(ctx, cfg)),
                     ("harness", lambda: _check_harness(ctx, cfg)),
