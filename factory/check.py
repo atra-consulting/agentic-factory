@@ -57,6 +57,8 @@ RAW_HTML = re.compile(r"<\s*/?\s*[a-z!?][^>]*>", re.IGNORECASE)
 SPLIT_HTML = re.compile(r"<(?:/?[a-z][a-z0-9-]*(?=[\s/>])|[!?])[^>]*>", re.IGNORECASE)
 # CommonMark opens an HTML block without any ">", also inside quotes and lists.
 HTML_OPENER = re.compile(r"^(?:[ \t>*+-]|\d+[.)])*</?[a-z!?]", re.IGNORECASE | re.MULTILINE)
+# Posted fields are joined into one comment, so no field may even open a tag.
+POSTED_TAG = re.compile(r"<[a-z/!?]", re.IGNORECASE)
 LINK_DEF = re.compile(r"^ {0,3}\[[^\]]+\]:\s*\S")
 URL = re.compile(r"\b([a-z][a-z0-9+.-]*)://([^/\s)>\]\"']+)", re.IGNORECASE)
 CODE_FENCE = re.compile(r"^\s*(```|~~~)")
@@ -348,10 +350,15 @@ def _row_content(inp: Inputs, r: Report, phase: str, changes: list[FileChange]) 
                     if not STRICT_GITHUB.match(line[m.start():]):
                         r.fail("rendered_content", f"{where}: link to another host")
         if deliverable:
-            text = "\n".join(ch.added)
+            text = _lf("\n".join(ch.added))
             _link_rules(text, ch.path, r)
             if _has_split_html(text):
                 r.fail("rendered_content", f"{ch.path}: raw HTML")
+
+
+def _lf(text: str) -> str:
+    """Markdown also ends a line at a bare CR; the line rules must see it too."""
+    return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def _has_split_html(text: str) -> bool:
@@ -379,7 +386,7 @@ def _row_posted(inp: Inputs, r: Report) -> None:
     if total > inp.cfg["caps"]["max_comment_chars"]:
         r.fail("size", f"posted text is {total} characters; the cap is {inp.cfg['caps']['max_comment_chars']}")
     tokens = tuple(s for s in inp.secrets if len(s) >= 8)
-    for t in texts:
+    for t in map(_lf, texts):
         if (bad := _bad_chars(t)) is not None:
             r.fail("invisible_characters", f"posted text: {bad}")
         if URL.search(t) or ANY_SCHEME.search(t) or "](" in t or ENTITY.search(t) or \
@@ -387,7 +394,7 @@ def _row_posted(inp: Inputs, r: Report) -> None:
             r.fail("posted_text", "posted text holds a link")
         if any(CODE_FENCE.match(line) for line in t.split("\n")):
             r.fail("posted_text", "posted text holds a code fence")
-        if "<!--" in t or RAW_HTML.search(t) or _has_split_html(t):
+        if POSTED_TAG.search(t) or RAW_HTML.search(t):
             r.fail("posted_text", "posted text holds HTML")
         if any(LINK_DEF.match(line) for line in t.split("\n")):
             r.fail("posted_text", "posted text holds a link definition")
