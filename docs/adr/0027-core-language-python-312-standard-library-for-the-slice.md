@@ -26,9 +26,9 @@ We write the core in Python 3.12 or newer, with the standard library only. We ru
 - Every machine needs Python 3.12 or newer. Stock macOS ships 3.9 (not in records), so local installs need a newer Python.
 - Whether Python can be compiled is not researched. A compiled core may mean a rewrite in Go.
 - Every test of the contract must run against any later implementation. Builders keep the CLI, exit codes, markers and schemas free of Python-only behavior.
-- The design's timing conflict is settled: Python for the slice, the Go prototype after it. The design text in section 17.1 still needs the same fix.
+- The design's timing conflict is settled: Python for the slice, the Go prototype after it. Section 17.1 of the design says the same.
 
 ## Open Questions
 
 - `OQ 53`: Core language. Go prototype result. Whether Python can be compiled. Who holds the Developer ID certificate and the Windows signing account (with OQ 42). The `python3` command name on Windows. How a local run on Windows gets its boundary (8.3).
-- Resolved 2026-12-18: the slice stays on Python, and the Go prototype comes later. Section 17.1 of the design still says "before the slice fixes its language".
+- Resolved 2026-12-18: the slice stays on Python, and the Go prototype comes later. Section 17.1 of the design matches.
