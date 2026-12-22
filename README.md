@@ -74,7 +74,7 @@ GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 
 
 ## Rules
 
-- Python 3.12 or newer, standard library only, for the first slice (ADR-0027).
+- The core is moving to Go, standard library only (ADR-0035). The Python 3.12 core stays as the reference until Go passes the contract tests.
 - Run Python as `python3 -I`.
 - Docs use US English, short sentences, active voice, and Title Case headings.
 - A decision change is a new ADR that supersedes the old one. Old ADRs stay.
