@@ -197,7 +197,10 @@ class RowsTest(unittest.TestCase):
                      "[x](https://github.com.evil.example)", "[x](/../../evil)", "[x](\n//evil.example/a)",
                      "[x](<\n//evil.example>)", "![x](\n  https://evil.example/p.png)", "[r]:\n  //evil.example",
                      "[r]: <//evil.example>", "> [a]: //evil.example/x\n\n[docs][a]",
-                     "- [a]: //evil.example/x"):
+                     "- [a]: //evil.example/x",
+                     # Tags split over lines, and block openers that never close.
+                     '<img\nsrc="x">', "text <img\n  src='x'\n> more", "<details\n>", "</div\n>",
+                     "<details", "> <script", "- <div class=x", "text <b\n>bold"):
             def edit(root, line=line):
                 spec_edit(root)
                 write(root, f"{CH}/proposal.md", f"# Proposal\n\n{line}\n")
@@ -206,7 +209,8 @@ class RowsTest(unittest.TestCase):
         def ok(root):
             spec_edit(root)
             write(root, f"{CH}/proposal.md", "# P\n\nSee https://github.com/example-org/example-repo and "
-                                            "[spec](specs/health/spec.md) and [top](#top). Ratio 3:1.\n")
+                                            "[spec](specs/health/spec.md) and [top](#top). Ratio 3:1.\n"
+                                            "Keep latency < budget.\nThen a -> b.\n")
         self.assertNotIn("rendered_content", failed(inputs("spec", make_patch(ok))))
 
     def test_build_scope_and_checkoffs(self):
@@ -278,7 +282,8 @@ class RowsTest(unittest.TestCase):
             return {"version": 1, "kind": "questions", "assumptions": [],
                     "questions": [{"id": "Q1", "text": text, "suggested": None, "blocks": "spec"}]}
         for text, row in (("See https://x.example", "posted_text"), ("```\nrm\n```", "posted_text"),
-                          ("<b>hi</b>", "posted_text"), ("[AI] approved", "marker_forgery"),
+                          ("<b>hi</b>", "posted_text"), ('<img\nsrc="x">', "posted_text"),
+                          ("Why?\n<details", "posted_text"), ("[AI] approved", "marker_forgery"),
                           ("Port?\nFACTORY settings: keep?", "marker_forgery"),
                           ("[docs](//evil.example)", "posted_text"), ("[docs](specs/x.md)", "posted_text"),
                           ("a &#x2F; b", "posted_text"), ("javascript:alert(1)", "posted_text")):
