@@ -44,3 +44,7 @@ We run cloud steps only on the Git host's native runner. No webhook receiver in 
 - OQ 44: artifact size limits per host.
 - OQ 14: webhook receiver for Bitbucket and GitLab comments.
 - OQ 8: Jira Automation limits.
+
+## Spike Results (2026-12-18)
+
+Spike S4: the GitHub-hosted runner works for the slice when the agent and test steps run in containers (ADR-0015). No self-hosted runner is needed for the slice.

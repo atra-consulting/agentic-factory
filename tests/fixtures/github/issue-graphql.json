@@ -1,0 +1,38 @@
+{
+  "data": {
+    "repository": {
+      "issue": {
+        "id": "I_kwDOAAAAAAAAAAc",
+        "number": 7,
+        "title": "Save a search",
+        "body": "## Intent\n\nLet customers save a search, so they find it again faster.\n",
+        "state": "OPEN",
+        "createdAt": "2026-12-01T09:00:00Z",
+        "updatedAt": "2026-12-02T10:00:00Z",
+        "lastEditedAt": null,
+        "author": {
+          "__typename": "User",
+          "login": "carol",
+          "databaseId": 1003
+        },
+        "labels": {
+          "totalCount": 2,
+          "pageInfo": {
+            "hasNextPage": false
+          },
+          "nodes": [
+            {
+              "name": "enhancement"
+            },
+            {
+              "name": "factory:intent"
+            }
+          ]
+        },
+        "userContentEdits": {
+          "totalCount": 0
+        }
+      }
+    }
+  }
+}

@@ -48,3 +48,14 @@ Every adapter ships with a recorded attack-test run for its pinned version.
 - OQ 20: Copilot allowlist exception. The adapter never combines the two flags.
 - OQ 13: interactive start per harness. Not in records.
 - OQ 49: tool-free model call per harness. Not in records.
+
+## Spike Results (2026-12-18)
+
+From spikes S2 and S4 (`docs/spikes/`):
+
+- Cloud runs use `claude -p --bare`. Bare mode reads auth only from `ANTHROPIC_API_KEY` or an `apiKeyHelper`, never from a login. The agent container gets a placeholder key. The egress proxy swaps in the real key (ADR-0015).
+- Skills still load in bare mode as `/skill-name`. OpenSpec 2.0.0 ships skills, so no `--plugin-dir` is needed. Not yet confirmed by a run with a key.
+- Bare mode turns on `Bash`, `Edit` and `Read` by default. The adapter always passes an explicit tool list.
+- `--allowedTools` takes many values. The adapter puts the prompt first, or after `--`.
+- Without `--bare`, a repo's hooks run and its `.mcp.json` servers start, with no prompt (confirmed). User-level allow rules also apply, so `--allowedTools` is not a boundary on a developer machine.
+- Claude Code retries a failed model call with backoff for minutes. The step timeout must allow for it.

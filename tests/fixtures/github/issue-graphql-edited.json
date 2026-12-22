@@ -1,0 +1,31 @@
+{
+  "data": {
+    "repository": {
+      "issue": {
+        "id": "I_kwDOAAAAAAAAAAc",
+        "number": 7,
+        "title": "Save a search",
+        "body": "## Intent\n\nLet customers save a search and share it.\n",
+        "state": "OPEN",
+        "createdAt": "2026-12-01T09:00:00Z",
+        "updatedAt": "2026-12-03T11:00:00Z",
+        "lastEditedAt": "2026-12-03T11:00:00Z",
+        "author": null,
+        "labels": {
+          "totalCount": 1,
+          "pageInfo": {
+            "hasNextPage": false
+          },
+          "nodes": [
+            {
+              "name": "factory:spec-review"
+            }
+          ]
+        },
+        "userContentEdits": {
+          "totalCount": 2
+        }
+      }
+    }
+  }
+}

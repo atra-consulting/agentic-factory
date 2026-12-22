@@ -1,0 +1,202 @@
+[
+  {
+    "id": 9000000010,
+    "node_id": "LE_lADO9000000010",
+    "url": "https://api.github.com/repos/example-org/example-repo/issues/events/9000000010",
+    "actor": {
+      "login": "atra-factory[bot]",
+      "id": 149000001,
+      "node_id": "U_kgDO149000001",
+      "avatar_url": "https://avatars.githubusercontent.com/u/149000001?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/atra-factory[bot]",
+      "html_url": "https://github.com/atra-factory[bot]",
+      "type": "Bot",
+      "site_admin": false
+    },
+    "event": "labeled",
+    "commit_id": null,
+    "commit_url": null,
+    "created_at": "2026-12-02T08:00:00Z",
+    "label": {
+      "name": "factory:spec-review",
+      "color": "ededed"
+    },
+    "performed_via_github_app": {
+      "id": 900001,
+      "slug": "atra-factory",
+      "node_id": "A_kwHOAAA",
+      "owner": {
+        "login": "example-org",
+        "id": 5000,
+        "node_id": "U_kgDO5000",
+        "avatar_url": "https://avatars.githubusercontent.com/u/5000?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/example-org",
+        "html_url": "https://github.com/example-org",
+        "type": "Organization",
+        "site_admin": false
+      },
+      "name": "atra factory",
+      "description": "",
+      "external_url": "https://example.org",
+      "html_url": "https://github.com/apps/atra-factory",
+      "created_at": "2026-01-01T00:00:00Z",
+      "updated_at": "2026-01-01T00:00:00Z",
+      "permissions": {
+        "issues": "write"
+      },
+      "events": []
+    }
+  },
+  {
+    "id": 9000000011,
+    "node_id": "LE_lADO9000000011",
+    "url": "https://api.github.com/repos/example-org/example-repo/issues/events/9000000011",
+    "actor": {
+      "login": "atra-factory[bot]",
+      "id": 149000001,
+      "node_id": "U_kgDO149000001",
+      "avatar_url": "https://avatars.githubusercontent.com/u/149000001?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/atra-factory[bot]",
+      "html_url": "https://github.com/atra-factory[bot]",
+      "type": "Bot",
+      "site_admin": false
+    },
+    "event": "unlabeled",
+    "commit_id": null,
+    "commit_url": null,
+    "created_at": "2026-12-02T08:00:01Z",
+    "label": {
+      "name": "factory:spec",
+      "color": "ededed"
+    },
+    "performed_via_github_app": {
+      "id": 900001,
+      "slug": "atra-factory",
+      "node_id": "A_kwHOAAA",
+      "owner": {
+        "login": "example-org",
+        "id": 5000,
+        "node_id": "U_kgDO5000",
+        "avatar_url": "https://avatars.githubusercontent.com/u/5000?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/example-org",
+        "html_url": "https://github.com/example-org",
+        "type": "Organization",
+        "site_admin": false
+      },
+      "name": "atra factory",
+      "description": "",
+      "external_url": "https://example.org",
+      "html_url": "https://github.com/apps/atra-factory",
+      "created_at": "2026-01-01T00:00:00Z",
+      "updated_at": "2026-01-01T00:00:00Z",
+      "permissions": {
+        "issues": "write"
+      },
+      "events": []
+    }
+  },
+  {
+    "id": 9000000012,
+    "node_id": "LE_lADO9000000012",
+    "url": "https://api.github.com/repos/example-org/example-repo/issues/events/9000000012",
+    "actor": {
+      "login": "bob",
+      "id": 1002,
+      "node_id": "U_kgDO1002",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1002?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/bob",
+      "html_url": "https://github.com/bob",
+      "type": "User",
+      "site_admin": false
+    },
+    "event": "labeled",
+    "commit_id": null,
+    "commit_url": null,
+    "created_at": "2026-12-02T09:00:00Z",
+    "label": {
+      "name": "factory:plan",
+      "color": "ededed"
+    },
+    "performed_via_github_app": null
+  },
+  {
+    "id": 9000000013,
+    "node_id": "LE_lADO9000000013",
+    "url": "https://api.github.com/repos/example-org/example-repo/issues/events/9000000013",
+    "actor": {
+      "login": "github-actions[bot]",
+      "id": 41898282,
+      "node_id": "U_kgDO41898282",
+      "avatar_url": "https://avatars.githubusercontent.com/u/41898282?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/github-actions[bot]",
+      "html_url": "https://github.com/github-actions[bot]",
+      "type": "Bot",
+      "site_admin": false
+    },
+    "event": "unlabeled",
+    "commit_id": null,
+    "commit_url": null,
+    "created_at": "2026-12-02T09:01:00Z",
+    "label": {
+      "name": "factory:spec-review",
+      "color": "ededed"
+    },
+    "performed_via_github_app": null
+  },
+  {
+    "id": 9000000014,
+    "node_id": "RTE_x",
+    "url": "https://api.github.com/repos/example-org/example-repo/issues/events/9000000014",
+    "actor": {
+      "login": "bob",
+      "id": 1002,
+      "node_id": "U_kgDO1002",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1002?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/bob",
+      "html_url": "https://github.com/bob",
+      "type": "User",
+      "site_admin": false
+    },
+    "event": "renamed",
+    "commit_id": null,
+    "commit_url": null,
+    "created_at": "2026-12-02T09:02:00Z",
+    "rename": {
+      "from": "Save search",
+      "to": "Save a search"
+    },
+    "performed_via_github_app": null
+  },
+  {
+    "id": 9000000015,
+    "node_id": "LE_lADO9000000015",
+    "url": "https://api.github.com/repos/example-org/example-repo/issues/events/9000000015",
+    "actor": {
+      "login": "ghost",
+      "id": 10137,
+      "node_id": "MDQ6VXNlcjEwMTM3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/10137?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/ghost",
+      "html_url": "https://github.com/ghost",
+      "type": "User",
+      "site_admin": false
+    },
+    "event": "labeled",
+    "commit_id": null,
+    "commit_url": null,
+    "created_at": "2026-12-02T09:03:00Z",
+    "label": {
+      "name": "factory:stopped",
+      "color": "ededed"
+    },
+    "performed_via_github_app": null
+  }
+]

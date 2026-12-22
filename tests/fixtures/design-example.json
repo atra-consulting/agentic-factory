@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "init": { "completed_by": "<factory version>" },
+  "enabled": true,
+  "key_pattern": "^ABC-[0-9]+$",
+  "tracker": {
+    "type": "jira-cloud",
+    "site": "https://example.atlassian.net",
+    "bot_account_id": "<bot account id>",
+    "states": {
+      "backlog": "Backlog", "intent": "Factory: Intent", "intent_waiting": "Factory: Intent Waiting", "intent_review": "Factory: Intent Review",
+      "spec": "Factory: Spec", "spec_waiting": "Factory: Spec Waiting",
+      "spec_review": "Factory: Spec Review", "plan": "Factory: Plan", "plan_waiting": "Factory: Plan Waiting",
+      "plan_review": "Factory: Plan Review", "build": "Factory: Build", "build_waiting": "Factory: Build Waiting",
+      "build_failed": "Factory: Build Failed", "test": "Factory: Test", "code_review": "Factory: Code Review", "done": "Done", "stopped": "Factory: Stopped"
+    },
+    "gate1_actors": "group:factory-requesters",
+    "comment_authors": ["gate1_actors", "intent_approvers", "spec_approvers", "plan_approvers", "codeowners"],
+    "reporters": "group:factory-requesters"
+  },
+  "identities": { "<tracker account id>": "<numeric host user id>" },
+  "git_host": { "type": "github", "repo": "example-org/example-repo", "default_branch": "main", "status_context": "factory/check" },
+  "harness": { "type": "claude-code", "version": "<pinned>", "model": "<model id>" },
+  "frameworks": { "enabled": ["openspec", "speckit"], "default": "openspec", "label_prefix": "sdd-" },
+  "phases": {
+    "refine": { "eagerness": "unclear",  "max_rounds": 3, "max_questions": 5 },
+    "intent": { "eagerness": "unclear",  "max_rounds": 2, "max_questions": 3 },
+    "spec":   { "eagerness": "blockers", "max_rounds": 2, "max_questions": 5 },
+    "plan":   { "eagerness": "blockers", "max_rounds": 2, "max_questions": 5 },
+    "build":  { "eagerness": "never" },
+    "test":   { "enabled": false }
+  },
+  "gates": {
+    "four_eyes": true, "intent_approvers": "users:<account id>", "spec_approvers": "users:<account id>,<account id>", "plan_approvers": "users:<account id>,<account id>",
+    "readiness_check": true, "readiness_file": ".factory/dod/intent.md"
+  },
+  "debug": { "trace": false },
+  "intake": { "intent_heading": "Intent", "spec_heading": "Spec" },
+  "artifacts": { "tag": false, "attach": "none", "post_merge_links": false },
+  "test_command": "make test",
+  "build_paths": ["^src/", "^tests/"],
+  "protected_paths": [
+    "^\\.factory/", "^\\.github/", "^\\.gitlab/", "^\\.gitlab-ci\\.yml$", "^bitbucket-pipelines\\.yml$", "(^|/)jenkinsfile$",
+    "^\\.circleci/", "^azure-pipelines\\.yml$", "^\\.buildkite/", "^\\.pre-commit-config\\.yaml$", "^\\.husky/",
+    "(^|/)codeowners$", "(^|/)agents(\\.override)?\\.md$", "(^|/)\\.agents/", "(^|/)claude(\\.local)?\\.md$", "(^|/)gemini\\.md$", "(^|/)\\.claude/", "(^|/)\\.mcp\\.json$",
+    "(^|/)\\.cursor/", "(^|/)\\.cursorrules$", "(^|/)\\.windsurfrules$", "(^|/)\\.codex/", "(^|/)\\.gemini/", "(^|/)opencode\\.json$", "(^|/)\\.opencode/", "(^|/)\\.windsurf/", "(^|/)\\.clinerules", "(^|/)\\.kiro/",
+    "^\\.specify/", "^_bmad/", "^openspec/config\\.yaml$", "(^|/)(docker|container)file[^/]*$", "(^|/)docker-compose[^/]*$", "(^|/)compose\\.ya?ml$",
+    "(^|/)\\.devcontainer(/|\\.json$)", "(^|/)\\.vscode/", "^\\.gitmodules$", "(^|/)\\.gitattributes$", "(^|/)\\.pnpmfile\\.cjs$", "(^|/)\\.tool-versions$", "(^|/)gradle\\.properties$", "(^|/)\\.env", "(^|/)(gnu)?makefile$",
+    "(^|/)lefthook[^/]*\\.ya?ml$", "(^|/)\\.githooks/", "(^|/)\\.?mise\\.toml$", "(^|/)\\.cargo/config(\\.toml)?$", "(^|/)directory\\.build\\.[^/]*$",
+    "(^|/)package\\.json$", "(^|/)pyproject\\.toml$", "(^|/)(package-lock\\.json|yarn\\.lock|pnpm-lock\\.yaml|uv\\.lock|poetry\\.lock)$",
+    "(^|/)(go\\.mod|go\\.sum|cargo\\.toml|cargo\\.lock|gemfile|gemfile\\.lock)$", "(^|/)requirements[^/]*\\.txt$", "(^|/)pipfile(\\.lock)?$", "(^|/)composer\\.(json|lock)$", "(^|/)bun\\.lockb?$", "(^|/)libs\\.versions\\.toml$", "(^|/)nuget\\.config$", "(^|/)directory\\.packages\\.props$",
+    "(^|/)\\.npmrc$", "(^|/)\\.yarnrc\\.yml$", "(^|/)gradle-wrapper\\.properties$", "(^|/)\\.mvn/", "(^|/)(build|settings)\\.gradle", "(^|/)pom\\.xml$",
+    "(^|/)(gradlew|mvnw)(\\.bat|\\.cmd)?$", "(^|/)(setup\\.py|setup\\.cfg|tox\\.ini|noxfile\\.py|build\\.rs)$"
+  ],
+  "caps": {
+    "max_runs_per_ticket_per_day": 10, "max_runs_per_repo_per_day": 50, "max_patch_bytes": 500000, "step_minutes": 20,
+    "max_turns": 50, "max_intent_chars": 300, "max_comment_chars": 30000, "max_ticket_chars": 20000, "max_question_chars": 500
+  },
+  "forbidden_flags": {
+    "claude-code": ["--dangerously-skip-permissions", "--permission-mode=bypassPermissions", "--permission-prompt-tool"],
+    "copilot-cli": ["--allow-all", "--yolo", "--allow-all-tools", "--allow-all-paths", "--allow-all-urls", "--assisted-approval", "--trust-folder"],
+    "codex": ["--sandbox=danger-full-access", "--dangerously-bypass-approvals-and-sandbox", "--yolo", "--full-auto"],
+    "cursor-cli": ["--force", "-f", "--yolo", "--sandbox=disabled", "--approve-mcps"]
+  },
+  "forbidden_env": { "COPILOT_ALLOW_ALL": "", "COPILOT_ASSISTED_APPROVAL": "", "SPECKIT_COPILOT_ALLOW_ALL_TOOLS": "0" }
+}

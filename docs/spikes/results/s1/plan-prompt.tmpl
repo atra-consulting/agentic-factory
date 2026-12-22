@@ -1,0 +1,9 @@
+You write the PLAN of one OpenSpec change. Change name: {change}. Its proposal.md and specs/ already exist and are approved.
+
+Steps:
+1. Run `openspec status --change {change} --json`.
+2. If design is needed, run `openspec instructions design --change {change} --json` and write design.md.
+3. Run `openspec instructions tasks --change {change} --json` and write tasks.md as it says.
+4. Run `openspec validate {change}`.
+
+Write ONLY design.md and tasks.md. Do NOT change proposal.md or anything under specs/. Do not edit project code. Ask no questions: record assumptions in tasks.md under a heading "Assumptions".

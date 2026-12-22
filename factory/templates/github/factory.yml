@@ -1,0 +1,269 @@
+# The factory workflow (11.4). Written by `factory init`; reviewed through a PR.
+# Rules: the core is pinned by sha256, images by digest, actions by commit SHA.
+# Inputs reach run: steps only through env:. Never an expression inside run:.
+name: factory
+
+on:
+  workflow_dispatch:
+    inputs:
+      key: { description: "ticket key", required: true, type: string }
+      phase_hint: { description: "phase hint", required: false, type: string, default: "" }
+      framework: { description: "framework hint", required: false, type: string, default: "" }
+
+permissions: {}
+
+concurrency:
+  group: factory-${{ inputs.key }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    environment: factory-guard
+    timeout-minutes: {{step_minutes}}
+    permissions: { contents: read }
+    outputs:
+      proceed: ${{ steps.run.outputs.proceed }}
+      phase: ${{ steps.run.outputs.phase }}
+      runkey: ${{ steps.run.outputs.runkey }}
+      exit: ${{ steps.run.outputs.exit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Get the factory core
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory.pyz" '{{core_url}}'
+          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory.pyz" | sha256sum -c --quiet -
+      - id: run
+        name: factory guard
+        env:
+          FACTORY_KEY: ${{ inputs.key }}
+          FACTORY_PHASE_HINT: ${{ inputs.phase_hint }}
+          FACTORY_FRAMEWORK: ${{ inputs.framework }}
+          FACTORY_TRACKER_TOKEN: ${{ secrets.FACTORY_TRACKER_TOKEN }}
+          FACTORY_GIT_TOKEN: ${{ secrets.FACTORY_GIT_TOKEN }}
+        run: |
+          set +e
+          python3 -I "$RUNNER_TEMP/factory.pyz" guard --workdir "$RUNNER_TEMP/factory"
+          code=$?
+          echo "exit=$code" >> "$GITHUB_OUTPUT"
+          [ "$code" = 0 ] || [ "$code" = 10 ]
+      - if: steps.run.outputs.proceed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: factory-in-guard, path: "${{ runner.temp }}/factory/in", retention-days: 1, if-no-files-found: error }
+
+  fetch:
+    needs: guard
+    if: needs.guard.outputs.proceed == 'true'
+    runs-on: ubuntu-24.04
+    environment: factory-fetch
+    timeout-minutes: {{step_minutes}}
+    permissions: { contents: read }
+    outputs:
+      exit: ${{ steps.run.outputs.exit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Get the factory core
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory.pyz" '{{core_url}}'
+          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory.pyz" | sha256sum -c --quiet -
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: factory-in-guard, path: "${{ runner.temp }}/factory/in" }
+      - id: run
+        name: factory fetch
+        env:
+          FACTORY_TRACKER_TOKEN: ${{ secrets.FACTORY_TRACKER_TOKEN }}
+        run: |
+          set +e
+          python3 -I "$RUNNER_TEMP/factory.pyz" fetch --workdir "$RUNNER_TEMP/factory"
+          code=$?
+          echo "exit=$code" >> "$GITHUB_OUTPUT"
+          exit "$code"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: factory-in-fetch, path: "${{ runner.temp }}/factory/in/*.json", retention-days: 1, if-no-files-found: error }
+
+  agent:
+    needs: [guard, fetch]
+    runs-on: ubuntu-24.04
+    environment: factory-agent
+    timeout-minutes: {{step_minutes}}
+    permissions: { contents: read }
+    outputs:
+      exit: ${{ steps.run.outputs.exit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, sparse-checkout: .factory }
+      - name: Get the factory core
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory.pyz" '{{core_url}}'
+          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory.pyz" | sha256sum -c --quiet -
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: factory-in-guard, path: "${{ runner.temp }}/factory/in" }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: factory-in-fetch, path: "${{ runner.temp }}/factory/in" }
+      - name: Start the model proxy (12.5)
+        env:
+          FACTORY_MODEL_TOKEN: ${{ secrets.FACTORY_MODEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          docker network create --internal factory-net
+          docker run -d --name factory-proxy --network bridge --read-only --cap-drop ALL \
+            --security-opt no-new-privileges -e FACTORY_MODEL_TOKEN \
+            -v "$RUNNER_TEMP/factory.pyz:/opt/factory/factory.pyz:ro" \
+            '{{proxy_image}}' python3 -I /opt/factory/factory.pyz proxy --listen 0.0.0.0:8080
+          docker network connect factory-net factory-proxy
+      - id: run
+        name: factory agent (internal network, placeholder token)
+        run: |
+          set +e
+          mkdir -p "$RUNNER_TEMP/factory/out"
+          docker run --rm --network factory-net --user "$(id -u):$(id -g)" --cap-drop ALL \
+            --security-opt no-new-privileges --pids-limit 512 \
+            -v "$GITHUB_WORKSPACE/.factory:/repo/.factory:ro" \
+            -v "$RUNNER_TEMP/factory:/work" \
+            -v "$RUNNER_TEMP/factory.pyz:/opt/factory/factory.pyz:ro" \
+            '{{harness_image}}' env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/tmp \
+              FACTORY_MODEL_TOKEN=factory-proxy-placeholder FACTORY_MODEL_URL=http://factory-proxy:8080 \
+              python3 -I /opt/factory/factory.pyz --repo /repo agent --workdir /work
+          code=$?
+          echo "exit=$code" >> "$GITHUB_OUTPUT"
+          docker logs factory-proxy 2>&1 | tail -50
+          docker rm -f factory-proxy > /dev/null
+          exit "$code"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: factory-out-agent, path: "${{ runner.temp }}/factory/out", retention-days: 1, if-no-files-found: error }
+
+  check:
+    needs: [guard, fetch, agent]
+    runs-on: ubuntu-24.04
+    timeout-minutes: {{step_minutes}}
+    permissions: { contents: read }
+    outputs:
+      exit: ${{ steps.run.outputs.exit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Get the factory core
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory.pyz" '{{core_url}}'
+          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory.pyz" | sha256sum -c --quiet -
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: factory-in-guard, path: "${{ runner.temp }}/factory/in" }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: factory-in-fetch, path: "${{ runner.temp }}/factory/in" }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: factory-out-agent, path: "${{ runner.temp }}/factory/out" }
+      - id: run
+        name: factory check (no secrets)
+        run: |
+          set +e
+          python3 -I "$RUNNER_TEMP/factory.pyz" check --workdir "$RUNNER_TEMP/factory"
+          code=$?
+          echo "exit=$code" >> "$GITHUB_OUTPUT"
+          exit "$code"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: factory-verdict, path: "${{ runner.temp }}/factory/out/verdict.json", retention-days: 7, if-no-files-found: ignore }
+
+  test:
+    needs: [guard, check]
+    if: needs.guard.outputs.phase == 'build' || needs.guard.outputs.phase == 'test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: {{step_minutes}}
+    permissions: { contents: read }
+    outputs:
+      exit: ${{ steps.run.outputs.exit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, sparse-checkout: .factory }
+      - name: Get the factory core
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory.pyz" '{{core_url}}'
+          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory.pyz" | sha256sum -c --quiet -
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: factory-in-guard, path: "${{ runner.temp }}/factory/in" }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: factory-out-agent, path: "${{ runner.temp }}/factory/out" }
+      - id: run
+        name: factory run-tests (no secrets, no network)
+        run: |
+          set +e
+          docker run --rm --network none --user "$(id -u):$(id -g)" --cap-drop ALL \
+            --security-opt no-new-privileges --pids-limit 2048 \
+            -v "$GITHUB_WORKSPACE/.factory:/repo/.factory:ro" \
+            -v "$RUNNER_TEMP/factory:/work" \
+            -v "$RUNNER_TEMP/factory.pyz:/opt/factory/factory.pyz:ro" \
+            '{{test_image}}' env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/tmp \
+              python3 -I /opt/factory/factory.pyz --repo /repo run-tests --workdir /work
+          code=$?
+          echo "exit=$code" >> "$GITHUB_OUTPUT"
+          exit "$code"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: factory-test-log, path: "${{ runner.temp }}/factory/out/test.log", retention-days: 7, if-no-files-found: ignore }
+
+  publish:
+    needs: [guard, fetch, agent, check, test]
+    if: ${{ !failure() && !cancelled() && needs.guard.outputs.proceed == 'true' }}
+    runs-on: ubuntu-24.04
+    environment: factory-publish
+    timeout-minutes: {{step_minutes}}
+    permissions: { contents: read }
+    outputs:
+      exit: ${{ steps.run.outputs.exit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Get the factory core
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory.pyz" '{{core_url}}'
+          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory.pyz" | sha256sum -c --quiet -
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: factory-in-guard, path: "${{ runner.temp }}/factory/in" }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: factory-in-fetch, path: "${{ runner.temp }}/factory/in" }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: factory-out-agent, path: "${{ runner.temp }}/factory/out" }
+      - id: run
+        name: factory publish
+        env:
+          FACTORY_TRACKER_TOKEN: ${{ secrets.FACTORY_TRACKER_TOKEN }}
+          FACTORY_GIT_TOKEN: ${{ secrets.FACTORY_GIT_TOKEN }}
+        run: |
+          set +e
+          python3 -I "$RUNNER_TEMP/factory.pyz" publish --workdir "$RUNNER_TEMP/factory"
+          code=$?
+          echo "exit=$code" >> "$GITHUB_OUTPUT"
+          exit "$code"
+
+  failure:
+    needs: [guard, fetch, agent, check, test, publish]
+    if: ${{ failure() }}
+    runs-on: ubuntu-24.04
+    environment: factory-failure
+    timeout-minutes: {{step_minutes}}
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, sparse-checkout: .factory }
+      - name: Get the factory core
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory.pyz" '{{core_url}}'
+          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory.pyz" | sha256sum -c --quiet -
+      - name: factory publish --failure
+        env:
+          FACTORY_KEY: ${{ inputs.key }}
+          FACTORY_RUNKEY: ${{ needs.guard.outputs.runkey }}
+          FACTORY_PHASE: ${{ needs.guard.outputs.phase }}
+          FACTORY_EXITS: >-
+            guard=${{ needs.guard.result == 'skipped' && '-' || needs.guard.outputs.exit }},fetch=${{ needs.fetch.result == 'skipped' && '-' || needs.fetch.outputs.exit }},agent=${{ needs.agent.result == 'skipped' && '-' || needs.agent.outputs.exit }},check=${{ needs.check.result == 'skipped' && '-' || needs.check.outputs.exit }},test=${{ needs.test.result == 'skipped' && '-' || needs.test.outputs.exit }},publish=${{ needs.publish.result == 'skipped' && '-' || needs.publish.outputs.exit }}
+          FACTORY_TRACKER_TOKEN: ${{ secrets.FACTORY_TRACKER_TOKEN }}
+        run: python3 -I "$RUNNER_TEMP/factory.pyz" publish --failure
