@@ -19,7 +19,7 @@ We write the core in Go, with the standard library only.
 - **We port in job order.** Config and markers, then guard, fetch, agent, check, test, publish and failure, then `init`, `doctor` and the workflow render. Each part passes its contract tests before the next starts.
 - **The Python core stays as the reference** until the Go core passes every contract test. Then we remove it. Nothing ships it.
 - **Config regexes use the syntax both cores accept.** Go's `regexp` is RE2: no lookaround, no backreferences. `config validate` rejects the rest.
-- **Targets.** The first release builds `linux/amd64` and `linux/arm64` for cloud jobs. The macOS and Windows files follow for local runs.
+- **Targets.** The first release builds Linux and macOS, each on `amd64` and `arm64` (decided by the design owner, 2026-12-23). Linux runs the cloud jobs. macOS lets the core run on a developer's machine. The Windows files follow.
 - **Release.** CI builds every file, never a laptop. The workflow file pins one sha256 per file, and every job re-verifies it. Each file gets a GitHub artifact attestation. macOS installs use `curl`, so they need no notarization. The release job builds twice from different folders and compares the files.
 - **Rust is not chosen.** It needs crates for HTTP and JSON and extra tools to cross-compile. Its speed edge does not matter: the core mostly waits on APIs, `git` and the agent *(inference)*.
 - **Evidence label: "Not in records".** All language facts come from vendor pages seen by web search on 2026-12-18. Nothing is quote-checked.
