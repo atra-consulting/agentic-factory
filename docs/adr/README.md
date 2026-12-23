@@ -2,7 +2,7 @@
 
 One file per decision. Format and rules: [ADR-0001](0001-record-decisions-as-adrs.md). Template: [template.md](template.md).
 
-All ADRs except 0001 are `Proposed`: they come from a design that nothing has run yet. The design is in the Almanach repo, `docs/factory/00-index.md`.
+All ADRs except 0001 and 0027 are `Proposed`: they come from a design that nothing has run yet. The design is in the Almanach repo, `docs/factory/00-index.md`.
 
 **First slice:** `yes` = in the first slice. `partial` = some parts in, some later. `later` = after the first slice. The ADR says which parts.
 
@@ -34,7 +34,7 @@ All ADRs except 0001 are `Proposed`: they come from a design that nothing has ru
 | [0024](0024-sdd-framework-encapsulation-and-thin-binding.md) | SDD Framework Encapsulation and Thin Binding | Proposed | partial |
 | [0025](0025-ticket-is-the-channel-in-cloud-and-optional-locally.md) | The Ticket Is the Channel in Cloud and Optional Locally | Proposed | partial |
 | [0026](0026-local-mode-dedicated-clone-container-and-promotion.md) | Local Mode Uses a Dedicated Clone, a Container and Promotion | Proposed | later |
-| [0027](0027-core-language-python-312-standard-library-for-the-slice.md) | Core Language Is Python 3.12 With the Standard Library for the Slice | Proposed | yes |
+| [0027](0027-core-language-python-312-standard-library-for-the-slice.md) | Core Language Is Python 3.12 With the Standard Library for the Slice | Superseded by 0035 | yes |
 | [0028](0028-releases-from-ci-with-checksums-and-notarization.md) | Releases Come From CI With Checksums and Notarization Rules | Proposed | partial |
 | [0029](0029-init-assesses-the-project-and-gates-every-run.md) | `init` Assesses the Project and Gates Every Run | Proposed | partial |
 | [0030](0030-config-file-and-schema.md) | Config File and Schema | Proposed | partial |
@@ -42,3 +42,4 @@ All ADRs except 0001 are `Proposed`: they come from a design that nothing has ru
 | [0032](0032-durable-links-tags-post-merge-links-and-attachments.md) | Durable Links With Tags, Post-Merge Links and Attachments | Proposed | later |
 | [0033](0033-debugging-with-claude-and-the-run-trace.md) | Debugging With Claude and the Run Trace | Proposed | later |
 | [0034](0034-jira-youtrack-and-claude-desktop-wait-for-evidence.md) | Jira, YouTrack and Claude Desktop Wait for Evidence | Proposed | later |
+| [0035](0035-core-language-is-go-full-switch-now.md) | Core Language Is Go, Full Switch Now | Proposed | yes |
