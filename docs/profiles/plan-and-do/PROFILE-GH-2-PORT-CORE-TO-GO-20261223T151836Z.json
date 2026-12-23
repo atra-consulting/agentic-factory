@@ -1,0 +1,30 @@
+{
+ "meta": {
+  "schema_version": "1.3",
+  "skill": "bpf-plan-and-do",
+  "skill_version": "1.22.0",
+  "command": "/bpf-plan-and-do",
+  "mode": "single",
+  "task_key": "GH-2-PORT-CORE-TO-GO",
+  "branch": "gh-2-port-core-to-go",
+  "repo": "git@github.com:atra-consulting/ksilz-atra-agent-factory.git",
+  "repo_source": "remote",
+  "started_at": "2026-12-23T15:18:36Z",
+  "ended_at": null,
+  "audience": "business",
+  "audience_source": "default",
+  "git_user": "karsten@betterprojectsfaster.com",
+  "git_user_source": "user.email",
+  "unattended": false,
+  "parent_profile": null
+ },
+ "reads": [],
+ "dispatches": [],
+ "checkpoints": [],
+ "steps": [],
+ "tests": [],
+ "review": null,
+ "tickets": [],
+ "children": [],
+ "totals": {}
+}

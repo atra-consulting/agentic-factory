@@ -12,10 +12,10 @@ ADR-0027 kept the slice on Python 3.12 and put a Go prototype after it. The Pyth
 
 ## Decision
 
-We write the core in Go, with the standard library only.
+We write the core in Go 1.27, with the standard library only.
 
 - **The contract is the stable part.** The CLI and exit codes (11.4), the marker grammar (8.8), the file schemas (8.9) and the config schema (8.6) define the core. No project changes its setup because of the switch.
-- **Contract tests come first.** Most Python tests call functions in-process, so they cannot judge a Go core. We first write black-box tests that run the `factory` command on fixture `in/` files and a fake tracker and host. They compare `out/` files, exit codes, markers, file schemas and config errors. They pass on the Python core first, then they are the bar for Go.
+- **Contract tests come first, part by part.** Most Python tests call functions in-process, so they cannot judge a Go core. Before we port a part, we write its black-box tests. They run the `factory` command on fixture `in/` files and a fake tracker and host. They compare `out/` files, exit codes, markers, file schemas and config errors. They pass on the Python core first, then they are the bar for Go. We do not write all of them before the port starts.
 - **We port in job order.** Config and markers, then guard, fetch, agent, check, test, publish and failure, then `init`, `doctor` and the workflow render. Each part passes its contract tests before the next starts.
 - **The Python core stays as the reference** until the Go core passes every contract test. Then we remove it. Nothing ships it.
 - **Config regexes use the syntax both cores accept.** Go's `regexp` is RE2: no lookaround, no backreferences. `config validate` rejects the rest.
@@ -34,5 +34,5 @@ We write the core in Go, with the standard library only.
 
 ## Open Questions
 
-- `OQ 53`: the Go version; NFKC without leaving the standard library (`golang.org/x/text` or another rule for non-ASCII paths); limits for memory and run time, if any; Apple and Windows signing (with OQ 42); how a local run on Windows gets its boundary (8.3).
+- `OQ 53`: NFKC without leaving the standard library (`golang.org/x/text` or another rule for non-ASCII paths); limits for memory and run time, if any; Apple and Windows signing (with OQ 42); how a local run on Windows gets its boundary (8.3).
 - `OQ 42`: release hosting and signing for the compiled files, and where the core source lives.

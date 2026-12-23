@@ -1,0 +1,135 @@
+{
+ "meta": {
+  "schema_version": "1.3",
+  "skill": "bpf-review",
+  "skill_version": "1.10.0",
+  "command": "/bpf-review",
+  "mode": "embedded",
+  "task_key": "gh-35-go-test-setup",
+  "branch": "gh-35-go-test-setup",
+  "repo": "https://github.com/atra-consulting/ksilz-atra-agent-factory.git",
+  "repo_source": "remote",
+  "started_at": "2026-12-23T16:41:44Z",
+  "ended_at": "2026-12-23T16:41:44Z",
+  "audience": "business",
+  "audience_source": "default",
+  "git_user": "ksilz@outlook.com",
+  "git_user_source": "user.email",
+  "unattended": false,
+  "parent_profile": "docs/profiles/plan-and-do/PROFILE-GH-35-GO-TEST-SETUP-20261223T153925Z.json"
+ },
+ "reads": [
+  {
+   "step": "1.8",
+   "file": "bpf-review-checklist.md",
+   "lines": 40,
+   "scope": "reference",
+   "repeat_of": null,
+   "repeat_cause": null,
+   "sections": [
+    "*"
+   ],
+   "used": true,
+   "unused_reason": null
+  }
+ ],
+ "dispatches": [],
+ "checkpoints": [],
+ "steps": [
+  {
+   "step": "1.5",
+   "started_at": "2026-12-23T16:41:44Z",
+   "ended_at": "2026-12-23T16:41:44Z",
+   "duration_s": 0
+  },
+  {
+   "step": "1.7",
+   "started_at": "2026-12-23T16:41:44Z",
+   "ended_at": "2026-12-23T16:41:44Z",
+   "duration_s": 0
+  },
+  {
+   "step": "1.8",
+   "started_at": "2026-12-23T16:41:44Z",
+   "ended_at": "2026-12-23T16:41:44Z",
+   "duration_s": 0
+  },
+  {
+   "step": "2",
+   "started_at": "2026-12-23T16:41:44Z",
+   "ended_at": "2026-12-23T16:41:44Z",
+   "duration_s": 0
+  },
+  {
+   "step": "3",
+   "started_at": "2026-12-23T16:41:44Z",
+   "ended_at": "2026-12-23T16:41:44Z",
+   "duration_s": 0
+  },
+  {
+   "step": "4",
+   "started_at": "2026-12-23T16:41:44Z",
+   "ended_at": "2026-12-23T16:41:44Z",
+   "duration_s": 0
+  },
+  {
+   "step": "5",
+   "started_at": "2026-12-23T16:41:44Z",
+   "ended_at": "2026-12-23T16:41:44Z",
+   "duration_s": 0
+  },
+  {
+   "step": "5.1",
+   "started_at": "2026-12-23T16:41:44Z",
+   "ended_at": "2026-12-23T16:41:44Z",
+   "duration_s": 0
+  },
+  {
+   "step": "5.5",
+   "started_at": "2026-12-23T16:41:44Z",
+   "ended_at": "2026-12-23T16:41:44Z",
+   "duration_s": 0
+  },
+  {
+   "step": "6",
+   "started_at": "2026-12-23T16:41:44Z",
+   "ended_at": "2026-12-23T16:41:44Z",
+   "duration_s": 0
+  },
+  {
+   "step": "7",
+   "started_at": "2026-12-23T16:41:44Z",
+   "ended_at": "2026-12-23T16:41:44Z",
+   "duration_s": 0
+  }
+ ],
+ "tests": [],
+ "review": {
+  "rounds": 1,
+  "findings": [
+   {
+    "round": 1,
+    "critical": 0,
+    "warning": 2,
+    "suggestion": 2
+   }
+  ],
+  "fix_cycles": 0,
+  "escalations": 0
+ },
+ "tickets": [],
+ "children": [],
+ "totals": {
+  "reference_lines_loaded": 40,
+  "unique_reference_lines": 40,
+  "repeat_ratio": 0,
+  "target_project_lines_loaded": 0,
+  "total_lines_loaded": 40,
+  "dispatches": 0,
+  "subagent_tokens": 0,
+  "orchestrator_reads": 1,
+  "checkpoints": 0,
+  "wall_clock_s": 0,
+  "blocked": false
+ }
+}
