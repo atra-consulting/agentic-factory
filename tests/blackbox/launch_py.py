@@ -21,7 +21,8 @@ def main() -> int:
     if fake:
         import urllib.error
         import urllib.request
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        # As the real transport: no proxies, no redirects.
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), http._NoRedirect())
 
         def send(self, request):
             if not request.url.startswith(API + "/"):

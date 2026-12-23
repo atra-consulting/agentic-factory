@@ -23,7 +23,7 @@ class Seen:
 class FakeGitHub:
     def __init__(self, fixtures: Path):
         self.fixtures = fixtures
-        self.routes: dict[str, tuple[int, bytes]] = {}
+        self.routes: dict[str, tuple[int, bytes, dict[str, str]]] = {}
         self.seen: list[Seen] = []
         self.unknown: list[str] = []
         fake = self
@@ -38,10 +38,12 @@ class FakeGitHub:
                 fake.seen.append(Seen(route, self.headers.get("Authorization")))
                 if route not in fake.routes:
                     fake.unknown.append(route)
-                status, data = fake.routes.get(route, (404, b'{"message": "Not Found"}'))
+                status, data, headers = fake.routes.get(route, (404, b'{"message": "Not Found"}', {}))
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(data)))
+                for name, value in headers.items():
+                    self.send_header(name, value)
                 self.end_headers()
                 self.wfile.write(data)
 
@@ -56,8 +58,8 @@ class FakeGitHub:
                                        daemon=True)
         self.thread.start()
 
-    def route(self, route: str, fixture: str, status: int = 200) -> None:
-        self.routes[route] = (status, (self.fixtures / fixture).read_bytes())
+    def route(self, route: str, fixture: str, status: int = 200, headers: dict[str, str] | None = None) -> None:
+        self.routes[route] = (status, (self.fixtures / fixture).read_bytes(), headers or {})
 
     def close(self) -> None:
         self.server.shutdown()

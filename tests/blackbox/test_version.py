@@ -7,4 +7,5 @@ class VersionTest(BlackBoxTest):
     def test_version(self):
         result = self.factory("--version")
         self.assertExit(result, 0)
-        self.assertRegex(result.out, r"\Afactory [0-9]+\.[0-9]+\.[0-9]+(\.dev[0-9]+)?\n\Z")
+        # Literal on purpose: both programs must report the same version.
+        self.assertEqual(result.out, "factory 0.1.0.dev0\n")

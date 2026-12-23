@@ -41,7 +41,9 @@ jobs:
           python-version: "3.13"
       - name: Format and vet
         run: |
-          test -z "$(gofmt -l .)"
+          unformatted=$(gofmt -l .)
+          echo "$unformatted"
+          test -z "$unformatted"
           go vet ./...
       - name: Unit tests
         run: go test ./...

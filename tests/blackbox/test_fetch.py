@@ -55,6 +55,12 @@ class FetchTest(BlackBoxTest):
         self.assertExit(result, 5)
         self.assertNotIn(TOKEN, result.out + result.err)
 
+    def test_redirect_is_not_followed(self):
+        fake = self.github()
+        fake.route("graphql issue", "issue-graphql.json", status=302, headers={"Location": fake.url + "/elsewhere"})
+        self.assertExit(self.fetch(), 5)
+        self.assertEqual([s.route for s in fake.seen], ["graphql issue"])
+
     def test_unexpected_secret_aborts_before_any_call(self):
         fake = self.serve_issue()
         result = self.fetch(SOME_OTHER_TOKEN="x")

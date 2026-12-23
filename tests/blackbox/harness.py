@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures"
 LAUNCHER = Path(__file__).with_name("launch_py.py")
 TIMEOUT = 60
+NO_GITHUB = "http://127.0.0.1:9"  # nothing listens: a test without a fake reaches no one
 
 _program: list[str] | None = None
 
@@ -100,8 +101,7 @@ class BlackBoxTest(unittest.TestCase):
         """Run with a clean environment: the program refuses unknown variables."""
         full = {"PATH": os.environ.get("PATH", os.defpath), "HOME": str(self.home),
                 "TMPDIR": str(self.tmp), "LANG": "C.UTF-8", **(env or {})}
-        if self.fake is not None:
-            full["FACTORY_TEST_GITHUB"] = self.fake.url
+        full["FACTORY_TEST_GITHUB"] = self.fake.url if self.fake is not None else NO_GITHUB
         proc = subprocess.run([*program(), *args], cwd=self.tmp, env=full, stdin=subprocess.DEVNULL,
                               capture_output=True, encoding="utf-8", timeout=TIMEOUT)
         return Result(proc.returncode, proc.stdout, proc.stderr)
