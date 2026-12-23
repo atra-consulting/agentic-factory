@@ -2,7 +2,7 @@
 
 A spike is a short, throwaway experiment. It answers one open question. Its code is never shipped. Its result goes into an ADR.
 
-The four spikes below block build step 5 (harness adapter and OpenSpec block). Steps 1 to 4 do not wait for them. Source: design `01-front.md`, section 4.4, "Spikes before step 5" (Almanach repo).
+The four spikes below block build step 5 (harness adapter and OpenSpec block). Steps 1 to 4 do not wait for them. Source: design `01-front.md`, section 4.4, "Spikes before step 5".
 
 | Spike | Question | Blocks | Needs |
 |---|---|---|---|

@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/02a-slice-lifecycle.md`, section 7.1 (test phase and test retry); `docs/factory/03-reference.md`, sections 7.6, 8.6 and 11.4 (Almanach repo)
+- **Design source:** `docs/factory/02a-slice-lifecycle.md`, section 7.1 (test phase and test retry); `docs/factory/03-reference.md`, sections 7.6, 8.6 and 11.4
 - **First slice:** later (4.4 lists the test phase as later). The test job that runs `test_command` after build is in the slice.
 
 ## Context

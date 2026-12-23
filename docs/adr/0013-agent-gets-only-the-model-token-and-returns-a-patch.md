@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/02a-slice-lifecycle.md`, section 6.7; `docs/factory/02b-slice-runtime.md`, sections 9.1 and 12.5 (Almanach repo)
+- **Design source:** `docs/factory/02a-slice-lifecycle.md`, section 6.7; `docs/factory/02b-slice-runtime.md`, sections 9.1 and 12.5
 - **First slice:** yes
 
 ## Context

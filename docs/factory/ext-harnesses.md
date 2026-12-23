@@ -1,0 +1,18 @@
+# Extension: Other Harnesses (Codex, Copilot CLI, Claude Desktop, More)
+
+Part of the atra Agentic Factory design. Start at the [index](00-index.md).
+
+Not part of the first slice. Design only. Section numbers match the slice files ([02a-slice-lifecycle.md](02a-slice-lifecycle.md) and [02b-slice-runtime.md](02b-slice-runtime.md)).
+
+**Waits on:** The slice runs with Claude Code. Then each harness must pass the same headless contract test (9.1). Close OQ 18, 19, 24 and 54 first.
+
+### 9.2 (Other harnesses): Matrix
+
+| Harness | Headless command | Unattended default | Forbidden (factory config) | CI integration | Auth | Status |
+|---|---|---|---|---|---|---|
+| Claude Desktop | No headless command in records. Web search (2026-12-18, not quote-checked): Desktop scheduled tasks start fresh sessions on a timer while the app runs. No way for a script to start or read a session was found. | Not in records. | Not defined. | None. Cloud runs use Claude Code. | Not in records. | Local and interactive only. OQ 54. |
+| Copilot CLI | `-p/--prompt` (non-zero if interrupted or the final answer is empty), `-s`, `--output-format json`, `--no-ask-user` [S-7464]. | Without permission options, non-interactive runs deny approval-needing requests, and "Copilot often can't finish the task" [S-7464]. Deny beats allow, even with `--allow-all` [S-7465]. `--available-tools` restricts tools [S-7464]. Admins may block commands [S-7465]. | `--allow-all`, `--yolo` [S-7464, S-7465]. `--assisted-approval` (Choice, see 8.6). Others internal. | No record (OQ 19). Internal: used in both prior-art factories. | `COPILOT_GITHUB_TOKEN` > `GH_TOKEN` > `GITHUB_TOKEN` [S-7464]. | Core, without a CI record |
+| Codex | `codex exec`, `--sandbox workspace-write`, `--json`, `--ephemeral`, `--output-schema`, `-o` [S-7466]. | `codex exec` runs read-only by default [S-7466]. `--ask-for-approval never` [S-7471]. Deny beats allow in network rules [S-7471]. Project config and MCP load only for trusted projects [S-7466]. | `--sandbox danger-full-access`; `--full-auto` is no longer supported [S-7466]. | `openai/codex-action` [S-7466]. GitLab MR review [S-5076]. | `CODEX_API_KEY` [S-7466]. | Core |
+| Gemini CLI / Antigravity CLI | `-p/--prompt`, auto in non-TTY, `--output-format` [S-7474]. | If Folder Trust is enabled, an untrusted folder exits with `FatalUntrustedWorkspaceError` unless trust is skipped [S-7472]. | Not defined. | No record. | Not in records. | Later. Banners say Antigravity CLI replaced Gemini CLI for unpaid tier and Google One users on June 18, 2026 [S-7472, S-7474]. No Antigravity record (OQ 18). |
+| OpenCode | `opencode run` [S-7473]. | No matching rule means `ask`; any deny denies; global and Console policies override project config [S-7475]. Non-interactive approval is client-defined; deny rules stay enforced [S-7475]. | Not defined. **Choice:** the adapter checks the effective policy file instead. | No record. | Not in records. | Later. Default unclear (conflict). License not stated [S-7475]. |
+| Cursor CLI | `-p/--print`, `--output-format text\|json\|stream-json` [S-7477, S-7481]. | Without `--force`, approval-needing actions are rejected, including shell, MCP and web fetch; workspace writes still work [S-7477]. `--force` errors if an admin disabled Run Everything [S-7477]. With `approvalMode` set to `unrestricted` in the CLI config, print mode runs every action without approval [S-7477]. | `--force`, `--yolo` [S-7477]. `--sandbox disabled`, `--approve-mcps` [S-7481]. | No record. Cursor GitLab integration [S-5103]. Cloud Agents on Bitbucket in public beta [S-5104]. | `CURSOR_API_KEY` or `--api-key` [S-7481]. | Later. `-p` conflict. |

@@ -2,7 +2,7 @@
 
 One file per decision. Format and rules: [ADR-0001](0001-record-decisions-as-adrs.md). Template: [template.md](template.md).
 
-All ADRs except 0001 and 0027 are `Proposed`: they come from a design that nothing has run yet. The design is in the Almanach repo, `docs/factory/00-index.md`.
+All ADRs except 0001 and 0027 are `Proposed`: they come from a design that nothing has run yet. The design is in [`docs/factory/00-index.md`](../factory/00-index.md).
 
 **First slice:** `yes` = in the first slice. `partial` = some parts in, some later. `later` = after the first slice. The ADR says which parts.
 

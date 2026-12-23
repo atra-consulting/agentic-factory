@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/02a-slice-lifecycle.md`, section 7.9 (Almanach repo)
+- **Design source:** `docs/factory/02a-slice-lifecycle.md`, section 7.9
 - **First slice:** yes for fixed `[auto]` lines. `[review]` lines: later (design 4.4).
 
 ## Context
