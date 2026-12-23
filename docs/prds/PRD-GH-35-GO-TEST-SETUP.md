@@ -68,7 +68,7 @@ None.
 ## Technical Requirements
 
 - Harness and tests in `tests/blackbox/`, `unittest`, run by `python3 -I -m unittest discover -s tests -t .`.
-- Program under test set by environment variable `FACTORY_UNDER_TEST`: unset means the built `dist/factory.pyz` through the test starter; a path means that binary.
+- Program under test set by environment variable `FACTORY_UNDER_TEST`: unset means a zipapp freshly built into a temp folder, run through the test starter; a path means that binary.
 - Fake GitHub on `127.0.0.1`, `http.server`, reusing `tests/fixtures/github/`.
 - The test starter lives under `tests/`, redirects `https://api.github.com` to the fake, and removes its own variable before `cli.main`, because unknown `FACTORY_*` names abort a job.
 - Exit codes covered: 0, 1, 2, 3, 4, 5, 7. Code 6 if `run-tests` can be driven with fixture files alone; code 10 later.
