@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "task_key": "GH-35-GO-TEST-SETUP",
+  "status": "in_progress",
+  "current_step": "4.5",
+  "started": "2026-12-23T15:39:25Z",
+  "updated": "2026-12-23T15:39:25Z",
+  "config": {
+    "input_mode": "freeform",
+    "user_description": "Go port 1/8: outside-in test setup and Go project",
+    "special_instructions": null,
+    "ticket_id": "35",
+    "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/35",
+    "branch_name": "gh-35-go-test-setup",
+    "original_branch": "adr-baseline",
+    "docs_folder": "docs",
+    "workflow_scope": null,
+    "keep_settings": {
+      "prd": "ask",
+      "plan": "ask",
+      "review": "always",
+      "state": "ask"
+    },
+    "keep_files": null,
+    "open_md_setting": "never",
+    "auto_open_md": false,
+    "unattended": false,
+    "profiling_enabled": true,
+    "profile_parent_path": null,
+    "audience": "business",
+    "audience_source": "default",
+    "git_identity": "ksilz@outlook.com"
+  },
+  "discovery": {
+    "agents_available": false,
+    "planner_agents": [],
+    "writer_agents": [],
+    "coding_agents": [],
+    "review_agents": [],
+    "test_runner_agents": [],
+    "test_command": null,
+    "test_scopes": [],
+    "youtrack_available": false,
+    "youtrack_mcp": null,
+    "youtrack_on_start": null,
+    "youtrack_on_resolve": null
+  },
+  "artifacts": {
+    "prd_skipped": null,
+    "prd_file": null,
+    "plan_file": null,
+    "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-35-GO-TEST-SETUP-20261223T153925Z.json",
+    "pr_url": null,
+    "last_test_run": null,
+    "branch_sync": null,
+    "ci": null,
+    "blocker": null,
+    "critical_findings": []
+  },
+  "delegation": {
+    "assignments": [],
+    "escalations": []
+  },
+  "unattended_log": [],
+  "completed_steps": [],
+  "reference_files_read": [
+    "bpf-plan-and-do-setup.md",
+    "bpf-plan-and-do-profiling.md",
+    "bpf-plan-and-do-audience.md",
+    "bpf-plan-and-do-templates.md",
+    "bpf-plan-and-do-audience-business.md",
+    "bpf-plan-and-do-audience-delegate.md"
+  ]
+}
