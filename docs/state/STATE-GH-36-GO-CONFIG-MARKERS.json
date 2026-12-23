@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "task_key": "GH-36-GO-CONFIG-MARKERS",
+  "status": "in_progress",
+  "current_step": "4.5",
+  "started": "2026-12-23T18:58:07Z",
+  "updated": "2026-12-23T18:58:07Z",
+  "config": {
+    "input_mode": "freeform",
+    "user_description": "Go port 2/8: config, markers and file formats (GitHub issue #36)",
+    "special_instructions": null,
+    "ticket_id": "GH-36",
+    "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/36",
+    "branch_name": "gh-36-go-config-markers",
+    "original_branch": "main",
+    "docs_folder": "docs",
+    "workflow_scope": null,
+    "keep_settings": {
+      "prd": "always",
+      "plan": "always",
+      "review": "always",
+      "state": "never"
+    },
+    "keep_files": null,
+    "open_md_setting": "always",
+    "auto_open_md": true,
+    "unattended": false,
+    "profiling_enabled": true,
+    "profile_parent_path": null,
+    "audience": "business",
+    "audience_source": "default",
+    "git_identity": "ksilz@outlook.com (user.email)"
+  },
+  "discovery": {
+    "agents_available": false,
+    "planner_agents": [],
+    "writer_agents": [],
+    "coding_agents": [],
+    "review_agents": [],
+    "test_runner_agents": [],
+    "test_command": null,
+    "test_scopes": [],
+    "youtrack_available": false,
+    "youtrack_mcp": null,
+    "youtrack_on_start": null,
+    "youtrack_on_resolve": null
+  },
+  "artifacts": {
+    "prd_skipped": null,
+    "prd_file": null,
+    "plan_file": null,
+    "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-36-GO-CONFIG-MARKERS-20261223T185807Z.json",
+    "pr_url": null,
+    "last_test_run": null,
+    "branch_sync": null,
+    "ci": null,
+    "blocker": null,
+    "critical_findings": []
+  },
+  "delegation": {
+    "assignments": [],
+    "escalations": []
+  },
+  "unattended_log": [],
+  "completed_steps": [],
+  "reference_files_read": [
+    "bpf-plan-and-do-setup.md",
+    "bpf-plan-and-do-audience.md",
+    "bpf-plan-and-do-audience-business.md",
+    "bpf-plan-and-do-audience-delegate.md",
+    "bpf-plan-and-do-profiling.md",
+    "bpf-plan-and-do-templates.md"
+  ]
+}
