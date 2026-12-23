@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/02b-slice-runtime.md`, section 13.9 (Almanach repo)
+- **Design source:** `docs/factory/02b-slice-runtime.md`, section 13.9
 - **First slice:** `config show` and `config validate`: yes. `config set` and the framework installer: later.
 
 ## Context

@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/02b-slice-runtime.md`, section 12.8; `docs/factory/02a-slice-lifecycle.md`, sections 7.7 and 7.9 (Almanach repo)
+- **Design source:** `docs/factory/02b-slice-runtime.md`, section 12.8; `docs/factory/02a-slice-lifecycle.md`, sections 7.7 and 7.9
 - **First slice:** yes (`[review]` definition-of-done lines are later)
 
 ## Context

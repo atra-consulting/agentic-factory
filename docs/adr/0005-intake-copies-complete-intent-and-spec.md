@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/02a-slice-lifecycle.md`, section 7.8; `docs/factory/03-reference.md`, section 12.13 (tests 39 and 41) and `docs/factory/02b-slice-runtime.md`, section 12.2 (Almanach repo)
+- **Design source:** `docs/factory/02a-slice-lifecycle.md`, section 7.8; `docs/factory/03-reference.md`, section 12.13 (tests 39 and 41) and `docs/factory/02b-slice-runtime.md`, section 12.2
 - **First slice:** yes for copying a complete intent. Drafting an incomplete intent: later. The design does not say whether copying a spec is in the first slice (4.4 lists the spec phase, not spec copy).
 
 ## Context

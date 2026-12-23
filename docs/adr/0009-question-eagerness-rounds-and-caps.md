@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/02a-slice-lifecycle.md`, sections 8.1, 8.2 and 8.5; `docs/factory/03-reference.md`, section 8.6 (Almanach repo)
+- **Design source:** `docs/factory/02a-slice-lifecycle.md`, sections 8.1, 8.2 and 8.5; `docs/factory/03-reference.md`, section 8.6
 - **First slice:** yes for spec, plan and build in the ticket. Refine, drafted intent and local Q&A: later.
 
 ## Context

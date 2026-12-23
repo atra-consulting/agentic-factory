@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/ext-jira-youtrack.md`, section 6.2, and `docs/factory/ext-harnesses.md`, section 9.2 (Almanach repo). Also `docs/factory/01-front.md`, section 4.3, and `docs/factory/02a-slice-lifecycle.md`, section 8.3.
+- **Design source:** `docs/factory/ext-jira-youtrack.md`, section 6.2, and `docs/factory/ext-harnesses.md`, section 9.2. Also `docs/factory/01-front.md`, section 4.3, and `docs/factory/02a-slice-lifecycle.md`, section 8.3.
 - **First slice:** later
 
 ## Context

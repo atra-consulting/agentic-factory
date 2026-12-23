@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/ext-debugging.md`, sections 16.1 and 16.2 (Almanach repo)
+- **Design source:** `docs/factory/ext-debugging.md`, sections 16.1 and 16.2
 - **First slice:** later
 
 ## Context

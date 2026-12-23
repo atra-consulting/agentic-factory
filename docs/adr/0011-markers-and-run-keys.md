@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/02a-slice-lifecycle.md`, section 8.7; `docs/factory/03-reference.md`, section 8.8 (Almanach repo)
+- **Design source:** `docs/factory/02a-slice-lifecycle.md`, section 8.7; `docs/factory/03-reference.md`, section 8.8
 - **First slice:** yes (crash recovery by `attempt` is later)
 
 ## Context

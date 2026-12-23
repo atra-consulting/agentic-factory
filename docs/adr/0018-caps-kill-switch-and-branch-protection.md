@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/02b-slice-runtime.md`, sections 12.9, 12.10 and 12.11 (Almanach repo)
+- **Design source:** `docs/factory/02b-slice-runtime.md`, sections 12.9, 12.10 and 12.11
 - **First slice:** yes (the provider budget and the project CI rules are go-live items)
 
 ## Context

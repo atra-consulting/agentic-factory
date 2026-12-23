@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/02b-slice-runtime.md`, sections 13.5 to 13.8 (Almanach repo)
+- **Design source:** `docs/factory/02b-slice-runtime.md`, sections 13.5 to 13.8
 - **First slice:** yes (`init` is build step 10). Optional model review (`--review-docs`) is later.
 
 ## Context

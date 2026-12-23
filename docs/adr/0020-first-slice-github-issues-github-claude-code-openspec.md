@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/01-front.md`, sections 4.4, 4.3 and 2 (Almanach repo)
+- **Design source:** `docs/factory/01-front.md`, sections 4.4, 4.3 and 2
 - **First slice:** yes
 
 ## Context
