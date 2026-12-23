@@ -59,11 +59,15 @@ GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 
 | `factory/defaults/dod/` | Shipped definition-of-done files. `init` will copy them. |
 | `scripts/build_pyz.py` | Builds `dist/factory.pyz`, byte for byte reproducible. |
 | `tests/` | Unit tests. No network. |
+| `tests/blackbox/` | Outside-in tests: run the program against a local fake GitHub. They judge Python and Go (ADR-0035). |
+| `cmd/factory/`, `go.mod` | The Go core. So far only `--version`. |
 | `tests/fixtures/github/` | Hand-written GitHub responses. Spike S3 replaces them with recorded ones. |
 
 ## Commands
 
 - Tests: `python3 -I -m unittest discover -s tests -t .`
+- Outside-in tests against another program: `FACTORY_UNDER_TEST=<path> python3 -I -m unittest discover -s tests -t . -p test_version.py` (the Go program passes only this module so far)
+- Go: `go test ./...` and `go build -o bin/factory ./cmd/factory` (Go 1.27)
 - Build: `python3 -I scripts/build_pyz.py` prints the sha256 and the path.
 - Run: `python3 -I dist/factory.pyz --repo <project> config validate`
 - Show config with defaults and sources: `python3 -I dist/factory.pyz --repo <project> config show --effective`
@@ -74,7 +78,7 @@ GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 
 
 ## Rules
 
-- The core is moving to Go, standard library only (ADR-0035). The Python 3.12 core stays as the reference until Go passes the contract tests.
+- The core is moving to Go, standard library only (ADR-0035). The Python 3.12 core stays as the reference until Go passes the contract tests. Each part gets its outside-in tests before it is ported.
 - Run Python as `python3 -I`.
 - Docs use US English, short sentences, active voice, and Title Case headings.
 - A decision change is a new ADR that supersedes the old one. Old ADRs stay.
