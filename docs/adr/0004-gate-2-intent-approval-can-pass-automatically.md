@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/02a-slice-lifecycle.md`, section 7.7; `docs/factory/03-reference.md`, sections 7.6 and 12.14 (threat T22) (Almanach repo)
+- **Design source:** `docs/factory/02a-slice-lifecycle.md`, section 7.7; `docs/factory/03-reference.md`, sections 7.6 and 12.14 (threat T22)
 - **First slice:** yes (a complete intent in the ticket). Drafted intent: later.
 
 ## Context

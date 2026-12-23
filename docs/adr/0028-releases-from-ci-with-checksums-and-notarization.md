@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/02b-slice-runtime.md`, section 12.12, and `docs/factory/ext-compiled-core.md`, section 17.1 (Almanach repo)
+- **Design source:** `docs/factory/02b-slice-runtime.md`, section 12.12, and `docs/factory/ext-compiled-core.md`, section 17.1
 - **First slice:** yes for the Python file with its hash. Later for compiled files, attestations and signing.
 
 ## Context

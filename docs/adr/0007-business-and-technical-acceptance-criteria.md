@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/02a-slice-lifecycle.md`, section 7.10 (Almanach repo)
+- **Design source:** `docs/factory/02a-slice-lifecycle.md`, section 7.10
 - **First slice:** yes (`BAC` in spec, `AC` in plan and the trace rule). The `test.md` mapping: later.
 
 ## Context

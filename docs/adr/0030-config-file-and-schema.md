@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/03-reference.md`, sections 8.6 and 8.9 (Almanach repo)
+- **Design source:** `docs/factory/03-reference.md`, sections 8.6 and 8.9
 - **First slice:** yes (build step 1). Some keys are for later features (see Consequences).
 
 ## Context

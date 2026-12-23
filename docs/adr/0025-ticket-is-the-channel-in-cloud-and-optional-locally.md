@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/02a-slice-lifecycle.md`, sections 8.1, 8.3, 8.4 (Almanach repo)
+- **Design source:** `docs/factory/02a-slice-lifecycle.md`, sections 8.1, 8.3, 8.4
 - **First slice:** yes for the cloud rule; later for local mode, mirror, promotion and `--no-ticket`
 
 ## Context

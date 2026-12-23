@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/02b-slice-runtime.md`, sections 10.1 to 10.3; `docs/factory/01-front.md`, principle 4 (Almanach repo)
+- **Design source:** `docs/factory/02b-slice-runtime.md`, sections 10.1 to 10.3; `docs/factory/01-front.md`, principle 4
 - **First slice:** yes (OpenSpec only)
 
 ## Context

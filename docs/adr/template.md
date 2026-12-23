@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/<file>`, section X.Y (Almanach repo)
+- **Design source:** `docs/factory/<file>`, section X.Y
 - **First slice:** yes | later
 
 ## Context

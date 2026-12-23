@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/02b-slice-runtime.md`, sections 9.1, 9.2, 9.3 (Almanach repo)
+- **Design source:** `docs/factory/02b-slice-runtime.md`, sections 9.1, 9.2, 9.3
 - **First slice:** yes (Claude Code only; other harnesses later)
 
 ## Context

@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-22
-- **Design source:** `docs/factory/ext-compiled-core.md`, section 17.1 (Almanach repo)
+- **Design source:** `docs/factory/ext-compiled-core.md`, section 17.1
 - **First slice:** yes
 - **Supersedes:** [ADR-0027](0027-core-language-python-312-standard-library-for-the-slice.md)
 

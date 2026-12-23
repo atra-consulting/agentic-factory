@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-18
-- **Design source:** `docs/factory/02a-slice-lifecycle.md`, sections 6.6, 6.7, 7.2 and 7.5 (Almanach repo)
+- **Design source:** `docs/factory/02a-slice-lifecycle.md`, sections 6.6, 6.7, 7.2 and 7.5
 - **First slice:** yes (`four_eyes: false` is later)
 
 ## Context

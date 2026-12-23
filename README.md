@@ -6,7 +6,7 @@ A project-neutral agent factory. It takes a ticket, interviews people, writes in
 
 ## Where the Design Lives
 
-The full design is in the Almanach repo: `docs/factory/00-index.md` (branch `blueprint-factory-init`, PR #28). This repo holds the decisions as architectural decision records (ADRs) and the code.
+The full design is in [`docs/factory/00-index.md`](docs/factory/00-index.md). It was copied from the Almanach repo on 2026-12-23 (commit e687328), and this copy is now the source. This repo holds the decisions as architectural decision records (ADRs) and the code.
 
 - `docs/adr/`: one file per decision. Start at `docs/adr/README.md`.
 - `docs/spikes/`: experiments that answer open questions before build step 5.
