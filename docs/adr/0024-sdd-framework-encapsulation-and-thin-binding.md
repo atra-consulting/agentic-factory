@@ -37,3 +37,14 @@ Spec Kit and BMad blocks are partly open. BMad cannot run until OQ 43 is solved.
 - OQ 58: unattended install commands. OpenSpec has none in records.
 - OQ 41: Spec Kit current-spec pointer.
 - OQ 43: BMad shell allowlist.
+
+## Spike Results (2026-12-18)
+
+From spike S1, OpenSpec 2.0.0:
+
+- OpenSpec installs skills, not slash commands: `/openspec-propose`, `/openspec-apply-change` and four more. `/opsx:propose` is only an alias in the skill text.
+- `/openspec-propose` writes spec and plan in one run. The factory therefore drives the CLI with its own prompts: `openspec new change <name>`, then `openspec instructions <artifact> --change <name> --json` per artifact. Spec runs write `proposal` and `specs`. Plan runs write `design` and `tasks`. Three spec runs out of three kept to their files.
+- `openspec new change` also writes `.openspec.yaml` into the change folder. It belongs to the spec files.
+- Digit-only change names work. The change name is `<key-lower>`.
+- `openspec init --tools claude` installs without questions. It writes skills into `.agents/skills/` and symlinks them from `.claude/skills/`. The design's installer rule refuses symlinks (13.9). That rule must change for OpenSpec: for example, the installer copies the link targets, or accepts links that stay inside `.agents/skills/`.
+- The skills declare `allowed-tools: Bash(openspec:*)`. That would allow `openspec feedback` (network), `openspec install` (download) and `openspec archive`. The factory passes its own exact tool list instead.

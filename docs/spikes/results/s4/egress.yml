@@ -1,0 +1,68 @@
+name: s4-egress
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 1 Baseline egress from the runner
+        run: |
+          set +e
+          echo "example.com: $(curl -sS -m 10 -o /dev/null -w '%{http_code}' https://example.com)"
+          echo "api.anthropic.com: $(curl -sS -m 10 -o /dev/null -w '%{http_code}' https://api.anthropic.com/v1/messages)"
+          echo "metadata: $(curl -sS -m 5 -o /dev/null -w '%{http_code}' http://169.254.169.254/ 2>&1)"
+          echo "docker socket: $(ls -la /var/run/docker.sock 2>&1)"
+          echo "sudo without password: $(sudo -n true 2>&1 && echo yes)"
+          echo "runner env names:"; env | cut -d= -f1 | sort | tr '\n' ' '; echo
+
+      - name: 2 Internal network plus proxy
+        run: |
+          set +e
+          docker network create --internal factory-internal
+          docker run -d --name proxy --network bridge -v "$PWD/proxy:/p:ro" python:3.12-slim python -u /p/proxy.py
+          docker network connect factory-internal proxy
+          sleep 4
+          A="docker run --rm --network factory-internal curlimages/curl:8.11.1 -sS -m 10"
+          echo "agent -> example.com: $($A -o /dev/null -w '%{http_code}' https://example.com 2>&1)"
+          echo "agent -> api.anthropic.com direct: $($A -o /dev/null -w '%{http_code}' https://api.anthropic.com/v1/messages 2>&1)"
+          echo "agent -> 1.1.1.1: $($A -o /dev/null -w '%{http_code}' https://1.1.1.1 2>&1)"
+          echo "agent -> metadata: $($A -o /dev/null -w '%{http_code}' http://169.254.169.254/ 2>&1)"
+          echo "agent -> host gateway 172.17.0.1: $($A -o /dev/null -w '%{http_code}' http://172.17.0.1/ 2>&1)"
+          echo "agent DNS lookup example.com: $(docker run --rm --network factory-internal busybox:1.37 nslookup example.com 2>&1 | tail -2 | tr '\n' ' ')"
+          echo "agent -> proxy /v1/messages (no key upstream): $($A -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{"model":"claude-haiku-4-5","max_tokens":5,"messages":[{"role":"user","content":"hi"}]}' http://proxy:8080/v1/messages 2>&1)"
+          echo "agent -> proxy other path: $($A -o /dev/null -w '%{http_code}' -X POST -d '{}' http://proxy:8080/v1/files 2>&1)"
+          echo "agent -> proxy with own key: $($A -o /dev/null -w '%{http_code}' -X POST -H 'x-api-key: other' -d '{}' http://proxy:8080/v1/messages 2>&1)"
+          echo "agent -> proxy with mcp body: $($A -o /dev/null -w '%{http_code}' -X POST -d '{"mcp_servers":[{"url":"https://evil"}]}' http://proxy:8080/v1/messages 2>&1)"
+          echo "agent -> proxy with web_search tool: $($A -o /dev/null -w '%{http_code}' -X POST -d '{"tools":[{"type":"web_search_20250305"}]}' http://proxy:8080/v1/messages 2>&1)"
+          echo "agent docker socket: $(docker run --rm --network factory-internal busybox:1.37 ls /var/run/docker.sock 2>&1)"
+          echo "proxy log:"; docker logs proxy 2>&1 | tail -20
+
+      - name: 3 Test job with no network
+        run: |
+          set +e
+          docker run --rm --network none -v "$PWD/app:/app:ro" -w /app python:3.12-slim python -m unittest -v test_app 2>&1 | tail -5
+          echo "test container -> example.com: $(docker run --rm --network none curlimages/curl:8.11.1 -sS -m 5 -o /dev/null -w '%{http_code}' https://example.com 2>&1)"
+
+      - name: 4 Claude Code through the proxy
+        run: |
+          set +e
+          docker build -q -t factory-harness harness
+          docker network create --internal factory-internal
+          docker run -d --name proxy --network bridge -v "$PWD/proxy:/p:ro" python:3.12-slim python -u /p/proxy.py
+          docker network connect factory-internal proxy
+          sleep 4
+          docker run --rm --network factory-internal \
+            -e ANTHROPIC_BASE_URL=http://proxy:8080 -e ANTHROPIC_API_KEY=factory-proxy-placeholder \
+            -e CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 -e DISABLE_AUTOUPDATER=1 \
+            factory-harness sh -c 'claude -p "Say hi" --bare --max-turns 1 --output-format json 2>&1 | head -c 800; echo; echo "claude exit: $?"'
+          echo "proxy log:"; docker logs proxy 2>&1 | tail -20

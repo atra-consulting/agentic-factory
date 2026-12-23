@@ -1,0 +1,3 @@
+openspec/changes/t-123/.openspec.yaml
+openspec/changes/t-123/proposal.md
+openspec/changes/t-123/specs/health-check/spec.md

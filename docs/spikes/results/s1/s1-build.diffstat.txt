@@ -1,0 +1,4 @@
+ openspec/changes/t-123/tasks.md |  6 +++---
+ src/app.py                      |  8 ++++++++
+ src/test_app.py                 | 45 +++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 56 insertions(+), 3 deletions(-)

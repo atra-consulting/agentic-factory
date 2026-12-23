@@ -1,0 +1,57 @@
+# Factory events (12.6): turn ticket and PR events into a dispatch of factory.yml.
+# Holds no secrets. Drops comments from accounts below triage access. The guard
+# still decides everything; this only says "look at ticket N".
+name: factory-events
+
+on:
+  issues:
+    types: [labeled, unlabeled, edited]
+  issue_comment:
+    types: [created, edited]
+  pull_request_review:
+    types: [submitted, edited]
+
+permissions: {}
+
+jobs:
+  dispatch:
+    if: >-
+      ${{ github.event_name != 'issues' || github.event.action == 'edited'
+          || startsWith(github.event.label.name, '{{label_prefix}}') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: { actions: write, contents: read, pull-requests: read }  # S3 checks these suffice
+    steps:
+      - name: Dispatch the factory
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          ACTOR: ${{ github.event.sender.login }}
+          ISSUE: ${{ github.event.issue.number }}
+          IS_PR: ${{ github.event.issue.pull_request != null }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+          key=""
+          if [ "$EVENT" = pull_request_review ]; then
+            [ "$HEAD_REPO" = "$REPO" ] || { echo "ignored: a fork's pull request"; exit 0; }
+            key="${HEAD_REF#factory/}"
+            [ "$key" != "$HEAD_REF" ] || { echo "ignored: not a factory branch"; exit 0; }
+          elif [ "$EVENT" = issue_comment ] && [ "$IS_PR" = true ]; then
+            head=$(gh pr view "$ISSUE" --repo "$REPO" --json headRefName,isCrossRepository \
+              --jq 'select(.isCrossRepository == false) | .headRefName')
+            key="${head#factory/}"
+            [ -n "$head" ] && [ "$key" != "$head" ] || { echo "ignored: not a factory pull request"; exit 0; }
+          else
+            key="$ISSUE"
+          fi
+          case "$key" in ''|*[!0-9]*) echo "ignored: key is not a number"; exit 0;; esac
+          if [ "$EVENT" != issues ]; then
+            # Business approvers may lack write access; triage is the floor (role_name, not the legacy field).
+            role=$(gh api "repos/$REPO/collaborators/$ACTOR/permission" --jq .role_name 2>/dev/null || echo none)
+            case "$role" in admin|maintain|write|triage) ;; *) echo "ignored: $ACTOR has $role access"; exit 0;; esac
+          fi
+          gh workflow run factory.yml --repo "$REPO" --ref '{{default_branch}}' -f key="$key"
+          echo "dispatched factory.yml for key $key"

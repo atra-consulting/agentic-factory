@@ -41,3 +41,7 @@ We block these changes with config lists and a scan. People change the lists thr
 
 - `OQ 23`: do framework commands load in bare mode? Untested. The slice uses the rule above.
 - `OQ 24`: how the factory allowlist maps to Codex shell commands, and `--trust`.
+
+## Spike Results (2026-12-18)
+
+Spike S2 confirmed threat T15: without `--bare`, a repo's `PreToolUse` hook ran and a repo `.mcp.json` server started in `claude -p`, with no prompt. Cloud runs use `--bare` (ADR-0023). Any run that is not bare must fail the config scan on any repo hook or MCP server. Attack test 19 covers both.

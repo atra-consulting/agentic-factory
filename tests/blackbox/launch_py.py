@@ -1,0 +1,42 @@
+"""Test-only starter for the Python program: `launch_py.py <factory.pyz> args...`.
+
+With `FACTORY_TEST_GITHUB` set, calls to api.github.com go to that local fake.
+The shipped program has no such switch: the redirect lives only here.
+"""
+
+import os
+import sys
+
+API = "https://api.github.com"
+
+
+def main() -> int:
+    pyz, args = sys.argv[1], sys.argv[2:]
+    sys.path.insert(0, pyz)
+    fake = os.environ.pop("FACTORY_TEST_GITHUB", None)  # unknown FACTORY_* names abort a job
+    os.environ.pop("__CF_USER_TEXT_ENCODING", None)     # macOS adds it to Python processes
+
+    from factory import cli, http
+
+    if fake:
+        import urllib.error
+        import urllib.request
+        # As the real transport: no proxies, no redirects.
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), http._NoRedirect())
+
+        def send(self, request):
+            if not request.url.startswith(API + "/"):
+                raise OSError("the test starter only knows api.github.com")
+            req = urllib.request.Request(fake + request.url[len(API):], data=request.body,
+                                         method=request.method, headers=dict(request.headers))
+            try:
+                return http._UrllibResponse(opener.open(req, timeout=request.timeout))
+            except urllib.error.HTTPError as exc:
+                return http._UrllibResponse(exc)
+
+        http.UrllibTransport.send = send
+    return cli.main(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
