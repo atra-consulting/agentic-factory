@@ -1,10 +1,10 @@
 {
  "version": 1,
  "task_key": "GH-53-GO-UNIT-TESTS",
- "status": "in_progress",
- "current_step": "9.4",
+ "status": "completed",
+ "current_step": "13.2",
  "started": "2026-12-24T22:11:43Z",
- "updated": "2026-12-24T22:20:00Z",
+ "updated": "2026-12-24T22:27:51Z",
  "config": {
   "input_mode": "freeform",
   "user_description": "Add Go unit tests for pattern, envrules and approvers",
@@ -58,7 +58,10 @@
   "plan_file": "docs/plans/PLAN-GH-53-GO-UNIT-TESTS.md",
   "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-53-GO-UNIT-TESTS-20261224T221339Z.json",
   "pr_url": null,
-  "last_test_run": null,
+  "last_test_run": {
+   "ran_full": true,
+   "scopes_run": []
+  },
   "branch_sync": null,
   "ci": null,
   "blocker": null,
@@ -105,6 +108,20 @@
    "choice": "Implement, test, review, create PR, and merge",
    "reason": "unattended override - always fullest scope",
    "timestamp": "2026-12-24T22:14:30Z"
+  },
+  {
+   "step": "10.3",
+   "checkpoint": "Review findings",
+   "choice": "Fix findings",
+   "reason": "unattended default",
+   "timestamp": "2026-12-24T22:27:51Z"
+  },
+  {
+   "step": "12.1",
+   "checkpoint": "Docs update",
+   "choice": "Stopped early",
+   "reason": "no documented fact changed",
+   "timestamp": "2026-12-24T22:27:51Z"
   }
  ],
  "completed_steps": [],
