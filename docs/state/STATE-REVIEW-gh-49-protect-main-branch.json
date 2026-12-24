@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "branch": "gh-49-protect-main-branch",
+  "main_branch": "main",
+  "docs_folder": "docs",
+  "review_agents_available": false,
+  "fix_agents_available": false,
+  "planner_available": false,
+  "remaining_issues_scope": "all",
+  "remaining_issues_scope_source": "default",
+  "audience": "technical",
+  "audience_source": "global",
+  "git_identity": "ksilz@outlook.com (user.email)",
+  "reference_files_read": [
+    "bpf-review-checklist.md",
+    "bpf-review-templates.md",
+    "bpf-review-profiling.md"
+  ],
+  "profiling_enabled": true,
+  "profile_parent_path": "docs/profiles/plan-and-do/PROFILE-GH-49-PROTECT-MAIN-BRANCH-20261224T183510Z.json",
+  "profile_path": "docs/profiles/review/PROFILE-gh-49-protect-main-branch-20261224T184021Z.json",
+  "changed_files": [
+    "AGENTS.md",
+    "docs/plans/PLAN-GH-49-PROTECT-MAIN-BRANCH.md",
+    "docs/state/STATE-GH-49-PROTECT-MAIN-BRANCH.json"
+  ],
+  "dry_run_mode": false,
+  "current_round": 1,
+  "max_rounds": 1,
+  "all_round_results": [
+    [
+      {
+        "severity": "WARNING",
+        "file": ".github/workflows/test.yml",
+        "line": null,
+        "description": "A pull request can weaken its own required checks. No approval is required.",
+        "found_by": "built-in review",
+        "tier": null,
+        "fix_description": "Documented in AGENTS.md. Enforcement needs a required review.",
+        "fixed_by": null,
+        "fix_tier": null,
+        "escalation_history": []
+      }
+    ]
+  ],
+  "started": "2026-12-24T18:40:21Z",
+  "delegation": {
+    "assignments": [],
+    "escalations": []
+  }
+}
