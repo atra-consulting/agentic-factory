@@ -86,6 +86,16 @@ In doubt, treat it as bigger.
 
 `Accepted` still means built and checked (ADR-0001). The rule itself is ADR-0036.
 
+## Protected Main Branch
+
+GitHub branch protection guards `main`. It binds admins too.
+
+- Every change needs a branch and a pull request. That includes run summaries, blocker reports and other run artifacts.
+- The checks `test (3.12)`, `test (3.13)` and `go` must pass. A branch need not be up to date.
+- Force pushes and branch deletion are blocked.
+- No approving review is required. An author cannot approve their own pull request.
+- After you rename a CI job or change the Python matrix, update the required checks. Otherwise no pull request can merge.
+
 ## Rules
 
 - Run Python as `python3 -I`.
