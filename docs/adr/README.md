@@ -2,7 +2,7 @@
 
 One file per decision. Format and rules: [ADR-0001](0001-record-decisions-as-adrs.md). Template: [template.md](template.md).
 
-All ADRs except 0001 and 0027 are `Proposed`: they come from a design that nothing has run yet. The design is in [`docs/factory/00-index.md`](../factory/00-index.md).
+All ADRs except 0001 and 0027 are `Proposed`: nothing has run live yet. Since ADR-0036, a person approves an ADR before the work starts. ADR-0036 to ADR-0040 **wait for approval**. The design is in [`docs/factory/00-index.md`](../factory/00-index.md).
 
 **First slice:** `yes` = in the first slice. `partial` = some parts in, some later. `later` = after the first slice. The ADR says which parts.
 
@@ -22,7 +22,7 @@ All ADRs except 0001 and 0027 are `Proposed`: they come from a design that nothi
 | [0012](0012-split-reading-from-acting-with-scoped-tokens.md) | Split Reading From Acting With Scoped Tokens | Proposed | partial |
 | [0013](0013-agent-gets-only-the-model-token-and-returns-a-patch.md) | Agent Gets Only the Model Token and Returns a Patch | Proposed | yes |
 | [0014](0014-deterministic-checks-decide-the-model-can-only-block.md) | Deterministic Checks Decide, the Model Can Only Block | Proposed | partial |
-| [0015](0015-egress-control-for-agent-and-test-jobs.md) | Egress Control for Agent and Test Jobs | Proposed | later |
+| [0015](0015-egress-control-for-agent-and-test-jobs.md) | Egress Control for Agent and Test Jobs | Proposed | partial |
 | [0016](0016-protected-paths-forbidden-flags-and-config-scan.md) | Protected Paths, Forbidden Flags and Config Scan | Proposed | yes |
 | [0017](0017-ban-hidden-and-rendered-content-in-copied-and-deliverable-files.md) | Ban Hidden and Rendered Content in Copied and Deliverable Files | Proposed | yes |
 | [0018](0018-caps-kill-switch-and-branch-protection.md) | Caps, Kill Switch and Branch Protection | Proposed | partial |
@@ -43,3 +43,8 @@ All ADRs except 0001 and 0027 are `Proposed`: they come from a design that nothi
 | [0033](0033-debugging-with-claude-and-the-run-trace.md) | Debugging With Claude and the Run Trace | Proposed | later |
 | [0034](0034-jira-youtrack-and-claude-desktop-wait-for-evidence.md) | Jira, YouTrack and Claude Desktop Wait for Evidence | Proposed | later |
 | [0035](0035-core-language-is-go-full-switch-now.md) | Core Language Is Go, Full Switch Now | Proposed | yes |
+| [0036](0036-bigger-changes-need-an-approved-adr.md) | Bigger Changes Need an Approved ADR First | Proposed | yes |
+| [0037](0037-go-core-uses-golang-org-x-text.md) | The Go Core Uses `golang.org/x/text` | Proposed | yes |
+| [0038](0038-config-regexes-use-a-stated-common-subset.md) | Config Regexes Use a Stated Common Subset | Proposed | yes |
+| [0039](0039-youtrack-tracker-adapter-ahead-of-the-slice.md) | YouTrack Tracker Adapter Built Ahead of the Slice | Proposed | partial |
+| [0040](0040-guard-rules-where-the-design-is-silent.md) | Guard Rules Where the Design Is Silent | Proposed | yes |

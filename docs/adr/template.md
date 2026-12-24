@@ -4,6 +4,8 @@
 - **Date:** 2026-12-18
 - **Design source:** `docs/factory/<file>`, section X.Y
 - **First slice:** yes | later
+- **Changes:** ADR-NNNN: what changes. Leave out if none.
+- **Approved by:** not yet | name, date (ADR-0036)
 
 ## Context
 

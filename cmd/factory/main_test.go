@@ -12,8 +12,9 @@ func TestRun(t *testing.T) {
 		out, errOut string
 	}{
 		{[]string{"--version"}, 0, "factory 0.1.0.dev0\n", ""},
-		{[]string{"guard"}, 1, "", "factory: not built yet in Go\n"},
-		{nil, 1, "", "factory: not built yet in Go\n"},
+		{[]string{"guard"}, 1, "", "factory guard: not built yet in Go\n"},
+		{nil, 1, "", "usage: factory [-h] [--version] [--repo] {guard,fetch,agent,check,proxy,run-tests,publish,refine,intent," +
+			"spec,plan,build,test,answer,assess,init,doctor,config} ...\nfactory: error: the following arguments are required: <command>\n"},
 	} {
 		var out, errOut bytes.Buffer
 		code := run(tc.args, &out, &errOut)

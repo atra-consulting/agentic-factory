@@ -4,6 +4,7 @@
 - **Date:** 2026-12-18
 - **Design source:** none (project rule)
 - **First slice:** yes
+- **Changed by:** ADR-0036 (proposed): approval before bigger changes
 
 ## Context
 

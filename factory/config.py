@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from factory import approvers, dod, envcheck, jsonio, shipped
+from factory import approvers, dod, envcheck, jsonio, regexsubset, shipped
 from factory.paths import is_safe_relative
 
 CONFIG_REL = Path(".factory") / "config.json"
@@ -124,6 +124,8 @@ def _safe_compile(pattern: str, flags: int = 0) -> tuple[re.Pattern | None, str]
     """Compile, catching every error `re` can raise. Returns (regex, error)."""
     if len(pattern) > REGEX_MAX_LEN:
         return None, f"regex is longer than {REGEX_MAX_LEN} characters"
+    if why := regexsubset.problem(pattern):
+        return None, why
     try:
         return re.compile(pattern, flags), ""
     except (re.error, OverflowError, RecursionError, ValueError, MemoryError) as exc:
@@ -983,7 +985,10 @@ def effective(cfg: dict) -> tuple[dict, dict[str, str]]:
         src[f"forbidden_flags.{name}"] = SOURCE_MERGED if name in (cfg.get("forbidden_flags") or {}) else SOURCE_DEFAULT
 
     env = dict(shipped.SHIPPED_FORBIDDEN_ENV)
-    env.update(cfg.get("forbidden_env") or {})
+    file_env = cfg.get("forbidden_env") or {}
+    if not isinstance(file_env, dict):  # update() would take a list of pairs
+        raise TypeError("forbidden_env must be an object")
+    env.update(file_env)
     out["forbidden_env"] = env
     for name in env:
         src[f"forbidden_env.{name}"] = SOURCE_FILE if name in (cfg.get("forbidden_env") or {}) else SOURCE_DEFAULT

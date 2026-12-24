@@ -4,6 +4,7 @@
 - **Date:** 2026-12-18
 - **Design source:** `docs/factory/02a-slice-lifecycle.md`, sections 6.1 to 6.5
 - **First slice:** yes
+- **Changed by:** ADR-0035: the core is Go, not Python
 
 ## Context
 

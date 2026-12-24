@@ -11,6 +11,7 @@ The full design is in [`docs/factory/00-index.md`](docs/factory/00-index.md). It
 - `docs/adr/`: one file per decision. Start at `docs/adr/README.md`.
 - `docs/spikes/`: experiments that answer open questions before build step 5.
 - `docs/notes/step-<n>-choices.md`: what each step decided where the design is silent. Review them.
+- `docs/notes/go-port-choices.md`: the same for the Go port.
 
 ## First Slice
 
@@ -22,6 +23,7 @@ GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 
 |---|---|
 | `factory/cli.py` | Commands and exit codes (11.4). `config show`, `config validate`, `fetch`, `agent` and `check` work. Other commands name their build step. |
 | `factory/config.py` | Config schema, validation and effective values (8.6, 13.8, 13.9). |
+| `factory/regexsubset.py` | The config regex syntax that Python and Go read the same way. `config validate` rejects the rest. |
 | `factory/shipped.py` | Shipped lists: protected paths, forbidden flags and env, caps, states, the OpenSpec block. |
 | `factory/markers.py` | Marker grammar, run keys, ticket and file hashes (8.8). |
 | `factory/runfiles.py` | Schemas for the `in/` and `out/` files and the Q&A summary (8.9). |
@@ -60,13 +62,16 @@ GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 
 | `scripts/build_pyz.py` | Builds `dist/factory.pyz`, byte for byte reproducible. |
 | `tests/` | Unit tests. No network. |
 | `tests/blackbox/` | Outside-in tests: run the program against a local fake GitHub. They judge Python and Go (ADR-0035). |
-| `cmd/factory/`, `go.mod` | The Go core. So far only `--version`. |
+| `cmd/factory/`, `go.mod` | The Go core. So far `--version`, `config show`, `config validate` and the init gate. |
+| `internal/` | Go packages: config, markers, run files, DoD files, regex rules, strict JSON, and the generated copy of the shipped lists. |
+| `cmd/factory-probe/` | Test only. Shows what no command shows yet, so outside-in tests can compare it. Not released. |
+| `scripts/export_shipped.py` | Writes `internal/shipped/shipped.json` from `factory/shipped.py`. Run it after a change there. |
 | `tests/fixtures/github/` | Hand-written GitHub responses. Spike S3 replaces them with recorded ones. |
 
 ## Commands
 
 - Tests: `python3 -I -m unittest discover -s tests -t .`
-- Outside-in tests against another program: `FACTORY_UNDER_TEST=<path> python3 -I -m unittest discover -s tests -t . -p test_version.py` (the Go program passes only this module so far)
+- Outside-in tests on the Go program: `FACTORY_UNDER_TEST=<path> FACTORY_PROBE=<path> python3 -I -m unittest discover -s tests -t . -p <module>.py`. The Go program passes `test_version`, `test_usage`, `test_config*`, `test_formats` and `test_parity` so far.
 - Go: `go test ./...` and `go build -o bin/factory ./cmd/factory` (Go 1.27)
 - Build: `python3 -I scripts/build_pyz.py` prints the sha256 and the path.
 - Run: `python3 -I dist/factory.pyz --repo <project> config validate`
@@ -78,7 +83,7 @@ GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 
 
 ## Rules
 
-- The core is moving to Go, standard library only (ADR-0035). The Python 3.12 core stays as the reference until Go passes the contract tests. Each part gets its outside-in tests before it is ported.
+- The core is moving to Go, standard library only (ADR-0035), plus `golang.org/x/text` for NFKC and case folding. The Python 3.12 core stays as the reference until Go passes the contract tests. Each part gets its outside-in tests before it is ported.
 - Run Python as `python3 -I`.
 - Docs use US English, short sentences, active voice, and Title Case headings.
 - A decision change is a new ADR that supersedes the old one. Old ADRs stay.
