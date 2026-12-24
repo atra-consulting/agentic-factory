@@ -3,7 +3,9 @@ package httpclient
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -33,8 +35,11 @@ func (r *Request) Header(name string) (string, bool) {
 // String leaves out headers and body: they can hold the token.
 func (r Request) String() string { return r.Method + " " + pathOnly(r.URL) }
 
-// GoString does the same for %#v.
-func (r Request) GoString() string { return r.String() }
+// Format prints String for every verb: %d and %t would show the fields.
+func (r Request) Format(f fmt.State, _ rune) { io.WriteString(f, r.String()) }
+
+// MarshalJSON keeps headers and body out of JSON and of structured logs.
+func (r Request) MarshalJSON() ([]byte, error) { return json.Marshal(r.String()) }
 
 // Response is what came back. Header names are lower case.
 type Response struct {

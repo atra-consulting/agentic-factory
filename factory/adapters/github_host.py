@@ -39,6 +39,11 @@ def _sha(value: str) -> str:
     return value
 
 
+def _same_repo(found: str, wanted: str) -> bool:
+    """GitHub names are ASCII. lower() turns U+212A into "k", so a look-alike would match."""
+    return found.isascii() and found.lower() == wanted.lower()
+
+
 class GitHubHost:
     """Host adapter for one repository."""
 
@@ -129,7 +134,7 @@ class GitHubHost:
                                      max_pages=self.max_pages)
         pulls = [_pull(x) for x in items]
         # Defense in depth: keep only PRs from this repo's branch.
-        return tuple(pr for pr in pulls if pr.head_ref == b and (pr.head_repo or "").lower() == self.full_name.lower())
+        return tuple(pr for pr in pulls if pr.head_ref == b and _same_repo(pr.head_repo or "", self.full_name))
 
     def list_reviews(self, number: int) -> tuple[Review, ...]:
         """Reviews in the order GitHub lists them (chronological)."""

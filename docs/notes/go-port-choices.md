@@ -48,6 +48,15 @@ Ticket #37. The Go client uses `net/http`; Python uses `urllib`. Limits, retries
 | Redirect or next link with a non-ASCII character | refuses the host, or cannot send it | exit 5, `refused a malformed URL` |
 | Configured base (`tracker.site`) with a non-ASCII host | accepts it and tries to connect | exit 5; write it as `xn--` |
 | GraphQL `errors` that is an object, a number or `true` | exit 1, crash | exit 5 |
+| Redirect to `https:` with no host, such as `https:/z` or `https:z` | follows on the same host, or exit 5 | exit 5, `refused host ` |
+| Redirect or next link with a broken `%` escape or a first segment like `1:2` | follows it | exit 5, `refused a malformed URL` |
+| Redirect with dot segments, `///z`, or one of `\|"{}^\\` | sends the path as written, or joins it its own way | normalizes or percent-encodes it, on the same host |
+| Configured base with a broken `%` escape, `\|` or `\\` in the host | accepts it and tries to connect | exit 5 |
+| Control character other than tab in any response header | ignores it, or refuses a next link | exit 5, `no response (URLError)` |
+| `Content-Length` that is not a number, such as `+5` or `5, 5` | reads the body | exit 5, `no response (URLError)` |
+| `Retry-After`, `x-ratelimit-reset` or `Content-Length` with `²`, or over 308 digits | exit 1, crash | exit 5 |
+| Gzip file name or comment of 512 bytes or more | unpacks it | exit 5, `not a valid gzip stream` |
+| Download destination with a NUL byte | `ValueError` | another error |
 
 Go's `strings.ToLower` turns `İ` into `i`. So a host is checked for ASCII before it is lower-cased.
 

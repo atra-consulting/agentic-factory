@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/httpclient"
@@ -198,13 +199,18 @@ func (h *GitHubHost) ListPullsForHead(branch string) ([]PullRequest, error) {
 			return nil, err
 		}
 		// Defense in depth: keep only PRs from this repo's branch.
-		// Python's lower() keeps U+0130 apart from "i"; ToLower does not.
-		if pr.HeadRef == branch && pr.HeadRepo != nil && !strings.ContainsRune(*pr.HeadRepo, '\u0130') &&
-			strings.ToLower(*pr.HeadRepo) == strings.ToLower(h.FullName()) {
+		if pr.HeadRef == branch && pr.HeadRepo != nil && sameRepo(*pr.HeadRepo, h.FullName()) {
 			out = append(out, *pr)
 		}
 	}
 	return out, nil
+}
+
+// sameRepo compares two repository names. GitHub names are ASCII; ToLower turns
+// U+0130 into "i" and U+212A into "k", so a look-alike would match.
+func sameRepo(found, wanted string) bool {
+	return !strings.ContainsFunc(found, func(r rune) bool { return r > unicode.MaxASCII }) &&
+		strings.ToLower(found) == strings.ToLower(wanted)
 }
 
 // ListReviews lists reviews in the order GitHub does (chronological).
