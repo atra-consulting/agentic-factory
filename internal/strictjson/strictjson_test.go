@@ -33,3 +33,19 @@ func TestDumps(t *testing.T) {
 		}
 	}
 }
+
+// The expected texts come from Python 3.13.
+func TestErrorPosition(t *testing.T) {
+	for text, want := range map[string]string{
+		"":              "Expecting value at line 1, column 1",
+		"{} x":          "Extra data at line 1, column 4",
+		"{\n \"é\": -}": "Expecting value at line 2, column 7",
+		"[1,]":          "Illegal trailing comma before end of array at line 1, column 3",
+		`{"a":"b`:       "Unterminated string starting at at line 1, column 6",
+		`"\q"`:          `Invalid \escape at line 1, column 2`,
+	} {
+		if _, err := Parse(text); err == nil || err.Error() != "not valid JSON: "+want {
+			t.Errorf("%q: %v, want %s", text, err, want)
+		}
+	}
+}

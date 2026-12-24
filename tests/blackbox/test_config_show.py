@@ -32,6 +32,12 @@ class ConfigShowTest(BlackBoxTest):
                 self.assertExit(result, 0)
                 self.assertEqual(result.out, (EXPECTED / name).read_text(encoding="utf-8"))
 
+    def test_broken_json_says_where(self):
+        self.project(raw='{\n  "a": 1\n} x')
+        result = self.factory("--repo", str(self.repo), "config", "show")
+        self.assertExit(result, 4)
+        self.assertEqual(result.err, "factory: .factory/config.json: not valid JSON: Extra data at line 3, column 3\n")
+
     def test_numbers(self):
         self.project(raw='{"a": 1.0, "b": -0, "c": 1e16, "d": 1.5e-7, "e": 123456789012345678901234567890,'
                          ' "f": -0.0, "g": 100.0, "h": [[], {}]}')

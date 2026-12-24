@@ -146,6 +146,16 @@ class Gen:
         return {"op": "dod_auto", "dod": self.pick(["\n", "\r\n", "\u2028"]).join(lines), "text": text,
                 "files": ["a", "Goal"]}
 
+    def broken_json(self) -> str:
+        atoms = ["{", "}", "[", "]", ",", ":", " ", "\n", '"', '"a"', "\\", "\\u", "d800", "12", "-", ".", "e", "+",
+                 "true", "nul", "NaN", "é", "😀", "\t"]
+        text = json.dumps({"a": [1, "é\n", 1.5, {"b": None}], "c": "x"}, indent=self.pick([None, 2]),
+                          ensure_ascii=self.pick([True, False]))
+        for _ in range(self.pick([1, 1, 2, 4])):
+            at = self.rnd.randrange(len(text) + 1)
+            text = text[:at] + self.pick([self.pick(atoms), ""]) + text[at + self.pick([0, 0, 1, 3]):]
+        return text if self.rnd.random() < 0.8 else self.text(atoms, 10)
+
     def requests(self):
         for _ in range(ROUNDS):
             yield {"op": "config", "text": self.config()}
@@ -155,6 +165,9 @@ class Gen:
             yield {"op": "shlex", "text": self.text(TOKENS, 12)}
             yield {"op": "format_fields", "text": self.text(TOKENS, 12)}
             yield self.run_file()
+            broken = self.broken_json()
+            if sys.version_info >= (3, 13):  # 3.12 words a trailing comma differently
+                yield {"op": "json", "text": broken}
             yield self.dod()
             yield {"op": "ticket_hash", "summary": self.text(WORDS), "description": self.text(WORDS)}
 

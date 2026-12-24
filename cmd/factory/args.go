@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"io"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -50,6 +51,13 @@ var root = &command{name: "factory", options: []option{{"version", false}, {"rep
 		}},
 	}},
 }}
+
+// argparse reads a negative number as a value, not as an option.
+var negativeNumber = regexp.MustCompile(`\A-(\d+|\d*\.\d+)\z`)
+
+func looksLikeOption(arg string) bool {
+	return len(arg) > 1 && arg[0] == '-' && !negativeNumber.MatchString(arg)
+}
 
 type parsed struct {
 	path  []string // the command words
@@ -125,7 +133,7 @@ func parse(args []string, stdout, stderr io.Writer) (parsed, int, bool) {
 				return fail("argument --%s: ignored explicit argument %q", o.name, value)
 			}
 			if o.value && !hasValue {
-				if i+1 >= len(args) || (len(args[i+1]) > 1 && args[i+1][0] == '-') {
+				if i+1 >= len(args) || looksLikeOption(args[i+1]) {
 					return fail("argument --%s: expected one argument", o.name)
 				}
 				i++
@@ -145,7 +153,7 @@ func parse(args []string, stdout, stderr io.Writer) (parsed, int, bool) {
 				}
 			}
 			p.flags[o.name] = value
-		case !onlyPositional && len(arg) > 1 && arg[0] == '-':
+		case !onlyPositional && looksLikeOption(arg):
 			return fail("unrecognized arguments: %s", arg)
 		case len(c.subs) > 0:
 			at := slices.IndexFunc(c.subs, func(s *command) bool { return s.name == arg })

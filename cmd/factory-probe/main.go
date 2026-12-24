@@ -194,6 +194,12 @@ func answerOp(q request) (any, error) {
 		return dod.EvaluateAuto(lines, q.str("text"), files), nil
 	case "config":
 		return configOp(q.str("text"))
+	case "json":
+		v, err := strictjson.Parse(q.str("text"))
+		if err != nil {
+			return nil, err
+		}
+		return strictjson.Dumps(v, strictjson.Style{Indent: true}) + "\n", nil
 	case "shlex":
 		return pycompat.ShlexSplit(q.str("text"))
 	case "format_fields":

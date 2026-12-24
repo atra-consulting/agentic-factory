@@ -24,7 +24,7 @@ No command shows markers, run files or path rules yet. `cmd/factory-probe` and `
 
 ## Errors
 
-- Exit codes are the same. Messages are the same, except where Python quotes a library error or an exception type: a regex that does not compile, broken JSON, and a config too broken to check.
+- Exit codes are the same. Messages are the same, except where Python quotes a library error or an exception type: a regex that does not compile, and a config too broken to check. Broken JSON gets the message and position of Python 3.13; Python 3.12 words a trailing comma differently.
 - Where the Python core ends in `TypeError` or `AttributeError` on a broken shape, Go exits 4 with the same name.
 - A command that Python has built and Go has not prints `not built yet in Go` and exits 1.
 

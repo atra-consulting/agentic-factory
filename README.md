@@ -23,6 +23,7 @@ GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 
 |---|---|
 | `factory/cli.py` | Commands and exit codes (11.4). `config show`, `config validate`, `fetch`, `agent` and `check` work. Other commands name their build step. |
 | `factory/config.py` | Config schema, validation and effective values (8.6, 13.8, 13.9). |
+| `factory/regexsubset.py` | The config regex syntax that Python and Go read the same way. `config validate` rejects the rest. |
 | `factory/shipped.py` | Shipped lists: protected paths, forbidden flags and env, caps, states, the OpenSpec block. |
 | `factory/markers.py` | Marker grammar, run keys, ticket and file hashes (8.8). |
 | `factory/runfiles.py` | Schemas for the `in/` and `out/` files and the Q&A summary (8.9). |

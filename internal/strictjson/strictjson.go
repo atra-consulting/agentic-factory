@@ -99,6 +99,14 @@ type parser struct {
 
 func syntax(msg string) error { return errors.New("not valid JSON: " + msg) }
 
+// errorAt is a syntax error at the byte offset at, placed as Python places it.
+func (p *parser) errorAt(at int, msg string) error {
+	before := p.s[:at]
+	line := strings.Count(before, "\n") + 1
+	column := utf8.RuneCountInString(before[strings.LastIndexByte(before, '\n')+1:]) + 1
+	return syntax(msg + " at line " + strconv.Itoa(line) + ", column " + strconv.Itoa(column))
+}
+
 func (p *parser) space() {
 	for p.i < len(p.s) && strings.IndexByte(" \t\n\r", p.s[p.i]) >= 0 {
 		p.i++
@@ -107,7 +115,7 @@ func (p *parser) space() {
 
 func (p *parser) value() (any, error) {
 	if p.i >= len(p.s) {
-		return nil, syntax("Expecting value")
+		return nil, p.errorAt(p.i, "Expecting value")
 	}
 	rest := p.s[p.i:]
 	switch c := p.s[p.i]; {
@@ -152,7 +160,7 @@ func (p *parser) number() (any, error) {
 	case p.i < len(p.s) && p.s[p.i] == '0':
 		p.i++
 	case p.digits() == 0:
-		return nil, syntax("Expecting value")
+		return nil, p.errorAt(start, "Expecting value")
 	}
 	whole := true
 	if p.i+1 < len(p.s) && p.s[p.i] == '.' && isDigit(p.s[p.i+1]) {
@@ -201,6 +209,7 @@ func (p *parser) hex4(at int) (rune, bool) {
 }
 
 func (p *parser) str() (string, error) {
+	open := p.i
 	p.i++ // the opening quote
 	var b strings.Builder
 	for p.i < len(p.s) {
@@ -210,7 +219,7 @@ func (p *parser) str() (string, error) {
 			p.i++
 			return b.String(), nil
 		case c < 0x20:
-			return "", syntax("Invalid control character")
+			return "", p.errorAt(p.i, "Invalid control character at")
 		case c != '\\':
 			b.WriteByte(c)
 			p.i++
@@ -226,11 +235,11 @@ func (p *parser) str() (string, error) {
 			continue
 		}
 		if esc != 'u' {
-			return "", syntax("Invalid \\escape")
+			return "", p.errorAt(p.i-2, "Invalid \\escape")
 		}
 		r, ok := p.hex4(p.i)
-		if !ok {
-			return "", syntax("Invalid \\uXXXX escape")
+		if !ok || p.i+4 >= len(p.s) { // Python wants a character after the digits
+			return "", p.errorAt(p.i-1, "Invalid \\uXXXX escape")
 		}
 		p.i += 4
 		if r >= 0xD800 && r <= 0xDBFF && strings.HasPrefix(p.s[p.i:], `\u`) {
@@ -246,7 +255,7 @@ func (p *parser) str() (string, error) {
 		}
 		b.WriteRune(r)
 	}
-	return "", syntax("Unterminated string")
+	return "", p.errorAt(open, "Unterminated string starting at")
 }
 
 func (p *parser) array() (any, error) {
@@ -270,14 +279,16 @@ func (p *parser) array() (any, error) {
 		out = append(out, v)
 		p.space()
 		if p.i < len(p.s) && p.s[p.i] == ',' {
-			p.i++
+			if err := p.comma(']', "array"); err != nil {
+				return nil, err
+			}
 			continue
 		}
 		if p.i < len(p.s) && p.s[p.i] == ']' {
 			p.i++
 			return out, nil
 		}
-		return nil, syntax("Expecting ',' delimiter")
+		return nil, p.errorAt(p.i, "Expecting ',' delimiter")
 	}
 }
 
@@ -298,7 +309,7 @@ func (p *parser) object() (any, error) {
 	for {
 		p.space()
 		if p.i >= len(p.s) || p.s[p.i] != '"' {
-			return nil, syntax("Expecting property name enclosed in double quotes")
+			return nil, p.errorAt(p.i, "Expecting property name enclosed in double quotes")
 		}
 		key, err := p.str()
 		if err != nil {
@@ -306,7 +317,7 @@ func (p *parser) object() (any, error) {
 		}
 		p.space()
 		if p.i >= len(p.s) || p.s[p.i] != ':' {
-			return nil, syntax("Expecting ':' delimiter")
+			return nil, p.errorAt(p.i, "Expecting ':' delimiter")
 		}
 		p.i++
 		p.space()
@@ -320,7 +331,9 @@ func (p *parser) object() (any, error) {
 		out.Set(key, v)
 		p.space()
 		if p.i < len(p.s) && p.s[p.i] == ',' {
-			p.i++
+			if err := p.comma('}', "object"); err != nil {
+				return nil, err
+			}
 			continue
 		}
 		if p.i < len(p.s) && p.s[p.i] == '}' {
@@ -331,8 +344,19 @@ func (p *parser) object() (any, error) {
 			}
 			return out, nil
 		}
-		return nil, syntax("Expecting ',' delimiter")
+		return nil, p.errorAt(p.i, "Expecting ',' delimiter")
 	}
+}
+
+// comma steps over a comma and refuses a trailing one, as Python 3.13 does.
+func (p *parser) comma(closing byte, what string) error {
+	at := p.i
+	p.i++
+	p.space()
+	if p.i < len(p.s) && p.s[p.i] == closing {
+		return p.errorAt(at, "Illegal trailing comma before end of "+what)
+	}
+	return nil
 }
 
 func checkStrings(v any, depth int) error {
@@ -373,7 +397,7 @@ func Parse(text string) (any, error) {
 	}
 	p.space()
 	if p.i < len(p.s) {
-		return nil, syntax("Extra data")
+		return nil, p.errorAt(p.i, "Extra data")
 	}
 	if err := checkStrings(v, 0); err != nil {
 		return nil, err
