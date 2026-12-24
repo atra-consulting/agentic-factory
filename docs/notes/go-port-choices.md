@@ -55,7 +55,7 @@ Ticket #37. The Go client uses `net/http`; Python uses `urllib`. Limits, retries
 | Redirect with dot segments, `///z`, a lone `?` or an empty `;` | joins the path its own way | normalizes it, on the same host |
 | Redirect with `<`, `>` or a backtick; redirect or next link with one of `` \|"{}^ `` or a backslash | sends it as written | percent-encodes it, on the same host |
 | Redirect or next link to `mailto:x` or a host with a `%` escape, or a next link `1:2` | `refused a URL that is not https: x`, `refused host …` | exit 5 too, with a shorter or other message |
-| Configured base with a broken `%` escape, `\|` or `\\` in the host | accepts it and tries to connect | exit 5 |
+| Configured base with a broken `%` escape, `\|` or `\` in the host | accepts it and tries to connect | exit 5 |
 | Control character other than tab in any response header | ignores it, or refuses a next link | exit 5, `no response (URLError)` |
 | `Content-Length` that is not a number, such as `+5` or `5, 5` | reads the body | exit 5, `no response (URLError)` |
 | `Retry-After` or `x-ratelimit-reset` with `²` or over 308 digits, or `Content-Length` with `²` | exit 1, crash | exit 5 |
