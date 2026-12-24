@@ -1,0 +1,94 @@
+{
+ "meta": {
+  "schema_version": "1.3",
+  "skill": "bpf-review",
+  "skill_version": "1.10.0",
+  "command": "/bpf-review",
+  "mode": "embedded",
+  "task_key": "gh-53-go-unit-tests",
+  "branch": "gh-53-go-unit-tests",
+  "repo": "git@github.com:atra-consulting/ksilz-atra-agent-factory.git",
+  "repo_source": "remote",
+  "started_at": "2026-12-24T22:18:57Z",
+  "ended_at": "2026-12-24T22:27:51Z",
+  "audience": "technical",
+  "audience_source": "global",
+  "git_user": "unresolved",
+  "git_user_source": null,
+  "unattended": false,
+  "parent_profile": "docs/profiles/plan-and-do/PROFILE-GH-53-GO-UNIT-TESTS-20261224T221339Z.json"
+ },
+ "reads": [],
+ "dispatches": [
+  {
+   "step": "5.1",
+   "slice": "parity review",
+   "agent": "parity-reviewer",
+   "model": "sonnet",
+   "subagent_tokens": 55174,
+   "duration_s": 121,
+   "verdict": "PASS",
+   "attempt": 1,
+   "escalated_from": null
+  },
+  {
+   "step": "5.1",
+   "slice": "security review",
+   "agent": "security-reviewer",
+   "model": "opus",
+   "subagent_tokens": 66595,
+   "duration_s": 267,
+   "verdict": "PASS",
+   "attempt": 1,
+   "escalated_from": null
+  },
+  {
+   "step": "5.1",
+   "slice": "re-review",
+   "agent": "security-reviewer",
+   "model": "sonnet",
+   "subagent_tokens": 44031,
+   "duration_s": 27,
+   "verdict": "PASS",
+   "attempt": 1,
+   "escalated_from": null
+  }
+ ],
+ "checkpoints": [],
+ "steps": [],
+ "tests": [],
+ "review": {
+  "rounds": 2,
+  "findings": [
+   {
+    "round": 1,
+    "critical": 0,
+    "warning": 8,
+    "suggestion": 8
+   },
+   {
+    "round": 2,
+    "critical": 0,
+    "warning": 0,
+    "suggestion": 1
+   }
+  ],
+  "fix_cycles": 0,
+  "escalations": 0
+ },
+ "tickets": [],
+ "children": [],
+ "totals": {
+  "reference_lines_loaded": 0,
+  "unique_reference_lines": 0,
+  "repeat_ratio": 0,
+  "target_project_lines_loaded": 0,
+  "total_lines_loaded": 0,
+  "dispatches": 3,
+  "subagent_tokens": 165800,
+  "orchestrator_reads": 0,
+  "checkpoints": 0,
+  "wall_clock_s": 534,
+  "blocked": false
+ }
+}
