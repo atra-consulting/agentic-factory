@@ -67,6 +67,8 @@ GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 
 | `cmd/factory-probe/` | Test only. Shows what no command shows yet, so outside-in tests can compare it. Not released. |
 | `scripts/export_shipped.py` | Writes `internal/shipped/shipped.json` from `factory/shipped.py`. Run it after a change there. |
 | `tests/fixtures/github/` | Hand-written GitHub responses. Spike S3 replaces them with recorded ones. |
+| `AGENTS.md`, `CLAUDE.md` | Context and rules for coding agents. `CLAUDE.md` imports `AGENTS.md` and lists the reviewers. |
+| `.claude/agents/` | Read-only reviewers: Python and Go parity, security. |
 
 ## Commands
 
