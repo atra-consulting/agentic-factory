@@ -33,6 +33,7 @@ The core is moving from Python 3.12 to Go (ADR-0035, epic #2, tickets #35 to #42
 - **Python in `factory/` is the reference** until Go passes the contract tests. Then it is removed.
 - Go lives in `cmd/factory/` and `internal/`. Ported so far: `--version`, config, markers, file formats, `config show`, `config validate` and the init gate (#36), web requests, both trackers and the GitHub code host (#37).
 - Port a part only after its outside-in tests in `tests/blackbox/` pass on Python.
+- Add a ported test module to `GO_MODULES` in `scripts/check.sh`.
 - Both programs give the same output, markers, hashes and exit codes. Change behavior in both.
 - Go uses the standard library only, plus `golang.org/x/text` (ADR-0037). A new dependency needs a new ADR.
 - Config regexes use only syntax that Python `re` and RE2 read the same way (`factory/regexsubset.py`, `internal/pattern`, ADR-0038).
@@ -41,26 +42,15 @@ The core is moving from Python 3.12 to Go (ADR-0035, epic #2, tickets #35 to #42
 
 ## Test Commands
 
-Run both before a commit:
+Run every check before a commit:
 
 ```bash
-# Python tests, including the outside-in tests on the Python program
-python3 -I -m unittest discover -s tests -t .
-
-# Go format, vet and unit tests
-gofmt -l . && go vet ./... && go test ./...
+scripts/check.sh          # all checks
+scripts/check.sh python   # Python tests, including the outside-in tests on the Python program
+scripts/check.sh go       # gofmt, go vet, go test, outside-in tests on the Go program
 ```
 
-Outside-in tests on the Go program (only the ported modules pass):
-
-```bash
-go build -o bin/factory ./cmd/factory
-go build -o bin/factory-probe ./cmd/factory-probe
-for module in test_version test_usage 'test_config*' test_formats test_parity test_connections; do
-  FACTORY_UNDER_TEST=bin/factory FACTORY_PROBE="$PWD/bin/factory-probe" \
-    python3 -I -m unittest discover -s tests -t . -p "$module.py"
-done
-```
+CI runs the same script. The list of ported Go test modules lives only in it.
 
 Build the Python release file: `python3 -I scripts/build_pyz.py`
 
@@ -94,7 +84,7 @@ GitHub branch protection guards `main`. It binds admins too.
 - The checks `test (3.12)`, `test (3.13)` and `go` must pass. A branch need not be up to date.
 - Force pushes and branch deletion are blocked.
 - No approving review is required. An author cannot approve their own pull request.
-- A pull request can change the workflow that runs its checks. Nothing stops that. Read changes to `.github/workflows/` before a merge.
+- A pull request can change the workflow that runs its checks. Nothing stops that. Read changes to `.github/workflows/` and `scripts/check.sh` before a merge.
 - After you rename a CI job or change the Python matrix, update the required checks. Otherwise no pull request can merge.
 
 ## Rules

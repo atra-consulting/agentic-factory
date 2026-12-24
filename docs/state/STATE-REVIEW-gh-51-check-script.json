@@ -1,0 +1,62 @@
+{
+ "version": 1,
+ "branch": "gh-51-check-script",
+ "main_branch": "main",
+ "docs_folder": "docs",
+ "special_instructions": null,
+ "forced_tier": null,
+ "review_agents_available": true,
+ "fix_agents_available": false,
+ "all_reviewers": [
+  "parity-reviewer",
+  "security-reviewer"
+ ],
+ "remaining_issues_scope": "all",
+ "remaining_issues_scope_source": "default",
+ "audience": "technical",
+ "audience_source": "global",
+ "profiling_enabled": true,
+ "profile_path": "docs/profiles/review/PROFILE-gh-51-check-script-20261224T203000Z.json",
+ "changed_files": [
+  ".github/workflows/test.yml",
+  "AGENTS.md",
+  "README.md",
+  "scripts/check.sh",
+  "tests/test_check_script.py"
+ ],
+ "dry_run_mode": false,
+ "current_round": 2,
+ "max_rounds": 2,
+ "all_round_results": [
+  {
+   "round": 1,
+   "critical": 0,
+   "warning": 1,
+   "suggestion": 2
+  },
+  {
+   "round": 2,
+   "critical": 0,
+   "warning": 0,
+   "suggestion": 0
+  }
+ ],
+ "started": "2026-12-24T20:30:00Z",
+ "delegation": {
+  "assignments": [
+   {
+    "round": 1,
+    "phase": "review",
+    "agent": "security-reviewer",
+    "model": "sonnet"
+   },
+   {
+    "round": 2,
+    "phase": "review",
+    "agent": "security-reviewer",
+    "model": "sonnet"
+   }
+  ],
+  "escalations": []
+ }
+}

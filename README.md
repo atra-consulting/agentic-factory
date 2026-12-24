@@ -59,6 +59,7 @@ GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 
 | `factory/adapters/github_tracker.py` | GitHub Issues tracker adapter (6.2): issue, comments, label events, team and repo permission, labels, comments. |
 | `factory/adapters/github_host.py` | GitHub host adapter (6.3): branch heads, base tarball, PRs, reviews, commit status. |
 | `factory/defaults/dod/` | Shipped definition-of-done files. `init` will copy them. |
+| `scripts/check.sh` | Runs every check, locally and in CI. |
 | `scripts/build_pyz.py` | Builds `dist/factory.pyz`, byte for byte reproducible. |
 | `tests/` | Unit tests. No network. |
 | `tests/blackbox/` | Outside-in tests: run the program against a local fake GitHub. They judge Python and Go (ADR-0035). |
@@ -72,9 +73,8 @@ GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 
 
 ## Commands
 
-- Tests: `python3 -I -m unittest discover -s tests -t .`
-- Outside-in tests on the Go program: `FACTORY_UNDER_TEST=<path> FACTORY_PROBE=<path> python3 -I -m unittest discover -s tests -t . -p <module>.py`. The Go program passes `test_version`, `test_usage`, `test_config*`, `test_formats`, `test_parity` and `test_connections` so far.
-- Go: `go test ./...` and `go build -o bin/factory ./cmd/factory` (Go 1.27)
+- All checks: `scripts/check.sh` (`python` or `go` runs one half). Needs Python 3.12 or later and Go 1.27. CI runs the same script.
+- Build the Go program: `go build -o bin/factory ./cmd/factory`
 - Build: `python3 -I scripts/build_pyz.py` prints the sha256 and the path.
 - Run: `python3 -I dist/factory.pyz --repo <project> config validate`
 - Show config with defaults and sources: `python3 -I dist/factory.pyz --repo <project> config show --effective`
