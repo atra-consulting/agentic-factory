@@ -62,8 +62,8 @@ GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 
 | `scripts/build_pyz.py` | Builds `dist/factory.pyz`, byte for byte reproducible. |
 | `tests/` | Unit tests. No network. |
 | `tests/blackbox/` | Outside-in tests: run the program against a local fake GitHub. They judge Python and Go (ADR-0035). |
-| `cmd/factory/`, `go.mod` | The Go core. So far `--version`, `config show`, `config validate` and the init gate. |
-| `internal/` | Go packages: config, markers, run files, DoD files, regex rules, strict JSON, and the generated copy of the shipped lists. |
+| `cmd/factory/`, `go.mod` | The Go core. So far `--version`, `config show`, `config validate` and the init gate. The HTTPS client and the adapters are ported, and no command uses them yet. |
+| `internal/` | Go packages: config, markers, run files, DoD files, regex rules, strict JSON, the HTTPS client, the adapters, and the generated copy of the shipped lists. |
 | `cmd/factory-probe/` | Test only. Shows what no command shows yet, so outside-in tests can compare it. Not released. |
 | `scripts/export_shipped.py` | Writes `internal/shipped/shipped.json` from `factory/shipped.py`. Run it after a change there. |
 | `tests/fixtures/github/` | Hand-written GitHub responses. Spike S3 replaces them with recorded ones. |
@@ -71,7 +71,7 @@ GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 
 ## Commands
 
 - Tests: `python3 -I -m unittest discover -s tests -t .`
-- Outside-in tests on the Go program: `FACTORY_UNDER_TEST=<path> FACTORY_PROBE=<path> python3 -I -m unittest discover -s tests -t . -p <module>.py`. The Go program passes `test_version`, `test_usage`, `test_config*`, `test_formats` and `test_parity` so far.
+- Outside-in tests on the Go program: `FACTORY_UNDER_TEST=<path> FACTORY_PROBE=<path> python3 -I -m unittest discover -s tests -t . -p <module>.py`. The Go program passes `test_version`, `test_usage`, `test_config*`, `test_formats`, `test_parity` and `test_connections` so far.
 - Go: `go test ./...` and `go build -o bin/factory ./cmd/factory` (Go 1.27)
 - Build: `python3 -I scripts/build_pyz.py` prints the sha256 and the path.
 - Run: `python3 -I dist/factory.pyz --repo <project> config validate`

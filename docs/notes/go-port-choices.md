@@ -34,6 +34,27 @@ No command shows markers, run files or path rules yet. `cmd/factory-probe` and `
 
 `publish --local` must exit 7 when `init` is not complete, and an outside-in test needs it. So the gate is ported now.
 
+## Web Requests
+
+Ticket #37. The Go client uses `net/http`; Python uses `urllib`. Limits, retries, redirect rules, size caps, messages and exit codes are the same. Go differs only where the network or the server misbehaves, and there it refuses:
+
+| Case | Python | Go |
+|---|---|---|
+| Body shorter than `Content-Length` | takes what came | exit 5, `read failed (IncompleteRead)` |
+| Chunked body cut off, or no status line | exit 1, crash | exit 5 |
+| Redirect or next link with a space or control character | exit 1, or drops the character | exit 5, `refused a malformed URL` |
+| URL with an empty `@` | cannot connect to it | exit 5, refused |
+| GitHub ID over 64 bits | keeps it | exit 5 |
+| Redirect or next link with a non-ASCII character | refuses the host, or cannot send it | exit 5, `refused a malformed URL` |
+| Configured base (`tracker.site`) with a non-ASCII host | accepts it and tries to connect | exit 5; write it as `xn--` |
+| GraphQL `errors` that is an object, a number or `true` | exit 1, crash | exit 5 |
+
+Go's `strings.ToLower` turns `İ` into `i`. So a host is checked for ASCII before it is lower-cased.
+
+- One timer covers connect and response headers. After that, each read restarts it. `urllib` times each socket step.
+- Go speaks HTTP/1.1 only, with one connection per request, as `urllib` does.
+- The release program has no switch to redirect API calls. The test probe supplies its own transport. `fetch` (#38) needs a way for outside-in tests to redirect a compiled program. That is open.
+
 ## Unicode Versions
 
 | Program | Unicode |

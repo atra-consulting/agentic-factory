@@ -194,6 +194,10 @@ func answerOp(q request) (any, error) {
 		return dod.EvaluateAuto(lines, q.str("text"), files), nil
 	case "config":
 		return configOp(q.str("text"))
+	case "connect":
+		return connect(q)
+	case "tracker_key":
+		return trackerKey(q)
 	case "json":
 		v, err := strictjson.Parse(q.str("text"))
 		if err != nil {
