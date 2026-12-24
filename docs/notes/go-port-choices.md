@@ -45,6 +45,9 @@ Ticket #37. The Go client uses `net/http`; Python uses `urllib`. Limits, retries
 | Redirect or next link with a space or control character | exit 1, or drops the character | exit 5, `refused a malformed URL` |
 | URL with an empty `@` | cannot connect to it | exit 5, refused |
 | GitHub ID over 64 bits | keeps it | exit 5 |
+| Host with a non-ASCII character | refuses it as an unknown host | exit 5, `refused a malformed URL`; also for the configured base |
+
+Go's `strings.ToLower` turns `İ` into `i`. So a host is checked for ASCII before it is lower-cased.
 
 - One timer covers connect and response headers. After that, each read restarts it. `urllib` times each socket step.
 - Go speaks HTTP/1.1 only, with one connection per request, as `urllib` does.

@@ -274,6 +274,16 @@ class RedirectTest(Connected):
                 self.assertNotIn("pw", result["error"])
         self.assertEqual(len(self.routes()), len(cases))
 
+    def test_a_look_alike_host_gets_nothing(self):
+        # U+0130 lower-cases to a plain `i` in some languages: the host would pass as api.github.com.
+        for n, host in enumerate(("api.g\u0130thub.com", "api.g%C4%B0thub.com", "api.github.co\uff4d")):
+            link = f"<https://{host}/x>; rel=\"next\""
+            sent = link.encode("utf-8").decode("latin-1")   # the header carries the UTF-8 bytes
+            self.fake.json(f"GET {GH}/t{n}?per_page=100", [], headers={"Link": sent})
+            with self.subTest(host):
+                self.refused("paginate", f"/t{n}", None, 3)
+        self.assertEqual(len(self.routes()), 3)
+
     def test_a_post_is_never_redirected(self):
         self.fake.on(f"POST {GH}/x", Answer(307, headers={"Location": f"{API}/y"}))
         self.refused("request_json", "POST", "/x", {"body": {}}, says="refused a redirect of a POST", status=307)

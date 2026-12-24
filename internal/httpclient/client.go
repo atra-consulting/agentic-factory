@@ -19,6 +19,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
@@ -101,7 +102,7 @@ var tokenOK = regexp.MustCompile(`^[\x21-\x7e]+$`)
 // New checks the base URL and the token. A nil transport means the real one.
 func New(baseURL, token string, transport Transport, o Options) (*Client, error) {
 	u, err := url.Parse(baseURL)
-	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.RawQuery != "" || u.Fragment != "" {
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" || !ascii(u.Hostname()) || u.RawQuery != "" || u.Fragment != "" {
 		return nil, &Error{Kind: KindHTTP, Message: "the API base URL must be a plain https:// URL"}
 	}
 	if !tokenOK.MatchString(token) {
@@ -204,6 +205,11 @@ func pathOnly(raw string) string {
 	return strings.ToLower(u.Hostname()) + u.EscapedPath()
 }
 
+// ascii says whether s holds ASCII only.
+func ascii(s string) bool {
+	return !strings.ContainsFunc(s, func(r rune) bool { return r > unicode.MaxASCII })
+}
+
 func (c *Client) checkURL(raw string, allowed []string) (string, error) {
 	// url.Parse would escape a space. urllib sends nothing for such a URL.
 	u, err := url.Parse(raw)
@@ -216,6 +222,11 @@ func (c *Client) checkURL(raw string, allowed []string) (string, error) {
 		if number, err = strconv.Atoi(port); err != nil || number > 65535 {
 			return "", c.failf("refused a malformed URL")
 		}
+	}
+	// Checked before lower-casing: ToLower turns U+0130 into "i", so another
+	// domain would pass for an allowed one and get the token.
+	if !ascii(u.Hostname()) {
+		return "", c.failf("refused a malformed URL")
 	}
 	host := strings.ToLower(u.Hostname())
 	if u.Scheme != "https" {

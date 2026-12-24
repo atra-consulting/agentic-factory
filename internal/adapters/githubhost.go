@@ -198,7 +198,9 @@ func (h *GitHubHost) ListPullsForHead(branch string) ([]PullRequest, error) {
 			return nil, err
 		}
 		// Defense in depth: keep only PRs from this repo's branch.
-		if pr.HeadRef == branch && pr.HeadRepo != nil && strings.ToLower(*pr.HeadRepo) == strings.ToLower(h.FullName()) {
+		// Python's lower() keeps U+0130 apart from "i"; ToLower does not.
+		if pr.HeadRef == branch && pr.HeadRepo != nil && !strings.ContainsRune(*pr.HeadRepo, '\u0130') &&
+			strings.ToLower(*pr.HeadRepo) == strings.ToLower(h.FullName()) {
 			out = append(out, *pr)
 		}
 	}

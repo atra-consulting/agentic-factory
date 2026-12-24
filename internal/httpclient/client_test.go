@@ -86,7 +86,7 @@ func (r *run) wantError(t *testing.T, err error, kind, says string) {
 func TestSetupRefusals(t *testing.T) {
 	for _, c := range []struct{ base, token string }{
 		{"http://api.github.com", token}, {"https://", token}, {api + "?x=1", token},
-		{api, ""}, {api, token + "\r\nX-Evil: 1"}, {api, "a b"},
+		{api, ""}, {api, token + "\r\nX-Evil: 1"}, {api, "a b"}, {"https://api.g\u0130thub.com", token},
 	} {
 		if _, err := New(c.base, c.token, &fake{}, Options{}); err == nil || strings.Contains(err.Error(), "SECRET") {
 			t.Errorf("New(%q) = %v", c.base, err)
@@ -202,7 +202,8 @@ func TestRedirects(t *testing.T) {
 	for _, to := range []string{"https://evil.example/r?token=abc", "http://api.github.com/x",
 		"https://user:pw@api.github.com/x", "https://api.github.com:8443/x", "https://api.github.com:99999/x",
 		`https://evil.example\@api.github.com/x`, "https://@api.github.com/x", "https://api.github.com/a b",
-		"https://api.github.com.evil.example/x", "//evil.example/x"} {
+		"https://api.github.com.evil.example/x", "//evil.example/x",
+		"https://api.g\u0130thub.com/x", "https://api.g%C4%B0thub.com/x", "https://api.github.co\uff4d/x"} {
 		r := newRun(t, Options{}, moved(to))
 		_, err := r.Get("/x", nil)
 		r.wantError(t, err, KindHTTP, "")
