@@ -49,6 +49,25 @@ def program() -> list[str]:
     return _program
 
 
+def probe_program() -> list[str]:
+    """The test-only probe: `FACTORY_PROBE=<path>` (Go), else the Python one."""
+    chosen = os.environ.get("FACTORY_PROBE")
+    if not chosen:
+        return [sys.executable, "-I", str(Path(__file__).with_name("probe.py"))]
+    path = Path(chosen).resolve()
+    if not (path.is_file() and os.access(path, os.X_OK)):
+        raise RuntimeError(f"FACTORY_PROBE is not an executable file: {chosen}")
+    return [str(path)]
+
+
+def probe(requests: list[dict], program_: list[str] | None = None) -> list[dict]:
+    proc = subprocess.run(program_ or probe_program(), input=json.dumps(requests), capture_output=True,
+                          encoding="utf-8", timeout=TIMEOUT)
+    if proc.returncode != 0:
+        raise AssertionError(f"probe exit {proc.returncode}: {proc.stderr}")
+    return json.loads(proc.stdout)
+
+
 def slice_config() -> dict:
     return json.loads((FIXTURES / "github-slice.json").read_text(encoding="utf-8"))
 

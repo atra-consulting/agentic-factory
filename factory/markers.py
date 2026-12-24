@@ -207,7 +207,7 @@ def parse_line(line: str) -> Marker:
     for name in raw:
         if name not in allowed:
             raise MarkerError(f"unknown field {name} for kind {kind}")
-    for name in expected:
+    for name in sorted(expected):     # a fixed order: the Go core reports the same one
         if name not in raw:
             raise MarkerError(f"missing field {name} for kind {kind}")
 
