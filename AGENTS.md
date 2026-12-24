@@ -64,6 +64,27 @@ done
 
 Build the Python release file: `python3 -I scripts/build_pyz.py`
 
+## ADRs for Bigger Changes
+
+A bigger ticket needs an ADR. A person must review and approve it **before** the implementation starts.
+
+**Bigger** means the ticket changes the application a lot. For example, it:
+
+- changes architecture, job boundaries, tokens or trust rules,
+- changes a gate, a check or another guard decision,
+- changes a contract: CLI, exit codes, markers, file or config schemas,
+- adds a dependency, adapter, language or outside service,
+- goes against, or goes beyond, an existing ADR or the design.
+
+In doubt, treat it as bigger.
+
+1. Write the ADR from `docs/adr/template.md` with status `Proposed`. Add it to `docs/adr/README.md`.
+2. Ask a person to review it. Stop until they approve it.
+3. Never approve an ADR yourself. Silence, or approval of a plan or a ticket, is not ADR approval.
+4. Record who approved it and when in the ADR.
+
+`Accepted` still means built and checked (ADR-0001). Approval is a separate line in the ADR.
+
 ## Rules
 
 - Run Python as `python3 -I`.
