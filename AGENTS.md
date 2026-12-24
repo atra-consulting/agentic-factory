@@ -22,7 +22,7 @@ First slice: GitHub Issues, GitHub, Claude Code and OpenSpec, cloud only. A YouT
 | Question | Read |
 |---|---|
 | What should it do? | `docs/factory/00-index.md` (the design; section numbers such as 8.6 or 13.9 in code and docs point here) |
-| Why is it this way? | `docs/adr/README.md` (one decision per file) |
+| Why is it this way? | [`docs/adr/`](docs/adr/), one decision per file; index in [`docs/adr/README.md`](docs/adr/README.md) |
 | What did a build step decide? | `docs/notes/` |
 | How to set it up? | `docs/setup/github.md`, `docs/setup/youtrack.md` |
 
@@ -39,25 +39,30 @@ The core is moving from Python 3.12 to Go (ADR-0035, epic #2, tickets #35 to #42
 - After a change to `factory/shipped.py`, run `python3 -I scripts/export_shipped.py`.
 - `cmd/factory-probe` is test only. Never release it.
 
-## Commands
+## Test Commands
+
+Run both before a commit:
 
 ```bash
-# Python tests (also run the outside-in tests on the Python program)
+# Python tests, including the outside-in tests on the Python program
 python3 -I -m unittest discover -s tests -t .
 
-# Go
+# Go format, vet and unit tests
 gofmt -l . && go vet ./... && go test ./...
+```
 
-# Outside-in tests on the Go program
+Outside-in tests on the Go program (only the ported modules pass):
+
+```bash
 go build -o bin/factory ./cmd/factory
 go build -o bin/factory-probe ./cmd/factory-probe
-FACTORY_UNDER_TEST=bin/factory FACTORY_PROBE=$PWD/bin/factory-probe \
-  python3 -I -m unittest discover -s tests -t . -p 'test_config*.py'
-# also: test_version.py, test_usage.py, test_formats.py, test_parity.py
-
-# Python release file
-python3 -I scripts/build_pyz.py
+for module in test_version test_usage 'test_config*' test_formats test_parity; do
+  FACTORY_UNDER_TEST=bin/factory FACTORY_PROBE="$PWD/bin/factory-probe" \
+    python3 -I -m unittest discover -s tests -t . -p "$module.py"
+done
 ```
+
+Build the Python release file: `python3 -I scripts/build_pyz.py`
 
 ## Rules
 
