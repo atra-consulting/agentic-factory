@@ -84,7 +84,7 @@ GitHub branch protection guards `main`. It binds admins too.
 - The checks `test (3.12)`, `test (3.13)` and `go` must pass. A branch need not be up to date.
 - Force pushes and branch deletion are blocked.
 - No approving review is required. An author cannot approve their own pull request.
-- A pull request can change the workflow that runs its checks. Nothing stops that. Read changes to `.github/workflows/` before a merge.
+- A pull request can change the workflow that runs its checks. Nothing stops that. Read changes to `.github/workflows/` and `scripts/check.sh` before a merge.
 - After you rename a CI job or change the Python matrix, update the required checks. Otherwise no pull request can merge.
 
 ## Rules

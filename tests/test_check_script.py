@@ -4,6 +4,8 @@ Stub `python3`, `go` and `gofmt` log their calls. No real check runs here.
 """
 
 import os
+import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -57,6 +59,15 @@ class CheckScript(unittest.TestCase):
             self.assertIn(step, text)
         # The Python program's own run sees no leftover variable.
         self.assertEqual(calls[0], "python3 -I -m unittest discover -s tests -t . under= probe=")
+
+    def test_every_listed_module_runs(self):
+        listed = re.search(r"^GO_MODULES=\((.*)\)$", SCRIPT.read_text(), re.MULTILINE)
+        modules = shlex.split(listed.group(1))
+        # A floor, not a second copy of the list: ports only add modules.
+        self.assertGreaterEqual(len(set(modules)), 6)
+        _, calls = self.run_script("go")
+        ran = [call.split(" -p ")[1].split(".py ")[0] for call in calls if " -p " in call]
+        self.assertEqual(ran, modules)
 
     def test_modes_run_only_their_steps(self):
         code, calls = self.run_script("python")

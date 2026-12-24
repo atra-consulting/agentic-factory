@@ -33,7 +33,10 @@ check_go() {
   # Same flags as the release build. The probe is test only; never release it.
   echo "== Build the Go program and the probe"
   build_dir=$(mktemp -d)
-  trap 'rm -rf "$build_dir"' EXIT
+  # bash 3.2 (macOS) can exit 0 from a `set -u` error once a trap is set.
+  # So the trap fails unless the last step was reached.
+  go_ok=0
+  trap 'rm -rf "$build_dir"; [ "$go_ok" = 1 ] || exit 1' EXIT
   CGO_ENABLED=0 go build -trimpath -o "$build_dir/factory" ./cmd/factory
   go build -o "$build_dir/factory-probe" ./cmd/factory-probe
 
@@ -42,6 +45,7 @@ check_go() {
     FACTORY_UNDER_TEST="$build_dir/factory" FACTORY_PROBE="$build_dir/factory-probe" \
       python3 -I -m unittest discover -s tests -t . -p "$module.py"
   done
+  go_ok=1
 }
 
 usage() {
