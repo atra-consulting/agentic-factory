@@ -60,6 +60,6 @@ jobs:
           go build -o dist/factory-probe ./cmd/factory-probe
           export FACTORY_UNDER_TEST=dist/factory-linux-amd64 FACTORY_PROBE="$PWD/dist/factory-probe"
           # The ported parts (ADR-0035). Add a module when its commands are ported.
-          for module in test_version test_usage 'test_config*' test_formats test_parity; do
+          for module in test_version test_usage 'test_config*' test_formats test_parity test_connections; do
             python -I -m unittest discover -s tests -t . -p "$module.py"
           done
