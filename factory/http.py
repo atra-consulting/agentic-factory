@@ -161,8 +161,9 @@ def parse_link_header(value: str | None) -> dict[str, str]:
     out: dict[str, str] = {}
     if not value:
         return out
-    # Every parameter form is read, so that none hides a `rel` and ends a list early.
-    for part in re.finditer(rf'<([^>]*)>((?:\s*;(?:\s*{_PARAM_NAME}(?:\s*=\s*(?:{_QUOTED}|[^;,\s]*))?)?)*)', value):
+    # All well-formed parameter forms are read, so that none hides a `rel`. A
+    # malformed header is read as far as it goes and can still end a list early.
+    for part in re.finditer(rf'<([^<>]*)>((?:\s*;(?:\s*{_PARAM_NAME}(?:\s*=\s*(?:{_QUOTED}|[^;,\s]*))?)?)*)', value):
         url, params = part.group(1), part.group(2)
         for m in re.finditer(rf';\s*({_PARAM_NAME})\s*=\s*(?:({_QUOTED})|([^;,\s]+))', params):
             if m.group(1).lower() != "rel":

@@ -17,14 +17,18 @@ import (
 // Request is one attempt. Headers keep their order.
 type Request struct {
 	Method, URL string
-	Headers     [][2]string
-	Body        []byte // nil: no body
+	Headers     func() [][2]string // a func, so that no print can show the token
+	Body        []byte             // nil: no body
 	Timeout     time.Duration
+}
+
+func hidden(headers [][2]string) func() [][2]string {
+	return func() [][2]string { return headers }
 }
 
 // Header returns the first value of name, ignoring case.
 func (r *Request) Header(name string) (string, bool) {
-	for _, h := range r.Headers {
+	for _, h := range r.Headers() {
 		if strings.EqualFold(h[0], name) {
 			return h[1], true
 		}
@@ -159,7 +163,7 @@ func (t *netTransport) Send(r *Request) (*Response, error) {
 		stop()
 		return nil, &SendError{"ValueError"}
 	}
-	for _, h := range r.Headers {
+	for _, h := range r.Headers() {
 		req.Header.Set(h[0], h[1])
 	}
 	raw, err := t.rt.RoundTrip(req)

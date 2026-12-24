@@ -328,7 +328,7 @@ func (c *Client) send(method, target string, body []byte, accept string, idempot
 		if err != nil {
 			return nil, err
 		}
-		resp, err := c.transport.Send(&Request{method, target, c.headers(host, accept, body != nil), body, timeout})
+		resp, err := c.transport.Send(&Request{method, target, hidden(c.headers(host, accept, body != nil)), body, timeout})
 		if err != nil {
 			reason := errorName(err)
 			if idempotent && attempt < c.o.Attempts {
@@ -583,13 +583,14 @@ func (c *Client) Get(path string, params *strictjson.Object) (any, error) {
 	return resp.Data, nil
 }
 
-// Every parameter form is read, so that none hides a `rel` and ends a list early.
+// All well-formed parameter forms are read, so that none hides a `rel`. A
+// malformed header is read as far as it goes and can still end a list early.
 var (
 	space     = "[" + pycompat.SpaceClass + "]*"
 	paramName = `[^;,="<>` + pycompat.SpaceClass + `]+`
 	quoted    = `"(?:[^"\\]|\\(?-s:.))*"`
 	bare      = `[^;,` + pycompat.SpaceClass + `]`
-	linkPart  = regexp.MustCompile(`<([^>]*)>((?:` + space + `;(?:` + space + paramName + `(?:` + space + `=` + space +
+	linkPart  = regexp.MustCompile(`<([^<>]*)>((?:` + space + `;(?:` + space + paramName + `(?:` + space + `=` + space +
 		`(?:` + quoted + `|` + bare + `*))?)?)*)`)
 	linkParam = regexp.MustCompile(`;` + space + `(` + paramName + `)` + space + `=` + space +
 		`(?:(` + quoted + `)|(` + bare + `+))`)

@@ -97,7 +97,7 @@ func TestSetupRefusals(t *testing.T) {
 
 func TestTheTokenNeverPrints(t *testing.T) {
 	r := newRun(t, Options{})
-	req := Request{Method: "GET", URL: api + "/x?token=SECRET", Headers: [][2]string{{"Authorization", "Bearer " + token}}}
+	req := Request{Method: "GET", URL: api + "/x?token=SECRET", Headers: hidden([][2]string{{"Authorization", "Bearer " + token}})}
 	for _, text := range []string{fmt.Sprint(r.Client), fmt.Sprintf("%v %+v %#v", r.Client, r.Client, r.Client),
 		fmt.Sprintf("%v %+v %#v %v", req, req, req, &req)} {
 		if strings.Contains(text, "SECRET") {
@@ -291,7 +291,7 @@ func TestNoPrintShowsTheToken(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := Request{Method: "GET", URL: "https://api.github.com/x", Headers: [][2]string{{"Authorization", "Bearer " + token}}}
+	r := Request{Method: "GET", URL: "https://api.github.com/x", Headers: hidden([][2]string{{"Authorization", "Bearer " + token}})}
 	type holder struct {
 		c Client
 		p *Client
@@ -299,7 +299,7 @@ func TestNoPrintShowsTheToken(t *testing.T) {
 	// Hex of "SECRET" and its decimal bytes: what %x and %d would show.
 	leaks := []string{"SECRET", "534543524554", "83 69 67 82 69 84"}
 	for _, verb := range []string{"%v", "%+v", "%#v", "%s", "%q", "%x", "%d", "%t"} {
-		for _, value := range []any{c, *c, holder{*c, c}, r, &r} {
+		for _, value := range []any{c, *c, holder{*c, c}, r, &r, struct{ r Request }{r}} {
 			out := fmt.Sprintf(verb, value)
 			for _, leak := range leaks {
 				if strings.Contains(out, leak) {

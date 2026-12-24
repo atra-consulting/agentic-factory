@@ -23,7 +23,7 @@ func trusting(server *httptest.Server) *http.Transport {
 func send(t *testing.T, rt http.RoundTripper, url string, timeout time.Duration) (*Response, error) {
 	t.Helper()
 	return NewTransport(rt).Send(&Request{Method: "GET", URL: url, Timeout: timeout,
-		Headers: [][2]string{{"Accept-Encoding", "identity"}}})
+		Headers: hidden([][2]string{{"Accept-Encoding", "identity"}})})
 }
 
 func TestNoProxy(t *testing.T) {

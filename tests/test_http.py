@@ -2,6 +2,7 @@ import gzip
 import os
 import tempfile
 import traceback
+import time
 import unittest
 import urllib.request
 from pathlib import Path
@@ -18,6 +19,13 @@ def _secret_free(test: unittest.TestCase, exc: BaseException, logs: list[str]) -
     text = "".join(traceback.format_exception(exc)) + str(exc) + repr(exc) + "\n".join(logs)
     test.assertNotIn(TOKEN, text)
     test.assertNotIn("SECRET", text)
+
+
+class LinkHeaderTimeTest(unittest.TestCase):
+    def test_many_open_brackets_take_linear_time(self):
+        start = time.monotonic()
+        self.assertEqual(http.parse_link_header("<" * 64_000), {})
+        self.assertLess(time.monotonic() - start, 2)
 
 
 class ClientSetupTest(unittest.TestCase):
