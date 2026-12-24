@@ -1,0 +1,119 @@
+{
+ "version": 1,
+ "task_key": "GH-53-GO-UNIT-TESTS",
+ "status": "in_progress",
+ "current_step": "9.4",
+ "started": "2026-12-24T22:11:43Z",
+ "updated": "2026-12-24T22:20:00Z",
+ "config": {
+  "input_mode": "freeform",
+  "user_description": "Add Go unit tests for pattern, envrules and approvers",
+  "special_instructions": null,
+  "ticket_id": "GH-53",
+  "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/53",
+  "branch_name": "gh-53-go-unit-tests",
+  "original_branch": "main",
+  "docs_folder": "docs",
+  "workflow_scope": "full",
+  "keep_settings": {
+   "prd": "always",
+   "plan": "always",
+   "review": "always",
+   "state": "never"
+  },
+  "keep_files": {
+   "plan": true,
+   "review": true,
+   "state": false
+  },
+  "open_md_setting": "always",
+  "auto_open_md": true,
+  "unattended": true,
+  "profiling_enabled": true,
+  "profile_parent_path": null,
+  "audience": "technical",
+  "audience_source": "global",
+  "git_identity": "unresolved"
+ },
+ "discovery": {
+  "agents_available": true,
+  "planner_agents": [],
+  "writer_agents": [],
+  "coding_agents": [],
+  "review_agents": [
+   "parity-reviewer",
+   "security-reviewer"
+  ],
+  "test_runner_agents": [],
+  "test_command": "scripts/check.sh",
+  "test_scopes": [],
+  "youtrack_available": false,
+  "youtrack_mcp": null,
+  "youtrack_on_start": null,
+  "youtrack_on_resolve": null
+ },
+ "artifacts": {
+  "prd_skipped": true,
+  "prd_file": null,
+  "plan_file": "docs/plans/PLAN-GH-53-GO-UNIT-TESTS.md",
+  "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-53-GO-UNIT-TESTS-20261224T221339Z.json",
+  "pr_url": null,
+  "last_test_run": null,
+  "branch_sync": null,
+  "ci": null,
+  "blocker": null,
+  "critical_findings": [
+   {
+    "description": "Go reads `$` before `|` as consuming the last newline: `(a$|b)\\n` matches \"a\\n\" in Python, not in Go (path rules could fail open in Go)",
+    "file": "internal/pattern/pattern.go",
+    "found_at_step": "7.3"
+   },
+   {
+    "description": "With ignore case, Go rewrites İ/ı inside a class range: `[ı-ʒ]` matches \"z\" in Go only, `^[Ā-ſ]$` matches ı in Python only",
+    "file": "internal/pattern/pattern.go",
+    "found_at_step": "7.3"
+   }
+  ]
+ },
+ "delegation": {
+  "assignments": [
+   {
+    "step": "Plan digest",
+    "agent": "general-purpose",
+    "model": "haiku",
+    "verified": "n/a"
+   },
+   {
+    "step": "Plan review: parity-reviewer",
+    "agent": "parity-reviewer",
+    "model": "sonnet",
+    "verified": "findings read"
+   },
+   {
+    "step": "Plan review: security-reviewer",
+    "agent": "security-reviewer",
+    "model": "sonnet",
+    "verified": "findings read"
+   }
+  ],
+  "escalations": []
+ },
+ "unattended_log": [
+  {
+   "step": "7.5",
+   "checkpoint": "Plan Approval",
+   "choice": "Implement, test, review, create PR, and merge",
+   "reason": "unattended override - always fullest scope",
+   "timestamp": "2026-12-24T22:14:30Z"
+  }
+ ],
+ "completed_steps": [],
+ "reference_files_read": [
+  "bpf-plan-and-do-setup.md",
+  "bpf-plan-and-do-audience.md",
+  "bpf-plan-and-do-unattended.md",
+  "bpf-plan-and-do-profiling.md",
+  "bpf-plan-and-do-delegation.md",
+  "bpf-plan-and-do-templates.md"
+ ]
+}
