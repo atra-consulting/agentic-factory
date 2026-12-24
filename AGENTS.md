@@ -15,7 +15,7 @@ It runs on the code host's own runner as separate jobs, so that the job that rea
 - `run-tests` runs the project's tests without secrets.
 - `publish` pushes, opens the pull request and writes the marker comment.
 
-First slice: GitHub Issues, GitHub, Claude Code and OpenSpec, cloud only. A YouTrack tracker adapter exists ahead of plan.
+First slice: GitHub Issues, GitHub, Claude Code and OpenSpec, cloud only. A YouTrack tracker adapter exists ahead of plan and is not ready to go live (ADR-0039).
 
 ## Where to Read
 
@@ -34,8 +34,8 @@ The core is moving from Python 3.12 to Go (ADR-0035, epic #2, tickets #35 to #42
 - Go lives in `cmd/factory/` and `internal/`. Ported so far: `--version`, config, markers, file formats, `config show`, `config validate` and the init gate (#36).
 - Port a part only after its outside-in tests in `tests/blackbox/` pass on Python.
 - Both programs give the same output, markers, hashes and exit codes. Change behavior in both.
-- Go uses the standard library only, plus `golang.org/x/text`.
-- Config regexes use only syntax that Python `re` and RE2 read the same way (`factory/regexsubset.py`, `internal/pattern`).
+- Go uses the standard library only, plus `golang.org/x/text` (ADR-0037). A new dependency needs a new ADR.
+- Config regexes use only syntax that Python `re` and RE2 read the same way (`factory/regexsubset.py`, `internal/pattern`, ADR-0038).
 - After a change to `factory/shipped.py`, run `python3 -I scripts/export_shipped.py`.
 - `cmd/factory-probe` is test only. Never release it.
 
@@ -78,12 +78,13 @@ A bigger ticket needs an ADR. A person must review and approve it **before** the
 
 In doubt, treat it as bigger.
 
-1. Write the ADR from `docs/adr/template.md` with status `Proposed`. Add it to `docs/adr/README.md`.
+1. Write the ADR from `docs/adr/template.md` with status `Proposed` and `Approved by: not yet`. Add it to `docs/adr/README.md`.
 2. Ask a person to review it. Stop until they approve it.
 3. Never approve an ADR yourself. Silence, or approval of a plan or a ticket, is not ADR approval.
-4. Record who approved it and when in the ADR.
+4. After approval, record who and when in `Approved by`.
+5. If the ADR changes an older one, add a `Changed by` line to the older header. Leave its text.
 
-`Accepted` still means built and checked (ADR-0001). Approval is a separate line in the ADR.
+`Accepted` still means built and checked (ADR-0001). The rule itself is ADR-0036.
 
 ## Rules
 

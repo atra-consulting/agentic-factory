@@ -2,6 +2,8 @@
 
 What the port decided where ADR-0035 and the design are silent. Review these.
 
+The regex rule is ADR-0038. The one library is ADR-0037.
+
 ## Config Regexes: One Syntax for Both Programs
 
 Python's `re` and Go's RE2 read some patterns differently. `config validate` in both programs rejects what they do not share. The rule lives in `factory/regexsubset.py` and `internal/pattern`.

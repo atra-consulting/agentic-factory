@@ -4,6 +4,7 @@
 - **Date:** 2026-12-18
 - **Design source:** `docs/factory/02b-slice-runtime.md`, sections 12.5, 12.11 and 11.3
 - **First slice:** later (go-live item). The first slice has no egress control yet.
+- **Note:** the Spike Results below add egress control to the slice. Go-live still needs the full decision.
 
 ## Context
 

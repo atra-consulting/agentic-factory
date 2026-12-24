@@ -4,6 +4,7 @@
 - **Date:** 2026-12-18
 - **Design source:** `docs/factory/03-reference.md`, section 8.6; `docs/factory/02b-slice-runtime.md`, sections 9.1, 9.3 and 12.8
 - **First slice:** yes
+- **Changed by:** ADR-0035: core language; ADR-0038 (proposed): regex syntax
 
 ## Context
 
