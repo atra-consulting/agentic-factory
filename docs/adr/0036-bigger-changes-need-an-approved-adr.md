@@ -5,7 +5,7 @@
 - **Design source:** none (project rule)
 - **First slice:** yes
 - **Changes:** adds to [ADR-0001](0001-record-decisions-as-adrs.md)
-- **Approved by:** not yet
+- **Approved by:** Karsten Silz, 2026-12-24
 
 ## Context
 
