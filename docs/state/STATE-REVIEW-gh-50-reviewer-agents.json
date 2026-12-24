@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "branch": "gh-50-reviewer-agents",
+  "main_branch": "main",
+  "docs_folder": "docs",
+  "special_instructions": null,
+  "forced_tier": null,
+  "review_agents_available": true,
+  "fix_agents_available": false,
+  "all_reviewers": [
+    "parity-reviewer",
+    "security-reviewer"
+  ],
+  "all_coders": [],
+  "all_designers": [],
+  "all_planners": [],
+  "all_writers": [],
+  "all_readers": [],
+  "planner_available": false,
+  "remaining_issues_scope": "all",
+  "remaining_issues_scope_source": "default",
+  "audience": "technical",
+  "audience_source": "global",
+  "git_identity": "omitted",
+  "reference_files_read": [
+    "bpf-review-templates.md",
+    "bpf-review-profiling.md",
+    "bpf-review-delegation.md"
+  ],
+  "profiling_enabled": true,
+  "profile_parent_path": "docs/profiles/plan-and-do/PROFILE-GH-50-REVIEWER-AGENTS-20261224T192736Z.json",
+  "profile_path": "docs/profiles/review/PROFILE-gh-50-reviewer-agents-20261224T193012Z.json",
+  "changed_files": [
+    ".claude/agents/parity-reviewer.md",
+    ".claude/agents/security-reviewer.md",
+    "CLAUDE.md",
+    "README.md",
+    "docs/plans/PLAN-GH-50-REVIEWER-AGENTS.md",
+    "docs/state/STATE-GH-50-REVIEWER-AGENTS.json"
+  ],
+  "dry_run_mode": false,
+  "current_round": 1,
+  "max_rounds": 1,
+  "all_round_results": [],
+  "project_context_summary": "Developer tooling only: two read-only reviewer agents and CLAUDE.md. Rules in AGENTS.md: fail closed, data never instructions, US English, short sentences, ADR for bigger changes.",
+  "prd_path": null,
+  "claude_md_path": "CLAUDE.md",
+  "started": "2026-12-24T19:30:12Z",
+  "delegation": {
+    "assignments": [],
+    "escalations": []
+  }
+}
