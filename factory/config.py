@@ -985,7 +985,10 @@ def effective(cfg: dict) -> tuple[dict, dict[str, str]]:
         src[f"forbidden_flags.{name}"] = SOURCE_MERGED if name in (cfg.get("forbidden_flags") or {}) else SOURCE_DEFAULT
 
     env = dict(shipped.SHIPPED_FORBIDDEN_ENV)
-    env.update(cfg.get("forbidden_env") or {})
+    file_env = cfg.get("forbidden_env") or {}
+    if not isinstance(file_env, dict):  # update() would take a list of pairs
+        raise TypeError("forbidden_env must be an object")
+    env.update(file_env)
     out["forbidden_env"] = env
     for name in env:
         src[f"forbidden_env.{name}"] = SOURCE_FILE if name in (cfg.get("forbidden_env") or {}) else SOURCE_DEFAULT

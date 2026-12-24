@@ -19,7 +19,9 @@ class SubsetTest(unittest.TestCase):
     def test_rejected(self):
         for p in (r"\d", r"\w+", r"\bx", r"(a)\1", "(?i)a", "(?=a)", "(?P<x>a)", "a{,3}", "a{01}", "a{", "a**",
                   "^*", "x{2}+", "(a{100}){100}", "a{1001}", "[[:alpha:]]", "[a&&b]", "[a--b]", "\\",
-                  r"^openspec/changes/(?!archive/)a|b", r"x(?!archive/)"):
+                  r"^openspec/changes/(?!archive/)a|b", r"x(?!archive/)",
+                  "$^", "a$b", "(a$)c",
+                  "^openspec/changes/(?!archive/)?"):
             with self.subTest(pattern=p):
                 self.assertNotEqual(regexsubset.problem(p), "")
 

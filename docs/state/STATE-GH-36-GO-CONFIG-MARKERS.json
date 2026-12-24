@@ -2,7 +2,7 @@
   "version": 1,
   "task_key": "GH-36-GO-CONFIG-MARKERS",
   "status": "in_progress",
-  "current_step": "4.5",
+  "current_step": "8",
   "started": "2026-12-23T18:58:07Z",
   "updated": "2026-12-23T18:58:07Z",
   "config": {
@@ -14,21 +14,26 @@
     "branch_name": "gh-36-go-config-markers",
     "original_branch": "main",
     "docs_folder": "docs",
-    "workflow_scope": null,
+    "workflow_scope": "create-pr",
     "keep_settings": {
       "prd": "always",
       "plan": "always",
       "review": "always",
       "state": "never"
     },
-    "keep_files": null,
+    "keep_files": {
+      "prd": true,
+      "plan": true,
+      "review": true,
+      "state": false
+    },
     "open_md_setting": "always",
     "auto_open_md": true,
     "unattended": false,
     "profiling_enabled": true,
     "profile_parent_path": null,
-    "audience": "business",
-    "audience_source": "default",
+    "audience": "technical",
+    "audience_source": "global",
     "git_identity": "ksilz@outlook.com (user.email)"
   },
   "discovery": {
@@ -38,7 +43,7 @@
     "coding_agents": [],
     "review_agents": [],
     "test_runner_agents": [],
-    "test_command": null,
+    "test_command": "python3 -I -m unittest discover -s tests -t . && go test ./...",
     "test_scopes": [],
     "youtrack_available": false,
     "youtrack_mcp": null,
@@ -46,9 +51,9 @@
     "youtrack_on_resolve": null
   },
   "artifacts": {
-    "prd_skipped": null,
-    "prd_file": null,
-    "plan_file": null,
+    "prd_skipped": false,
+    "prd_file": "docs/prds/PRD-GH-36-GO-CONFIG-MARKERS.md",
+    "plan_file": "docs/plans/PLAN-GH-36-GO-CONFIG-MARKERS.md",
     "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-36-GO-CONFIG-MARKERS-20261223T185807Z.json",
     "pr_url": null,
     "last_test_run": null,
@@ -58,7 +63,14 @@
     "critical_findings": []
   },
   "delegation": {
-    "assignments": [],
+    "assignments": [
+      {
+        "step": "Plan digest",
+        "agent": "general-purpose",
+        "model": "haiku",
+        "verification": "n/a"
+      }
+    ],
     "escalations": []
   },
   "unattended_log": [],

@@ -112,6 +112,8 @@ def _scan(p: str) -> str:
             groups[-1] = max(groups[-1], atom)
             atom = 0
             continue
+        elif c == "$" and p[i + 1:].lstrip(")")[:1] not in ("", "|"):
+            return "`$` with more after it (write it last in the pattern, group or branch)"
         elif c in "^$|":
             i, atom = i + 1, 0
             continue
@@ -143,6 +145,8 @@ def problem(pattern: str) -> str:
     if pattern.startswith(SHIPPED_LOOKAHEAD):
         rest = "^openspec/changes/" + pattern[len(SHIPPED_LOOKAHEAD):]
     why = _scan(rest)
+    if not why and rest is not pattern and pattern[len(SHIPPED_LOOKAHEAD):][:1] in ("*", "+", "?", "{"):
+        why = "a repeat of the archive lookahead"
     if not why and rest is not pattern and _has_top_level_bar(rest):
         why = "`|` outside a group next to the archive lookahead"
     return f"regex uses {why}; Go and Python do not both read it the same way" if why else ""

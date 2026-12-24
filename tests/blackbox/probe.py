@@ -7,6 +7,7 @@ Never part of a release.
 
 import io
 import json
+import re
 import shlex
 import string
 import sys
@@ -19,6 +20,17 @@ from factory import config, dod, jsonio, markers, paths, runfiles  # noqa: E402
 
 def _marker(m):
     return None if m is None else {"kind": m.kind, "fields": m.fields}
+
+
+def _path_match(q):
+    """As a validated config uses them: a refused pattern is an error."""
+    compiled = []
+    for p in q["patterns"]:
+        regex, error = config._safe_compile(p, re.IGNORECASE)
+        if regex is None:
+            raise ValueError(error)
+        compiled.append(regex)
+    return [paths.matches_any(p, compiled) for p in q["paths"]]
 
 
 def _config(q):
@@ -48,8 +60,7 @@ OPS = {
                            if q["schema"] != "result" else
                            runfiles.validate_result(q["doc"], q.get("max_question_chars", 500),
                                                     q.get("require_blocks", False))),
-    "path_match": lambda q: [paths.matches_any(p, [paths.compile_path_regex(x) for x in q["patterns"]])
-                             for p in q["paths"]],
+    "path_match": _path_match,
     "safe_relative": lambda q: [paths.is_safe_relative(p) for p in q["paths"]],
     "dod": lambda q: [[d.lineno, d.kind, d.check, list(d.args), d.text] for d in dod.parse(q["text"])],
     "dod_auto": lambda q: dod.evaluate_auto(dod.parse(q["dod"]), q["text"], set(q["files"])),
