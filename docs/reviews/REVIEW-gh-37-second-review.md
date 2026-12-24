@@ -41,6 +41,7 @@ As base URL, redirect and next link: non-ASCII (U+0130, U+0131, U+212A, fullwidt
 | A `Request` in an unexported field printed the `Authorization` header | SUGGESTION | Fixed |
 | The same print still shows the URL, and a codeload URL has a token | SUGGESTION | Recorded as a limit in `transport.go`; no code holds a `Request` so |
 | Inexact rows in the porting notes | SUGGESTION | Fixed |
+| A redirect with broken brackets gets another message, and Python retries it | SUGGESTION | Recorded |
 
 ## Tests
 

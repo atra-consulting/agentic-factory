@@ -51,6 +51,7 @@ Ticket #37. The Go client uses `net/http`; Python uses `urllib`. Limits, retries
 | Redirect to `https:` with no host, such as `https:/z` or `https:z` | follows on the same host, or exit 5 | exit 5, `refused host ` |
 | Redirect or next link with a broken `%` escape | follows it | exit 5, `refused a malformed URL` |
 | Redirect with a first segment like `1:2` | follows it | exit 5, `refused a malformed URL` |
+| Redirect with a broken `[` or `]` in the host | `no response (ValueError)`, after retries | exit 5 at once, `refused a malformed URL` or `refused host …` |
 | Redirect with dot segments, `///z`, a lone `?` or an empty `;` | joins the path its own way | normalizes it, on the same host |
 | Redirect with `<`, `>` or a backtick; redirect or next link with one of `` \|"{}^ `` or a backslash | sends it as written | percent-encodes it, on the same host |
 | Redirect or next link to `mailto:x` or a host with a `%` escape, or a next link `1:2` | `refused a URL that is not https: x`, `refused host …` | exit 5 too, with a shorter or other message |
