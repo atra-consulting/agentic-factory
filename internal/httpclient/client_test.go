@@ -248,3 +248,38 @@ func TestDownload(t *testing.T) {
 		}
 	}
 }
+
+// Python fails on any true value of `errors`, whatever its shape.
+func TestGraphQLErrorsOfAnyShape(t *testing.T) {
+	for _, value := range []string{`"boom"`, `{"message":"x"}`, "true", "1", "1.5"} {
+		r := newRun(t, Options{}, answer{status: 200, body: `{"errors":` + value + `,"data":{"a":1}}`})
+		_, err := r.GraphQL("query", nil)
+		r.wantError(t, err, KindHTTP, "POST /graphql: error")
+	}
+	for _, value := range []string{"null", "false", "0", "0.0", `""`, "[]", "{}"} {
+		r := newRun(t, Options{}, answer{status: 200, body: `{"errors":` + value + `,"data":{"a":1}}`})
+		if _, err := r.GraphQL("query", nil); err != nil {
+			t.Error(value, err)
+		}
+	}
+}
+
+func TestAClientValueDoesNotPrintTheToken(t *testing.T) {
+	c := *newRun(t, Options{}).Client
+	for _, text := range []string{fmt.Sprint(c), fmt.Sprintf("%v %+v %#v", c, c, c)} {
+		if strings.Contains(text, "SECRET") {
+			t.Errorf("the token shows in %q", text)
+		}
+	}
+}
+
+func TestAFailedDownloadKeepsADirectory(t *testing.T) {
+	dest := t.TempDir()
+	r := newRun(t, Options{}, answer{status: 200, body: "x"})
+	if _, _, err := r.Download("/x", dest, Download{MaxBytes: 10}); err == nil {
+		t.Fatal("wrote over a directory")
+	}
+	if _, err := os.Stat(dest); err != nil {
+		t.Error("the directory is gone:", err)
+	}
+}

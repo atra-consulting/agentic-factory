@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"math/big"
 	"net/mail"
 	"net/url"
 	"regexp"
@@ -136,10 +137,10 @@ func New(baseURL, token string, transport Transport, o Options) (*Client, error)
 }
 
 // String and GoString keep the token out of every print.
-func (c *Client) String() string { return "HttpClient(" + pycompat.Repr(c.BaseURL) + ")" }
+func (c Client) String() string { return "HttpClient(" + pycompat.Repr(c.BaseURL) + ")" }
 
 // GoString is String.
-func (c *Client) GoString() string { return c.String() }
+func (c Client) GoString() string { return c.String() }
 
 // Redact removes the token. Every message and log line passes through here.
 func (c *Client) Redact(text string) string { return strings.ReplaceAll(text, c.token, "[redacted]") }
@@ -211,9 +212,10 @@ func ascii(s string) bool {
 }
 
 func (c *Client) checkURL(raw string, allowed []string) (string, error) {
-	// url.Parse would escape a space. urllib sends nothing for such a URL.
+	// url.Parse would escape a space or a non-ASCII byte. urllib sends nothing
+	// for such a URL.
 	u, err := url.Parse(raw)
-	if err != nil || strings.ContainsFunc(raw, func(r rune) bool { return r <= ' ' || r == 0x7f }) {
+	if err != nil || strings.ContainsFunc(raw, func(r rune) bool { return r <= ' ' || r > '~' }) {
 		return "", c.failf("refused a malformed URL")
 	}
 	port := u.Port()
@@ -258,6 +260,33 @@ func (c *Client) headers(host, accept string, hasBody bool) [][2]string {
 
 var digits = regexp.MustCompile(`^[0-9]+$`)
 
+var zoneOffsets = map[string]string{"UT": "+0000", "UTC": "+0000", "GMT": "+0000",
+	"EST": "-0500", "EDT": "-0400", "CST": "-0600", "CDT": "-0500",
+	"MST": "-0700", "MDT": "-0600", "PST": "-0800", "PDT": "-0700"}
+
+// httpDate reads the date forms Python's parsedate_to_datetime takes: RFC
+// 5322, RFC 850 and asctime. A date without a zone is UTC. A zone name is
+// turned into its offset first: Go would read an unknown name as UTC.
+func httpDate(text string) (time.Time, bool) {
+	words := pycompat.Fields(text)
+	if len(words) > 0 {
+		if offset, ok := zoneOffsets[strings.ToUpper(words[len(words)-1])]; ok {
+			words[len(words)-1] = offset
+		}
+	}
+	text = strings.Join(words, " ")
+	if when, err := mail.ParseDate(text); err == nil {
+		return when, true
+	}
+	for _, layout := range []string{"Monday, 02-Jan-06 15:04:05 -0700", "Mon Jan 2 15:04:05 2006",
+		"Mon, 2 Jan 2006 15:04:05", "2 Jan 2006 15:04:05"} {
+		if when, err := time.Parse(layout, text); err == nil {
+			return when, true
+		}
+	}
+	return time.Time{}, false
+}
+
 // wait is the seconds to wait before a retry, from Retry-After or the
 // rate-limit headers.
 func (c *Client) wait(r *Response) (float64, bool) {
@@ -270,8 +299,8 @@ func (c *Client) wait(r *Response) (float64, bool) {
 			}
 			return n, true
 		}
-		when, err := mail.ParseDate(text)
-		if err != nil {
+		when, ok := httpDate(text)
+		if !ok {
 			return 0, false
 		}
 		return math.Max(0, float64(when.Unix())-c.o.Now()), true
@@ -528,8 +557,11 @@ func (c *Client) Get(path string, params *strictjson.Object) (any, error) {
 }
 
 var (
-	linkPart = regexp.MustCompile(`<([^>]*)>((?:\s*;\s*[a-zA-Z]+\s*=\s*(?:"[^"]*"|[^;,\s]+))*)`)
-	linkRel  = regexp.MustCompile(`;\s*rel\s*=\s*(?:"([^"]*)"|([^;,\s]+))`)
+	space    = "[" + pycompat.SpaceClass + "]*"
+	linkPart = regexp.MustCompile(`<([^>]*)>((?:` + space + `;` + space + `[a-zA-Z]+` + space + `=` + space +
+		`(?:"[^"]*"|[^;,` + pycompat.SpaceClass + `]+))*)`)
+	linkRel = regexp.MustCompile(`;` + space + `rel` + space + `=` + space +
+		`(?:"([^"]*)"|([^;,` + pycompat.SpaceClass + `]+))`)
 )
 
 // ParseLinkHeader turns `<url>; rel="next"` into {"next": url}.
@@ -562,7 +594,7 @@ func (c *Client) Paginate(path string, params *strictjson.Object, maxPages int) 
 		return nil, err
 	}
 	items := []any{}
-	for pages := 1; next != ""; pages++ {
+	for pages, more := 1, true; more; pages++ {
 		if pages > maxPages {
 			return nil, c.failf("GET %s: more than %d pages", pathOnly(next), maxPages)
 		}
@@ -575,14 +607,35 @@ func (c *Client) Paginate(path string, params *strictjson.Object, maxPages int) 
 			return nil, c.failf("GET %s: expected a list", pathOnly(next))
 		}
 		items = append(items, page...)
-		next = ParseLinkHeader(resp.Header["link"])["next"]
-		if next != "" {
+		next, more = ParseLinkHeader(resp.Header["link"])["next"]
+		if more {
 			if _, err := c.checkURL(next, []string{c.host}); err != nil {
 				return nil, err
 			}
 		}
 	}
 	return items, nil
+}
+
+// truthy is Python's bool() of a JSON value.
+func truthy(v any) bool {
+	switch t := v.(type) {
+	case nil:
+		return false
+	case bool:
+		return t
+	case string:
+		return t != ""
+	case *big.Int:
+		return t.Sign() != 0
+	case float64:
+		return t != 0
+	case []any:
+		return len(t) > 0
+	case *strictjson.Object:
+		return t.Len() > 0
+	}
+	return true
 }
 
 // GraphQL runs a read-only query and returns `data`. Errors map to NotFound,
@@ -602,7 +655,8 @@ func (c *Client) GraphQL(query string, variables *strictjson.Object) (*strictjso
 	if !ok {
 		return nil, c.failf("POST /graphql: expected an object")
 	}
-	if errs, ok := payload.Value("errors").([]any); ok && len(errs) > 0 {
+	if value := payload.Value("errors"); truthy(value) {
+		errs, _ := value.([]any)
 		types := map[string]bool{}
 		for _, e := range errs {
 			o, _ := e.(*strictjson.Object)
@@ -610,7 +664,10 @@ func (c *Client) GraphQL(query string, variables *strictjson.Object) (*strictjso
 			types[kind] = true
 		}
 		detail := "error"
-		first, _ := errs[0].(*strictjson.Object)
+		var first *strictjson.Object
+		if len(errs) > 0 {
+			first, _ = errs[0].(*strictjson.Object)
+		}
 		if msg, ok := first.Value("message").(string); ok {
 			detail = printable(msg)
 		}

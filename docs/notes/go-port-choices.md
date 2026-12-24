@@ -45,7 +45,9 @@ Ticket #37. The Go client uses `net/http`; Python uses `urllib`. Limits, retries
 | Redirect or next link with a space or control character | exit 1, or drops the character | exit 5, `refused a malformed URL` |
 | URL with an empty `@` | cannot connect to it | exit 5, refused |
 | GitHub ID over 64 bits | keeps it | exit 5 |
-| Host with a non-ASCII character | refuses it as an unknown host | exit 5, `refused a malformed URL`; also for the configured base |
+| Redirect or next link with a non-ASCII character | refuses the host, or cannot send it | exit 5, `refused a malformed URL` |
+| Configured base (`tracker.site`) with a non-ASCII host | accepts it and tries to connect | exit 5; write it as `xn--` |
+| GraphQL `errors` that is an object, a number or `true` | exit 1, crash | exit 5 |
 
 Go's `strings.ToLower` turns `İ` into `i`. So a host is checked for ASCII before it is lower-cased.
 

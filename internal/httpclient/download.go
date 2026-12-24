@@ -43,6 +43,13 @@ func (s *counted) Read(p []byte) (int, error) {
 	return n, err
 }
 
+// unlink removes a file, never a directory, as os.unlink does.
+func unlink(path string) {
+	if info, err := os.Lstat(path); err == nil && !info.IsDir() {
+		os.Remove(path)
+	}
+}
+
 // Download streams a GET to dest and follows redirects only to the allowed
 // hosts. The token goes only to the base host. With Gunzip, the file holds the
 // unpacked bytes, and both sizes are capped. It returns the bytes received and
@@ -67,7 +74,7 @@ func (c *Client) Download(path, dest string, d Download) (received, written int6
 	defer func() {
 		resp.Body.Close()
 		if err != nil {
-			os.Remove(dest)
+			unlink(dest)
 		}
 	}()
 	if n, ok := declaredLength(resp); ok && n > d.MaxBytes {
@@ -80,7 +87,7 @@ func (c *Client) Download(path, dest string, d Download) (received, written int6
 	defer func() {
 		if closing := out.Close(); err == nil && closing != nil {
 			err = closing
-			os.Remove(dest)
+			unlink(dest)
 		}
 	}()
 	source := &counted{r: resp.Body, max: d.MaxBytes}
@@ -115,6 +122,10 @@ func (c *Client) gunzip(out io.Writer, source io.Reader, limit int64, what strin
 		return c.failf("%s: not a valid gzip stream", what)
 	}
 	buffered := bufio.NewReaderSize(source, chunkSize) // gzip reads no further than it needs
+	// Go ignores the reserved flag bits; zlib refuses them.
+	if head, _ := buffered.Peek(4); len(head) == 4 && head[3]&0xe0 != 0 {
+		return 0, c.failf("%s: not a valid gzip stream", what)
+	}
 	unpacked, err := gzip.NewReader(buffered)
 	if err != nil {
 		return 0, broken(err)

@@ -180,11 +180,16 @@ class ClientTest(Connected):
                  "junk": (429, {"Retry-After": "soon"}, [1.0]),
                  "reset": (403, {"x-ratelimit-remaining": "0", "x-ratelimit-reset": str(NOW + 10)}, [11.0]),
                  "secondary": (403, {"Retry-After": "5"}, [5.0]),
+                 "rfc850": (429, {"Retry-After": "Friday, 15-Jan-27 08:00:30 GMT"}, [30.0]),
+                 "asctime": (429, {"Retry-After": "Fri Jan 15 08:00:30 2027"}, [30.0]),
+                 "no zone": (429, {"Retry-After": "Fri, 15 Jan 2027 08:00:30"}, [30.0]),
+                 "us zone": (429, {"Retry-After": "Fri, 15 Jan 2027 03:00:30 EST"}, [30.0]),
                  "bare429": (429, {}, [1.0])}
         for name, (status, headers, sleeps) in cases.items():
-            self.fake.on(f"GET {GH}/{name}", served("error-rate-limited.json", status, headers), doc([]))
+            path = name.replace(" ", "-")
+            self.fake.on(f"GET {GH}/{path}", served("error-rate-limited.json", status, headers), doc([]))
             with self.subTest(name):
-                self.assertEqual(self.run_calls(["get", f"/{name}"])["sleeps"], sleeps)
+                self.assertEqual(self.run_calls(["get", f"/{path}"])["sleeps"], sleeps)
 
     def test_wait_over_the_cap_fails_at_once(self):
         for name, status, headers in (("a", 429, {"Retry-After": "3600"}),
@@ -242,6 +247,17 @@ class PaginationTest(Connected):
     def test_a_next_link_elsewhere_is_refused(self):
         self.fake.json(f"GET {GH}/t?per_page=100", [], headers={"Link": '<https://evil.example/x>; rel="next"'})
         self.refused("paginate", "/t", None, 20, says="refused host evil.example")
+
+    def test_an_empty_next_link_never_truncates(self):
+        self.fake.json(f"GET {GH}/t?per_page=100", [1], headers={"Link": '<>; rel="next"'})
+        self.refused("paginate", "/t", None, 3, says="refused a URL that is not https")
+
+    def test_odd_white_space_in_a_link_never_truncates(self):
+        for n, space in enumerate(("\xa0", "\x85")):   # one Latin-1 byte each, white space to Python
+            self.fake.json(f"GET {GH}/s{n}?per_page=100", [1], headers={"Link": f'<{API}/p{n}>;{space}rel="next"'})
+            self.fake.json(f"GET {GH}/p{n}", [2])
+            with self.subTest(space=space):
+                self.assertEqual(self.ok("paginate", f"/s{n}", None, 3), [1, 2])
 
     def test_page_cap_and_shape(self):
         self.fake.json(f"GET {GH}/t?per_page=100", [], headers={"Link": f'<{API}/t?per_page=100>; rel="next"'})
@@ -306,6 +322,7 @@ class GraphQLTest(Connected):
                 (doc({"errors": [{"type": "RATE_LIMITED", "message": "slow\ndown"}]}), "HttpError",
                  "POST /graphql: slow?down"),
                 (doc({"errors": [1]}), "HttpError", "POST /graphql: error"),
+                (doc({"errors": "boom", "data": {"a": 1}}), "HttpError", "POST /graphql: error"),
                 (doc([]), "HttpError", "expected an object"),
                 (doc({"data": None}), "HttpError", "no data")):
             self.fake.on(self.route, answer)
@@ -357,6 +374,7 @@ class DownloadTest(Connected):
                  "two members": (packed + packed, 1_000_000, "data follows the gzip stream"),
                  "plain": (tar, 1_000_000, "not a valid gzip stream"),
                  "empty": (b"", 1_000_000, "the gzip stream is truncated"),
+                 "reserved flag": (packed[:3] + b"\x20" + packed[4:], 1_000_000, "not a valid gzip stream"),
                  "not a tar": (gzip.compress(b"hello"), 1_000_000, "the tarball is not a tar file")}
         for name, (body, cap, says) in cases.items():
             self.fake.on(f"GET {self.loader}", Answer(200, body))

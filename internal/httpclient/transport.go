@@ -126,6 +126,15 @@ func (b *idleBody) Close() error {
 	return b.body.Close()
 }
 
+// latin1 reads header bytes as http.client does: one byte, one character.
+func latin1(s string) string {
+	out := make([]rune, len(s))
+	for i := range len(s) {
+		out[i] = rune(s[i])
+	}
+	return string(out)
+}
+
 func (t *netTransport) Send(r *Request) (*Response, error) {
 	if !strings.HasPrefix(strings.ToLower(r.URL), "https://") {
 		return nil, &SendError{"OSError"}
@@ -159,7 +168,7 @@ func (t *netTransport) Send(r *Request) (*Response, error) {
 	}
 	header := map[string]string{}
 	for name, values := range raw.Header {
-		header[strings.ToLower(name)] = strings.Join(values, ", ")
+		header[strings.ToLower(name)] = latin1(strings.Join(values, ", "))
 	}
 	// net/http takes Content-Length out of the headers of some responses.
 	return &Response{raw.StatusCode, header, &idleBody{raw.Body, ctx, cancel, timer, r.Timeout}}, nil
