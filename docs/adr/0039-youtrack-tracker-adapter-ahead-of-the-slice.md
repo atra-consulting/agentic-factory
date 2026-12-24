@@ -5,7 +5,7 @@
 - **Design source:** `docs/factory/ext-jira-youtrack.md`
 - **First slice:** partial
 - **Changes:** [ADR-0034](0034-jira-youtrack-and-claude-desktop-wait-for-evidence.md): "we do not build or enable them", for YouTrack only
-- **Approved by:** not yet
+- **Approved by:** Karsten Silz, 2026-12-24
 
 ## Context
 

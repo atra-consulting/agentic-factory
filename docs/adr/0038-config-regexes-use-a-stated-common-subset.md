@@ -5,7 +5,7 @@
 - **Design source:** `docs/factory/03-reference.md`, section 8.6
 - **First slice:** yes
 - **Changes:** [ADR-0035](0035-core-language-is-go-full-switch-now.md) (which syntax is rejected; "no project changes its setup"), [ADR-0016](0016-protected-paths-forbidden-flags-and-config-scan.md) and [ADR-0030](0030-config-file-and-schema.md) (Python `re`)
-- **Approved by:** not yet
+- **Approved by:** Karsten Silz, 2026-12-24
 
 ## Context
 

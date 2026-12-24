@@ -4,7 +4,7 @@
 - **Date:** 2026-12-18
 - **Design source:** `docs/factory/ext-jira-youtrack.md`, section 6.2, and `docs/factory/ext-harnesses.md`, section 9.2. Also `docs/factory/01-front.md`, section 4.3, and `docs/factory/02a-slice-lifecycle.md`, section 8.3.
 - **First slice:** later
-- **Changed by:** ADR-0039 (proposed): the YouTrack adapter is built
+- **Changed by:** ADR-0039: the YouTrack adapter is built
 
 ## Context
 

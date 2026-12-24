@@ -4,7 +4,7 @@
 - **Date:** 2026-12-18
 - **Design source:** `docs/factory/03-reference.md`, sections 8.6 and 8.9
 - **First slice:** yes (build step 1). Some keys are for later features (see Consequences).
-- **Changed by:** ADR-0035: core language; ADR-0038 (proposed): regex syntax
+- **Changed by:** ADR-0035: core language; ADR-0038: regex syntax
 
 ## Context
 
