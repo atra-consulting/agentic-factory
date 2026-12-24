@@ -37,6 +37,8 @@ func (r *Request) Header(name string) (string, bool) {
 }
 
 // String leaves out headers and body: they can hold the token.
+// Limit: fmt calls no method on an unexported field, so a Request held in one
+// still prints its URL, and a codeload URL has a token in its query.
 func (r Request) String() string { return r.Method + " " + pathOnly(r.URL) }
 
 // Format prints String for every verb: %d and %t would show the fields.

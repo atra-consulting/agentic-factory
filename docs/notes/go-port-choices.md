@@ -26,7 +26,7 @@ No command shows markers, run files or path rules yet. `cmd/factory-probe` and `
 
 ## Errors
 
-- Exit codes are the same. Messages are the same, except where Python quotes a library error or an exception type: a regex that does not compile, and a config too broken to check. Broken JSON gets the message and position of Python 3.13; Python 3.12 words a trailing comma differently.
+- Exit codes are the same. Messages are the same, except where Python quotes a library error or an exception type: a regex that does not compile, and a config too broken to check. Broken JSON gets the message and position of Python 3.13; Python 3.12 words a trailing comma differently. One exception: where an open string ends right after `\uXXXX`, Python 3.13 says `Unterminated string starting at`; for some of these texts Go says `Invalid \uXXXX escape`.
 - Where the Python core ends in `TypeError` or `AttributeError` on a broken shape, Go exits 4 with the same name.
 - A command that Python has built and Go has not prints `not built yet in Go` and exits 1.
 
@@ -52,13 +52,12 @@ Ticket #37. The Go client uses `net/http`; Python uses `urllib`. Limits, retries
 | Redirect or next link with a broken `%` escape | follows it | exit 5, `refused a malformed URL` |
 | Redirect with a first segment like `1:2` | follows it | exit 5, `refused a malformed URL` |
 | Redirect with dot segments, `///z`, a lone `?` or an empty `;` | joins the path its own way | normalizes it, on the same host |
-| Redirect or next link with one of `` \|"{}^<>` `` or a backslash | sends it as written | percent-encodes it, on the same host |
-| Redirect to `mailto:x`, or to a host with a `%` escape | `refused a URL that is not https: x`, `refused host …` | exit 5 too, with a shorter or other message |
+| Redirect with `<`, `>` or a backtick; redirect or next link with one of `` \|"{}^ `` or a backslash | sends it as written | percent-encodes it, on the same host |
+| Redirect or next link to `mailto:x` or a host with a `%` escape, or a next link `1:2` | `refused a URL that is not https: x`, `refused host …` | exit 5 too, with a shorter or other message |
 | Configured base with a broken `%` escape, `\|` or `\\` in the host | accepts it and tries to connect | exit 5 |
 | Control character other than tab in any response header | ignores it, or refuses a next link | exit 5, `no response (URLError)` |
 | `Content-Length` that is not a number, such as `+5` or `5, 5` | reads the body | exit 5, `no response (URLError)` |
 | `Retry-After` or `x-ratelimit-reset` with `²` or over 308 digits, or `Content-Length` with `²` | exit 1, crash | exit 5 |
-| JSON text that ends right after `\uXXXX` in an open string | message depends on the Python version | `Invalid \uXXXX escape` |
 | Gzip file name or comment of 512 bytes or more | unpacks it | exit 5, `not a valid gzip stream` |
 | Download destination with a NUL byte | `ValueError` | another error |
 
