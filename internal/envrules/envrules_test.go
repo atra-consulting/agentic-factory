@@ -20,6 +20,7 @@ func TestFrameworkAccepts(t *testing.T) {
 		{"speckit", "SPECKIT_X"}, {"speckit", "SPECIFY_X"}, {"bmad", "BMAD_X"}, {"unknown", "DO_NOT_TRACK"},
 		{"openspec", "OPENSPEC_" + strings.Repeat("A", 55)}, // 64 characters
 		{"openspec", "OPENSPEC_TOKENIZER"},
+		// As in SECRET_LIKE: only one segment may follow the secret word.
 		{"openspec", "OPENSPEC_TOKEN_A_B"},
 	} {
 		if why := Framework(c[0], c[1]); why != "" {
