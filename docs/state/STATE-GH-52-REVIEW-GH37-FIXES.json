@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "task_key": "GH-52-REVIEW-GH37-FIXES",
+  "status": "in_progress",
+  "current_step": "4.5",
+  "started": "2026-12-24T21:01:51Z",
+  "updated": "2026-12-24T21:01:51Z",
+  "config": {
+    "input_mode": "freeform",
+    "user_description": "GH-52: Review the GH-37 review fixes a second time",
+    "special_instructions": "Ticket is GitHub issue 52",
+    "ticket_id": "GH-52",
+    "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/52",
+    "branch_name": "gh-52-review-gh37-fixes",
+    "original_branch": "main",
+    "docs_folder": "docs",
+    "workflow_scope": null,
+    "keep_settings": {
+      "prd": "always",
+      "plan": "always",
+      "review": "always",
+      "state": "never"
+    },
+    "keep_files": null,
+    "open_md_setting": "always",
+    "auto_open_md": true,
+    "unattended": true,
+    "profiling_enabled": true,
+    "profile_parent_path": null,
+    "audience": "technical",
+    "audience_source": "global",
+    "git_identity": "karsten@betterprojectsfaster.com (user.email)"
+  },
+  "discovery": {
+    "agents_available": true,
+    "planner_agents": [],
+    "writer_agents": [],
+    "coding_agents": [],
+    "review_agents": [
+      "parity-reviewer",
+      "security-reviewer"
+    ],
+    "test_runner_agents": [],
+    "test_command": "scripts/check.sh",
+    "test_scopes": [],
+    "youtrack_available": false,
+    "youtrack_mcp": null,
+    "youtrack_on_start": null,
+    "youtrack_on_resolve": null
+  },
+  "artifacts": {
+    "prd_skipped": true,
+    "prd_file": null,
+    "plan_file": null,
+    "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-52-REVIEW-GH37-FIXES-20261224T210151Z.json",
+    "pr_url": null,
+    "last_test_run": null,
+    "branch_sync": null,
+    "ci": null,
+    "blocker": null,
+    "critical_findings": []
+  },
+  "delegation": {
+    "assignments": [],
+    "escalations": []
+  },
+  "unattended_log": [],
+  "completed_steps": [],
+  "reference_files_read": [
+    "bpf-plan-and-do-unattended.md",
+    "bpf-plan-and-do-setup.md",
+    "bpf-plan-and-do-delegation.md",
+    "bpf-plan-and-do-profiling.md",
+    "bpf-plan-and-do-audience.md",
+    "bpf-plan-and-do-templates.md"
+  ]
+}
