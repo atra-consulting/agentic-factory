@@ -1,10 +1,10 @@
 {
  "version": 1,
  "task_key": "GH-51-CHECK-SCRIPT",
- "status": "in_progress",
- "current_step": "4.5",
+ "status": "completed",
+ "current_step": "13.2",
  "started": "2026-12-24T20:24:44Z",
- "updated": "2026-12-24T20:24:44Z",
+ "updated": "2026-12-24T20:30:07Z",
  "config": {
   "input_mode": "freeform",
   "user_description": "GH-51: Add one check script for all tests",
@@ -14,14 +14,18 @@
   "branch_name": "gh-51-check-script",
   "original_branch": "main",
   "docs_folder": "docs",
-  "workflow_scope": null,
+  "workflow_scope": "full",
   "keep_settings": {
    "prd": "always",
    "plan": "always",
    "review": "always",
    "state": "never"
   },
-  "keep_files": null,
+  "keep_files": {
+   "plan": true,
+   "review": true,
+   "state": false
+  },
   "open_md_setting": "always",
   "auto_open_md": true,
   "unattended": true,
@@ -51,20 +55,72 @@
  "artifacts": {
   "prd_skipped": true,
   "prd_file": null,
-  "plan_file": null,
+  "plan_file": "docs/plans/PLAN-GH-51-CHECK-SCRIPT.md",
   "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-51-CHECK-SCRIPT-20261224T202444Z.json",
   "pr_url": null,
-  "last_test_run": null,
+  "last_test_run": {
+   "ran_full": true,
+   "scopes_run": [],
+   "runners_run": []
+  },
   "branch_sync": null,
   "ci": null,
   "blocker": null,
   "critical_findings": []
  },
  "delegation": {
-  "assignments": [],
+  "assignments": [
+   {
+    "step": "Plan digest",
+    "agent": "general-purpose",
+    "model": "haiku",
+    "verification": "n/a"
+   },
+   {
+    "step": "Review round 1",
+    "agent": "security-reviewer role",
+    "model": "sonnet",
+    "verification": "fixes + tests"
+   },
+   {
+    "step": "Review round 2",
+    "agent": "security-reviewer role",
+    "model": "sonnet",
+    "verification": "n/a"
+   }
+  ],
   "escalations": []
  },
- "unattended_log": [],
+ "unattended_log": [
+  {
+   "step": "7.5",
+   "checkpoint": "Plan Approval",
+   "choice": "Implement, test, review, create PR, and merge",
+   "reason": "unattended override",
+   "timestamp": "2026-12-24T20:30:07Z"
+  },
+  {
+   "step": "10.3",
+   "checkpoint": "Review findings",
+   "choice": "Fix findings",
+   "reason": "unattended default",
+   "timestamp": "2026-12-24T20:30:07Z"
+  },
+  {
+   "step": "11.1",
+   "checkpoint": "Post-review testing",
+   "choice": "Ran scripts/check.sh and a second review round instead of a manual test",
+   "reason": "no testing agent beyond the reviewer",
+   "timestamp": "2026-12-24T20:30:07Z"
+  },
+  {
+   "step": "12.1",
+   "checkpoint": "Documentation update",
+   "choice": "Generation phases not run",
+   "reason": "they would add generic agents and docs/specs/, outside the ticket",
+   "timestamp": "2026-12-24T20:30:07Z"
+  }
+ ],
  "completed_steps": [],
  "reference_files_read": [
   "bpf-plan-and-do-setup.md",
