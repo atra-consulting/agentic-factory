@@ -1,0 +1,82 @@
+{
+ "meta": {
+  "schema_version": "1.3",
+  "skill": "bpf-review",
+  "skill_version": "1.10.0",
+  "command": "/bpf-review",
+  "mode": "embedded",
+  "task_key": "gh-50-reviewer-agents",
+  "branch": "gh-50-reviewer-agents",
+  "repo": "git@github.com:atra-consulting/ksilz-atra-agent-factory.git",
+  "repo_source": "remote",
+  "started_at": "2026-12-24T19:30:12Z",
+  "ended_at": "2026-12-24T19:33:25Z",
+  "audience": "technical",
+  "audience_source": "global",
+  "git_user": "omitted",
+  "git_user_source": null,
+  "unattended": false,
+  "parent_profile": "docs/profiles/plan-and-do/PROFILE-GH-50-REVIEWER-AGENTS-20261224T192736Z.json"
+ },
+ "reads": [],
+ "dispatches": [
+  {
+   "step": "5.1",
+   "agent": "general-purpose",
+   "model": "opus",
+   "subagent_tokens": 88571,
+   "verdict": "PASS"
+  },
+  {
+   "step": "5.1",
+   "agent": "general-purpose",
+   "model": "opus",
+   "subagent_tokens": 71007,
+   "verdict": "PASS"
+  },
+  {
+   "step": "5.1",
+   "agent": "general-purpose",
+   "model": "opus",
+   "subagent_tokens": null,
+   "verdict": "PASS"
+  }
+ ],
+ "checkpoints": [],
+ "steps": [],
+ "tests": [],
+ "review": {
+  "rounds": 2,
+  "findings": [
+   {
+    "round": 1,
+    "critical": 0,
+    "warning": 6,
+    "suggestion": 4
+   },
+   {
+    "round": 2,
+    "critical": 0,
+    "warning": 1,
+    "suggestion": 3
+   }
+  ],
+  "fix_cycles": 2,
+  "escalations": 0
+ },
+ "tickets": [],
+ "children": [],
+ "totals": {
+  "reference_lines_loaded": 0,
+  "unique_reference_lines": 0,
+  "repeat_ratio": 0,
+  "target_project_lines_loaded": 0,
+  "total_lines_loaded": 0,
+  "dispatches": 3,
+  "subagent_tokens": 159578,
+  "orchestrator_reads": 0,
+  "checkpoints": 0,
+  "wall_clock_s": 193,
+  "blocked": false
+ }
+}
