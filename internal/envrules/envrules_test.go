@@ -20,6 +20,7 @@ func TestFrameworkAccepts(t *testing.T) {
 		{"speckit", "SPECKIT_X"}, {"speckit", "SPECIFY_X"}, {"bmad", "BMAD_X"}, {"unknown", "DO_NOT_TRACK"},
 		{"openspec", "OPENSPEC_" + strings.Repeat("A", 55)}, // 64 characters
 		{"openspec", "OPENSPEC_TOKENIZER"},
+		{"openspec", "OPENSPEC_TOKEN_A_B"},
 	} {
 		if why := Framework(c[0], c[1]); why != "" {
 			t.Errorf("Framework(%q, %q) = %q, want none", c[0], c[1], why)
@@ -39,6 +40,7 @@ func TestFrameworkRefuses(t *testing.T) {
 		{"openspec", "OPENSPEC_X ", badName},
 		{"openspec", "OPENSPEC_X\n", badName},
 		{"openspec", "OPENSPEC_X=1", badName},
+		{"openspec", "OPENSPEC_\nOPENSPEC_X", badName},
 		{"openspec", "OPENSPEC_\u00c9", badName},
 		{"openspec", "OPENSPEC_" + strings.Repeat("A", 56), badName}, // 65 characters
 		{"openspec", "OPENSPEC_TOKEN", secret},
@@ -52,6 +54,8 @@ func TestFrameworkRefuses(t *testing.T) {
 		{"openspec", "OPENSPEC_", openspec},
 		{"openspec", "OPENSPEC", openspec},
 		{"openspec", "PATH", openspec},
+		// The prefix counts only at the start.
+		{"openspec", "LD_OPENSPEC_X", openspec},
 		{"openspec", "NODE_OPTIONS", openspec},
 		{"openspec", "LD_PRELOAD", openspec},
 		{"openspec", "SPECKIT_X", openspec},
@@ -90,11 +94,11 @@ func TestForbidden(t *testing.T) {
 		{"NODE_OPTIONS", "--require x", both, unset},
 		{"HTTPS_PROXY", "http://x", both, unset},
 		{"GIT_CONFIG_COUNT", "1", both, unset},
+		{"OPENSPEC_TOKEN", "1", both, unset},
+		{"openspec_x", "1", both, unset},
 		// Unsetting is allowed for any other name, even a malformed one.
 		{"", "", nil, ""},
 		{"a=b", "", nil, ""},
-		{"OPENSPEC_TOKEN", "1", both, unset},
-		{"openspec_x", "1", both, unset},
 	} {
 		if why := Forbidden(c.name, c.value, c.frameworks); why != c.why {
 			t.Errorf("Forbidden(%q, %q, %v) = %q, want %q", c.name, c.value, c.frameworks, why, c.why)

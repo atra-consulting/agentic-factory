@@ -4,6 +4,7 @@ package approvers
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -63,6 +64,9 @@ func TestParseRefuses(t *testing.T) {
 		{"users:1;2", badSpec},
 		{"users:a/b", badSpec},
 		{"users:*", badSpec},
+		{"users:\u00e9", badSpec},
+		{"group:*", badSpec},
+		{"group:a:b", badSpec},
 		{"group:a,b", badSpec},
 		{"group:a@b", badSpec},
 		{"group:a b", badSpec},
@@ -76,6 +80,21 @@ func TestParseRefuses(t *testing.T) {
 		}
 		if !reflect.DeepEqual(got, Spec{}) {
 			t.Errorf("Parse(%#v) = %+v, want an empty spec", c.value, got)
+		}
+	}
+}
+
+// These specs say who may approve, so no other ASCII character may pass.
+func TestParseCharacterSets(t *testing.T) {
+	for c := rune(0); c < 128; c++ {
+		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' {
+			continue
+		}
+		for prefix, allowed := range map[string]string{"group:a": "._/-", "users:a": "._:@-,"} {
+			value := prefix + string(c) + "b"
+			if _, err := Parse(value); (err == nil) != strings.ContainsRune(allowed, c) {
+				t.Errorf("Parse(%q) error = %v", value, err)
+			}
 		}
 	}
 }

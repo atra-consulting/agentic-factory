@@ -27,6 +27,8 @@ func TestProblemAccepts(t *testing.T) {
 	for _, p := range []string{
 		"", `^[0-9]+$`, `^AH-[0-9]{1,6}$`, `(?:a|b)+?`, `[^]a-z-]`, `[]a]`, `\.\x41\ \n\r\t\f\v`, `[\]\x41]`,
 		`(a{10}){100}`, `a{1000}`, `a{2,}`, `a{0}`, `a\{`, `[{}]`, `a$|b`, `(a$)`, `((a$))|b`, `[$]a`, `\$a`,
+		// A `]` right after `[` or `[^` is a member of the class.
+		`[]**]`, `[^]a**]`, `\x4A\x4a`, `\~`,
 		ShippedLookahead, ShippedLookahead + `(a|b)`, ShippedLookahead + `[|]`, ShippedLookahead + `\|`,
 	} {
 		if why := Problem(p); why != "" {
@@ -54,7 +56,11 @@ func TestProblemRejects(t *testing.T) {
 		{`\é`, "the escape `\\é`"}, {`[\d]`, "the escape `\\d`"}, {`\x4`, "the escape `\\x`"},
 		{`\xzz`, "the escape `\\x`"}, {`\x{41}`, "the escape `\\x`"}, {`a\`, "the escape `\\`"},
 		{`[\`, "the escape `\\`"},
+		{`\x4z`, "the escape `\\x`"}, {"\\\x01", "the escape `\\\x01`"},
+		// A closed class does not hide what follows it.
+		{`[a]\d`, "the escape `\\d`"}, {`[a]**`, twice},
 		// Backreferences.
+		{`(a)\k`, "the escape `\\k`"},
 		{`(a)\1`, "the escape `\\1`"}, {`(?P<x>a)\k<x>`, "`(?P`" + onlyNonCapture},
 		// Lookaround, named groups, inline flags, atomic groups.
 		{`(?=a)`, "`(?=`" + onlyNonCapture}, {`(?!a)`, "`(?!`" + onlyNonCapture},
@@ -67,8 +73,8 @@ func TestProblemRejects(t *testing.T) {
 		{`a{,3}`, badBrace}, {`a{01}`, badBrace}, {`a{`, badBrace}, {`a{x}`, badBrace},
 		{`a{ 2}`, badBrace}, {`a{1000000000}`, badBrace},
 		{`a{1001}`, tooMany}, {`a{1,1001}`, tooMany}, {`a{1001,}`, tooMany},
-		{`(a{100}){100}`, tooMany}, {`((a{10}){10}){11}`, tooMany}, {`(?:b|a{100}){11}`, tooMany},
-		{`a**`, twice}, {`a*??`, twice}, {`a+*`, twice}, {`a?{2}`, twice}, {`a{2}{2}`, twice},
+		{`(a{100}){100}`, tooMany}, {`(a{100}b){11}`, tooMany}, {`((a{10}){10}){11}`, tooMany}, {`(?:b|a{100}){11}`, tooMany},
+		{`a**`, twice}, {`a*?+`, twice}, {`a*??`, twice}, {`a+*`, twice}, {`a?{2}`, twice}, {`a{2}{2}`, twice},
 		{`a*+`, "a possessive repeat"}, {`a++`, "a possessive repeat"}, {`x{2}+`, "a possessive repeat"},
 		{`*a`, "`*` with nothing to repeat"}, {`^*`, "`*` with nothing to repeat"},
 		{`a|+`, "`+` with nothing to repeat"}, {`(?:?)`, "`?` with nothing to repeat"},
@@ -85,6 +91,7 @@ func TestProblemRejects(t *testing.T) {
 		{ShippedLookahead + "+", "a repeat of the archive lookahead"},
 		{ShippedLookahead + "{2}", "a repeat of the archive lookahead"},
 		{ShippedLookahead + "a|b", topBar},
+		{ShippedLookahead + "(a)|b", topBar},
 		{"x" + ShippedLookahead, "`(?!`" + onlyNonCapture},
 		{ShippedLookahead + `(?!x)`, "`(?!`" + onlyNonCapture},
 		{"^openspec/changes/(?!other/)", "`(?!`" + onlyNonCapture},
@@ -112,13 +119,13 @@ func TestShippedPatternsCompile(t *testing.T) {
 }
 
 func TestCompileRefuses(t *testing.T) {
-	for _, p := range []string{strings.Repeat("a", MaxLen+1), "(", "a)", "[", "[z-a]", "a{3,2}"} {
+	for _, p := range []string{strings.Repeat("a", 1001), "(", "a)", "[", "[z-a]", "a{3,2}"} {
 		if r, why := Compile(p, false); r != nil || why == "" {
 			t.Errorf("Compile(%q) = %v, %q, want a problem", p, r, why)
 		}
 	}
 	// The limit counts characters, not bytes.
-	compile(t, strings.Repeat("é", MaxLen), false)
+	compile(t, strings.Repeat("é", 1000), false)
 }
 
 func TestMatching(t *testing.T) {
@@ -140,6 +147,9 @@ func TestMatching(t *testing.T) {
 		{`(a$)|b$`, false, "b\n", true, false},
 		{`a[$]`, false, "a$", true, true},
 		{`a\$`, false, "a$", true, true},
+		// Only a newline: no other space may follow.
+		{`a$`, false, "a ", false, false},
+		{`a$`, false, "a\r", false, false},
 		// Python's IGNORECASE: İ and ı match i.
 		{`^ci$`, true, "cİ", true, true},
 		{`^ci$`, true, "cı", true, true},
@@ -158,6 +168,8 @@ func TestMatching(t *testing.T) {
 		{ShippedLookahead, true, "openspec/changes/arch\u0131ve/a", false, false},
 		{ShippedLookahead, false, "openspec/changes/x/a", true, false},
 		{ShippedLookahead, false, "openspec/changes/archived/a", true, false},
+		// Only the archive folder at the start of the path is excluded.
+		{ShippedLookahead, false, "openspec/changes/x/openspec/changes/archive/a", true, false},
 		{ShippedLookahead, false, "openspec/changes/archive/a", false, false},
 		{ShippedLookahead, false, "openspec/changes/Archive/a", true, false},
 		{ShippedLookahead, true, "openspec/changes/Archive/a", false, false},
