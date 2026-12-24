@@ -1,0 +1,101 @@
+{
+  "meta": {
+    "schema_version": "1.3",
+    "skill": "bpf-review",
+    "skill_version": "1.10.0",
+    "command": "/bpf-review",
+    "mode": "embedded",
+    "task_key": "gh-36-go-config-markers",
+    "branch": "gh-36-go-config-markers",
+    "repo": "https://github.com/atra-consulting/ksilz-atra-agent-factory.git",
+    "repo_source": "remote",
+    "started_at": "2026-12-24T01:49:11Z",
+    "ended_at": "2026-12-24T01:50:18Z",
+    "audience": "technical",
+    "audience_source": "global",
+    "git_user": "ksilz@outlook.com",
+    "git_user_source": "user.email",
+    "unattended": false,
+    "parent_profile": "/Users/karsten/workspaces/claude/ksilz-atra-agent-factory/docs/profiles/plan-and-do/PROFILE-GH-36-GO-CONFIG-MARKERS-20261223T185807Z.json"
+  },
+  "reads": [
+    {
+      "step": "1.8",
+      "file": "bpf-review-profiling.md",
+      "lines": 435,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    },
+    {
+      "step": "3.4",
+      "file": "bpf-review-templates.md",
+      "lines": 159,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    },
+    {
+      "step": "5.1",
+      "file": "bpf-review-checklist.md",
+      "lines": 47,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    }
+  ],
+  "dispatches": [],
+  "checkpoints": [],
+  "steps": [
+    {
+      "step": "5",
+      "started_at": "2026-12-24T01:49:11Z",
+      "ended_at": "2026-12-24T01:50:18Z",
+      "duration_s": 67
+    }
+  ],
+  "tests": [],
+  "review": {
+    "rounds": 1,
+    "findings": [
+      {
+        "round": 1,
+        "critical": 0,
+        "warning": 1,
+        "suggestion": 2
+      }
+    ],
+    "fix_cycles": 0,
+    "escalations": 0
+  },
+  "tickets": [],
+  "children": [],
+  "totals": {
+    "reference_lines_loaded": 641,
+    "unique_reference_lines": 641,
+    "repeat_ratio": 0,
+    "target_project_lines_loaded": 0,
+    "total_lines_loaded": 641,
+    "dispatches": 0,
+    "subagent_tokens": 0,
+    "orchestrator_reads": 3,
+    "checkpoints": 0,
+    "wall_clock_s": 67,
+    "blocked": false
+  }
+}
