@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Run every check. CI and developers use this one script.
+#
+#   scripts/check.sh          all checks
+#   scripts/check.sh python   Python tests, including the outside-in tests on the Python program
+#   scripts/check.sh go       gofmt, go vet, go test, outside-in tests on the Go program
+#
+# Any failing step fails the script.
+set -euo pipefail
+
+# The ported parts (ADR-0035). Add a module when its commands are ported.
+GO_MODULES=(test_version test_usage 'test_config*' test_formats test_parity test_connections)
+
+check_python() {
+  echo "== Python tests"
+  # A leftover variable would point these tests at another program.
+  env -u FACTORY_UNDER_TEST -u FACTORY_PROBE python3 -I -m unittest discover -s tests -t .
+}
+
+check_go() {
+  local unformatted module
+  echo "== gofmt"
+  unformatted=$(gofmt -l .)
+  if [ -n "$unformatted" ]; then
+    printf 'Not formatted:\n%s\n' "$unformatted" >&2
+    exit 1
+  fi
+  echo "== go vet"
+  go vet ./...
+  echo "== go test"
+  go test ./...
+
+  # Same flags as the release build. The probe is test only; never release it.
+  echo "== Build the Go program and the probe"
+  build_dir=$(mktemp -d)
+  trap 'rm -rf "$build_dir"' EXIT
+  CGO_ENABLED=0 go build -trimpath -o "$build_dir/factory" ./cmd/factory
+  go build -o "$build_dir/factory-probe" ./cmd/factory-probe
+
+  for module in "${GO_MODULES[@]}"; do
+    echo "== Outside-in tests on the Go program: $module"
+    FACTORY_UNDER_TEST="$build_dir/factory" FACTORY_PROBE="$build_dir/factory-probe" \
+      python3 -I -m unittest discover -s tests -t . -p "$module.py"
+  done
+}
+
+usage() {
+  echo "usage: scripts/check.sh [python|go]" >&2
+  exit 1
+}
+
+[ "$#" -le 1 ] || usage
+unset CDPATH
+cd -- "$(dirname -- "$0")/.."
+
+case "${1-all}" in
+  all) check_python; check_go ;;
+  python) check_python ;;
+  go) check_go ;;
+  *) usage ;;
+esac
