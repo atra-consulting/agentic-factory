@@ -68,7 +68,7 @@ GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 
 | `scripts/export_shipped.py` | Writes `internal/shipped/shipped.json` from `factory/shipped.py`. Run it after a change there. |
 | `tests/fixtures/github/` | Hand-written GitHub responses. Spike S3 replaces them with recorded ones. |
 | `AGENTS.md`, `CLAUDE.md` | Context and rules for coding agents. `CLAUDE.md` imports `AGENTS.md` and lists the reviewers. |
-| `.claude/agents/` | Read-only reviewers: Python and Go parity, security. |
+| `.claude/agents/` | Reviewers with no edit tool: Python and Go parity, security. `Bash` can still write; read-only is an instruction. |
 
 ## Commands
 
