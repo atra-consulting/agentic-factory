@@ -3,7 +3,9 @@ package httpclient
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -15,14 +17,18 @@ import (
 // Request is one attempt. Headers keep their order.
 type Request struct {
 	Method, URL string
-	Headers     [][2]string
-	Body        []byte // nil: no body
+	Headers     func() [][2]string // a func, so that no print can show the token
+	Body        []byte             // nil: no body
 	Timeout     time.Duration
+}
+
+func hidden(headers [][2]string) func() [][2]string {
+	return func() [][2]string { return headers }
 }
 
 // Header returns the first value of name, ignoring case.
 func (r *Request) Header(name string) (string, bool) {
-	for _, h := range r.Headers {
+	for _, h := range r.Headers() {
 		if strings.EqualFold(h[0], name) {
 			return h[1], true
 		}
@@ -31,10 +37,15 @@ func (r *Request) Header(name string) (string, bool) {
 }
 
 // String leaves out headers and body: they can hold the token.
+// Limit: fmt calls no method on an unexported field, so a Request held in one
+// still prints its URL, and a codeload URL has a token in its query.
 func (r Request) String() string { return r.Method + " " + pathOnly(r.URL) }
 
-// GoString does the same for %#v.
-func (r Request) GoString() string { return r.String() }
+// Format prints String for every verb: %d and %t would show the fields.
+func (r Request) Format(f fmt.State, _ rune) { io.WriteString(f, r.String()) }
+
+// MarshalJSON keeps headers and body out of JSON and of structured logs.
+func (r Request) MarshalJSON() ([]byte, error) { return json.Marshal(r.String()) }
 
 // Response is what came back. Header names are lower case.
 type Response struct {
@@ -154,7 +165,7 @@ func (t *netTransport) Send(r *Request) (*Response, error) {
 		stop()
 		return nil, &SendError{"ValueError"}
 	}
-	for _, h := range r.Headers {
+	for _, h := range r.Headers() {
 		req.Header.Set(h[0], h[1])
 	}
 	raw, err := t.rt.RoundTrip(req)

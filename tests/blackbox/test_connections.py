@@ -312,6 +312,96 @@ class RedirectTest(Connected):
         self.refused("get", "/none", says="no Location")
 
 
+class SecondReviewTest(Connected):
+    """GitHub issue #52: the second review of the GH-37 fixes."""
+
+    def test_a_cut_error_message_keeps_no_part_of_the_token(self):
+        message = "a" * 170 + TOKEN + "tail"
+        self.fake.json(f"GET {GH}/x", {"message": message}, 404)
+        self.fake.json(f"POST {GH}/graphql", {"errors": [{"message": message}]})
+        for call in (["get", "/x"], ["graphql", "q", {}]):
+            with self.subTest(call[0]):
+                result = self.run_calls(call)["results"][0]
+                self.assertIn("a" * 170 + "[redacted]tail", result["error"])
+                self.assertNotIn(TOKEN[:12], result["error"])
+
+    def test_a_redirect_with_a_non_ascii_path_is_not_followed(self):
+        self.fake.on(f"GET {GH}/r", Answer(302, headers={"Location": f"{API}/\xe4"}))
+        self.refused("get", "/r")
+        self.assertEqual(self.routes(), [f"GET {GH}/r"])
+
+    def test_date_forms_of_retry_after(self):
+        # NOW is Fri, 15 Jan 2027 08:00:00 GMT.
+        day = "Fri, 15 Jan 2027"
+        cases = {
+            f"{day} 08:00:30 Z": 30, f"{day} 08:00:30 CET": 30, f"{day} 08:00:30 JST": 30,
+            "Fri, 15-Jan-2027 08:00:30 GMT": 30, "Fri, 15-Jan-27 08:00:30 GMT": 30,
+            "Fri, 15 January 2027 08:00:30 GMT": 30, "Fri Jan 15 08:00:30 GMT 2027": 30,
+            "Fri 15 Jan 2027 08:00:30 GMT": 30, f"{day} 08:00:30 +01:00": 30,
+            f"{day} 08.00.30 GMT": 30, f"{day} 09:00:30 +0100": 30,
+            "Jan 15 2027 08:00:30": 30,
+            # Not a date: the normal backoff.
+            f"{day} 08:00:30.5 GMT": 1, f"{day} 08:00:30 +2400": 1, "Fri, 30 Feb 2027 08:00:30 GMT": 1,
+            f"{day} 24:00:00 GMT": 1, "soon": 1,
+        }
+        for number, (value, wait) in enumerate(cases.items()):
+            self.fake.on(f"GET {GH}/d{number}", Answer(429, headers={"Retry-After": value}), doc({}))
+            with self.subTest(value):
+                self.assertEqual(self.run_calls(["get", f"/d{number}"])["sleeps"], [wait])
+
+    def test_other_forms_of_a_next_link_never_truncate(self):
+        forms = ('Rel="next"', "REL=next", 'rel="NEXT"', '''title*=UTF-8''a; rel="next"''',
+                 'x1=a; rel="next"', 'title="a\\"b"; rel="next"', ';; rel="next"', 'crossorigin; rel="next"')
+        for number, params in enumerate(forms):
+            path = f"/l{number}"
+            link = f"<{API}{path}?page=2>; {params}"
+            self.fake.on(f"GET {GH}{path}?per_page=100", doc([1], headers={"Link": link}))
+            self.fake.on(f"GET {GH}{path}?page=2", doc([2]))
+            with self.subTest(params):
+                self.assertEqual(self.ok("paginate", path, None, 5), [1, 2])
+
+    def test_a_graphql_error_type_that_is_no_text_is_ignored(self):
+        for kind in ([1], {}, ["NOT_FOUND"]):
+            self.fake.json(f"POST {GH}/graphql", {"errors": [{"type": kind, "message": "odd"}]})
+            with self.subTest(kind):
+                self.refused("graphql", "q", {}, says="POST /graphql: odd")
+
+    def test_bytes_that_are_not_utf8_in_an_error_message(self):
+        for number, (raw, shown) in enumerate(((b"a\xff\xffb", "a??b"), (b"a\xe2\x82b", "a?b"),
+                                               (b"a\xed\xa0\x80b", "a???b"), (b"a\xf0\x9f\x98b", "a?b"))):
+            self.fake.on(f"GET {GH}/u{number}", Answer(401, b'{"message":"' + raw + b'"}'))
+            with self.subTest(raw):
+                result = self.refused("get", f"/u{number}")
+                self.assertTrue(result["error"].endswith(f": status 401: {shown}"), result)
+
+    def test_a_byte_order_mark(self):
+        self.fake.on(f"GET {GH}/x", Answer(200, b"\xef\xbb\xbf{}"))
+        self.refused("get", "/x", says="GET api.github.com/x: not valid JSON: Unexpected UTF-8 BOM (decode using utf-8-sig) "
+                                    "at line 1, column 1")
+
+    def test_a_short_body_that_is_no_gzip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for number, body in enumerate((b"xy", b"abc", b"\x1fx")):
+                self.fake.on(f"GET {GH}/g{number}", Answer(200, body))
+                dest = Path(tmp) / f"d{number}"
+                with self.subTest(body):
+                    self.refused("download", f"/g{number}", str(dest), 100, [], True,
+                                 says="not a valid gzip stream")
+                    self.assertFalse(dest.exists())
+
+
+class HostLookAlikeTest(Connected):
+    def test_a_fork_spelled_with_the_kelvin_sign_is_dropped(self):
+        first = json.loads(fixture("pulls-for-head.json"))[0]
+        first["head"].update(ref="factory/7", repo={"full_name": "example-org/\u212ait"})
+        query = urllib.parse.urlencode([("per_page", 100), ("head", "example-org:factory/7"),
+                                        ("state", "all"), ("sort", "created"), ("direction", "asc")])
+        self.fake.on(f"GET {GH}/repos/example-org/kit/pulls?{query}", doc([first]))
+        out = self.run_calls(["list_pulls_for_head", "factory/7"], adapter="host",
+                             options={"repo": "example-org/kit"})["results"][0]
+        self.assertEqual(out, {"ok": []})
+
+
 class GraphQLTest(Connected):
     route = f"POST {GH}/graphql"
 

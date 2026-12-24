@@ -1,0 +1,117 @@
+{
+  "meta": {
+    "schema_version": "1.3",
+    "skill": "bpf-plan-and-do",
+    "skill_version": "1.22.0",
+    "command": "/bpf-plan-and-do",
+    "mode": "single",
+    "task_key": "GH-52-REVIEW-GH37-FIXES",
+    "branch": "gh-52-review-gh37-fixes",
+    "repo": "git@github.com:atra-consulting/ksilz-atra-agent-factory.git",
+    "repo_source": "remote",
+    "started_at": "2026-12-24T21:01:51Z",
+    "ended_at": "2026-12-24T21:31:34Z",
+    "audience": "technical",
+    "audience_source": "global",
+    "git_user": "unresolved",
+    "git_user_source": null,
+    "unattended": true,
+    "parent_profile": null
+  },
+  "reads": [],
+  "dispatches": [
+    {
+      "step": "8.1",
+      "slice": "security review",
+      "agent": "general-purpose",
+      "model": "opus",
+      "subagent_tokens": 158209,
+      "duration_s": 230,
+      "verdict": "PASS",
+      "attempt": 1,
+      "escalated_from": null
+    },
+    {
+      "step": "8.1",
+      "slice": "parity review",
+      "agent": "general-purpose",
+      "model": "opus",
+      "subagent_tokens": 173657,
+      "duration_s": 350,
+      "verdict": "PASS",
+      "attempt": 1,
+      "escalated_from": null
+    },
+    {
+      "step": "8.1",
+      "slice": "re-review and closure",
+      "agent": "general-purpose",
+      "model": "opus",
+      "subagent_tokens": 186125,
+      "duration_s": null,
+      "verdict": "PASS",
+      "attempt": 1,
+      "escalated_from": null
+    },
+    {
+      "step": "10.1",
+      "slice": "code and test quality",
+      "agent": "general-purpose",
+      "model": "sonnet",
+      "subagent_tokens": 71210,
+      "duration_s": 51,
+      "verdict": "PASS",
+      "attempt": 1,
+      "escalated_from": null
+    }
+  ],
+  "checkpoints": [
+    {
+      "step": "7.5",
+      "name": "Plan Approval",
+      "choice": "Implement, test, review, create PR, and merge",
+      "delegate_offered": false,
+      "delegate_taken": false,
+      "wait_s": 0
+    }
+  ],
+  "steps": [],
+  "tests": [
+    {
+      "step": "9.1",
+      "kind": "full",
+      "command": "scripts/check.sh",
+      "runner_agent": null,
+      "verdict": "PASS",
+      "duration_s": null
+    }
+  ],
+  "review": {
+    "rounds": 1,
+    "findings": [
+      {
+        "round": 1,
+        "critical": 0,
+        "warning": 0,
+        "suggestion": 1
+      }
+    ],
+    "fix_cycles": 1,
+    "escalations": 0
+  },
+  "tickets": [],
+  "children": [],
+  "totals": {
+    "reference_lines_loaded": 0,
+    "unique_reference_lines": 0,
+    "repeat_ratio": 0,
+    "target_project_lines_loaded": 0,
+    "total_lines_loaded": 0,
+    "dispatches": 4,
+    "subagent_tokens": 589201,
+    "orchestrator_reads": 0,
+    "checkpoints": 1,
+    "wall_clock_s": 1783,
+    "blocked": false
+  }
+}

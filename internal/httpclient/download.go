@@ -123,7 +123,9 @@ func (c *Client) gunzip(out io.Writer, source io.Reader, limit int64, what strin
 	}
 	buffered := bufio.NewReaderSize(source, chunkSize) // gzip reads no further than it needs
 	// Go ignores the reserved flag bits; zlib refuses them.
-	if head, _ := buffered.Peek(4); len(head) == 4 && head[3]&0xe0 != 0 {
+	// zlib also names a wrong start at once; Go would call a short body truncated.
+	head, _ := buffered.Peek(4)
+	if len(head) >= 2 && (head[0] != 0x1f || head[1] != 0x8b) || len(head) == 4 && head[3]&0xe0 != 0 {
 		return 0, c.failf("%s: not a valid gzip stream", what)
 	}
 	unpacked, err := gzip.NewReader(buffered)

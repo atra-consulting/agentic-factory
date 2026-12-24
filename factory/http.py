@@ -152,16 +152,24 @@ class UrllibTransport:
 # --- Helpers ----------------------------------------------------------------
 
 
+_PARAM_NAME = r'[^;,=\s"<>]+'
+_QUOTED = r'"(?:[^"\\]|\\.)*"'
+
+
 def parse_link_header(value: str | None) -> dict[str, str]:
     """`<url>; rel="next", <url>; rel="last"` to {"next": url, "last": url}."""
     out: dict[str, str] = {}
     if not value:
         return out
-    for part in re.finditer(r'<([^>]*)>((?:\s*;\s*[a-zA-Z]+\s*=\s*(?:"[^"]*"|[^;,\s]+))*)', value):
+    # All well-formed parameter forms are read, so that none hides a `rel`. A
+    # malformed header is read as far as it goes and can still end a list early.
+    for part in re.finditer(rf'<([^<>]*)>((?:\s*;(?:\s*{_PARAM_NAME}(?:\s*=\s*(?:{_QUOTED}|[^;,\s]*))?)?)*)', value):
         url, params = part.group(1), part.group(2)
-        for m in re.finditer(r';\s*rel\s*=\s*(?:"([^"]*)"|([^;,\s]+))', params):
-            for rel in (m.group(1) or m.group(2) or "").split():
-                out.setdefault(rel, url)
+        for m in re.finditer(rf';\s*({_PARAM_NAME})\s*=\s*(?:({_QUOTED})|([^;,\s]+))', params):
+            if m.group(1).lower() != "rel":
+                continue
+            for rel in (m.group(2)[1:-1] if m.group(2) else m.group(3)).split():
+                out.setdefault(rel.lower(), url)
     return out
 
 
@@ -376,8 +384,11 @@ class HttpClient:
             return ""
         if not isinstance(msg, str):
             return ""
-        msg = re.sub(r"[^\x20-\x7e]", "?", msg)[:200]
-        return f": {msg}"
+        return f": {self._short(msg)}"
+
+    def _short(self, message: str) -> str:
+        """One line of at most 200 characters. Redacted before the cut: a cut token no longer matches."""
+        return re.sub(r"[^\x20-\x7e]", "?", self.redact(message))[:200]
 
     # --- Reading ---
 
@@ -464,9 +475,9 @@ class HttpClient:
             raise self._fail(HttpError, "POST /graphql: expected an object")
         errors = payload.get("errors")
         if errors:
-            types = {e.get("type") for e in errors if isinstance(e, dict)}
+            types = {e["type"] for e in errors if isinstance(e, dict) and isinstance(e.get("type"), str)}
             first = errors[0].get("message") if isinstance(errors[0], dict) else None
-            detail = re.sub(r"[^\x20-\x7e]", "?", first)[:200] if isinstance(first, str) else "error"
+            detail = self._short(first) if isinstance(first, str) else "error"
             if "NOT_FOUND" in types:
                 raise self._fail(NotFound, f"POST /graphql: not found: {detail}")
             if "FORBIDDEN" in types:

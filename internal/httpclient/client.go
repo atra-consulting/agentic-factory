@@ -8,12 +8,12 @@
 package httpclient
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
 	"math"
 	"math/big"
-	"net/mail"
 	"net/url"
 	"regexp"
 	"slices"
@@ -93,7 +93,7 @@ type Client struct {
 	BaseURL   string
 	GitHub    bool
 	host      string
-	token     string
+	token     func() string // a func, so that no print of the client can show it
 	transport Transport
 	o         Options
 }
@@ -133,7 +133,7 @@ func New(baseURL, token string, transport Transport, o Options) (*Client, error)
 	if o.Now == nil {
 		o.Now = func() float64 { return float64(time.Now().UnixNano()) / 1e9 }
 	}
-	return &Client{strings.TrimRight(baseURL, "/"), !o.Plain, strings.ToLower(u.Hostname()), token, transport, o}, nil
+	return &Client{strings.TrimRight(baseURL, "/"), !o.Plain, strings.ToLower(u.Hostname()), func() string { return token }, transport, o}, nil
 }
 
 // String and GoString keep the token out of every print.
@@ -143,7 +143,7 @@ func (c Client) String() string { return "HttpClient(" + pycompat.Repr(c.BaseURL
 func (c Client) GoString() string { return c.String() }
 
 // Redact removes the token. Every message and log line passes through here.
-func (c *Client) Redact(text string) string { return strings.ReplaceAll(text, c.token, "[redacted]") }
+func (c *Client) Redact(text string) string { return strings.ReplaceAll(text, c.token(), "[redacted]") }
 
 func (c *Client) emit(format string, a ...any) {
 	if c.o.Log != nil {
@@ -206,6 +206,11 @@ func pathOnly(raw string) string {
 	return strings.ToLower(u.Hostname()) + u.EscapedPath()
 }
 
+// plainText says whether s holds printable ASCII only, and no space.
+func plainText(s string) bool {
+	return !strings.ContainsFunc(s, func(r rune) bool { return r <= ' ' || r > '~' })
+}
+
 // ascii says whether s holds ASCII only.
 func ascii(s string) bool {
 	return !strings.ContainsFunc(s, func(r rune) bool { return r > unicode.MaxASCII })
@@ -215,7 +220,7 @@ func (c *Client) checkURL(raw string, allowed []string) (string, error) {
 	// url.Parse would escape a space or a non-ASCII byte. urllib sends nothing
 	// for such a URL.
 	u, err := url.Parse(raw)
-	if err != nil || strings.ContainsFunc(raw, func(r rune) bool { return r <= ' ' || r > '~' }) {
+	if err != nil || !plainText(raw) {
 		return "", c.failf("refused a malformed URL")
 	}
 	port := u.Port()
@@ -253,39 +258,12 @@ func (c *Client) headers(host, accept string, hasBody bool) [][2]string {
 		headers = append(headers, [2]string{"Content-Type", "application/json"})
 	}
 	if host == c.host {
-		headers = append(headers, [2]string{"Authorization", "Bearer " + c.token})
+		headers = append(headers, [2]string{"Authorization", "Bearer " + c.token()})
 	}
 	return headers
 }
 
 var digits = regexp.MustCompile(`^[0-9]+$`)
-
-var zoneOffsets = map[string]string{"UT": "+0000", "UTC": "+0000", "GMT": "+0000",
-	"EST": "-0500", "EDT": "-0400", "CST": "-0600", "CDT": "-0500",
-	"MST": "-0700", "MDT": "-0600", "PST": "-0800", "PDT": "-0700"}
-
-// httpDate reads the date forms Python's parsedate_to_datetime takes: RFC
-// 5322, RFC 850 and asctime. A date without a zone is UTC. A zone name is
-// turned into its offset first: Go would read an unknown name as UTC.
-func httpDate(text string) (time.Time, bool) {
-	words := pycompat.Fields(text)
-	if len(words) > 0 {
-		if offset, ok := zoneOffsets[strings.ToUpper(words[len(words)-1])]; ok {
-			words[len(words)-1] = offset
-		}
-	}
-	text = strings.Join(words, " ")
-	if when, err := mail.ParseDate(text); err == nil {
-		return when, true
-	}
-	for _, layout := range []string{"Monday, 02-Jan-06 15:04:05 -0700", "Mon Jan 2 15:04:05 2006",
-		"Mon, 2 Jan 2006 15:04:05", "2 Jan 2006 15:04:05"} {
-		if when, err := time.Parse(layout, text); err == nil {
-			return when, true
-		}
-	}
-	return time.Time{}, false
-}
 
 // wait is the seconds to wait before a retry, from Retry-After or the
 // rate-limit headers.
@@ -303,7 +281,7 @@ func (c *Client) wait(r *Response) (float64, bool) {
 		if !ok {
 			return 0, false
 		}
-		return math.Max(0, float64(when.Unix())-c.o.Now()), true
+		return math.Max(0, float64(when)-c.o.Now()), true
 	}
 	if pycompat.Strip(r.Header["x-ratelimit-remaining"]) == "0" {
 		reset := pycompat.Strip(r.Header["x-ratelimit-reset"])
@@ -350,7 +328,7 @@ func (c *Client) send(method, target string, body []byte, accept string, idempot
 		if err != nil {
 			return nil, err
 		}
-		resp, err := c.transport.Send(&Request{method, target, c.headers(host, accept, body != nil), body, timeout})
+		resp, err := c.transport.Send(&Request{method, target, hidden(c.headers(host, accept, body != nil)), body, timeout})
 		if err != nil {
 			reason := errorName(err)
 			if idempotent && attempt < c.o.Attempts {
@@ -378,11 +356,12 @@ func (c *Client) send(method, target string, body []byte, accept string, idempot
 				return nil, c.fail(KindHTTP, status, "%s: refused a redirect of a %s request", what, method)
 			}
 			from, err := url.Parse(target)
-			if err != nil {
+			// Checked before the join: Parse would escape a non-ASCII character.
+			if err != nil || !plainText(location) {
 				return nil, c.failf("refused a malformed URL")
 			}
 			next, err := from.Parse(location)
-			if err != nil || strings.Contains(location, " ") {
+			if err != nil {
 				return nil, c.failf("refused a malformed URL")
 			}
 			if _, err := c.checkURL(next.String(), allowed); err != nil {
@@ -407,7 +386,7 @@ func (c *Client) send(method, target string, body []byte, accept string, idempot
 			}
 			continue
 		}
-		detail := errorDetail(resp)
+		detail := c.errorDetail(resp)
 		switch {
 		case limited:
 			return nil, c.fail(KindHTTP, status, "%s: rate limited (status %d)%s", what, status, detail)
@@ -420,10 +399,11 @@ func (c *Client) send(method, target string, body []byte, accept string, idempot
 	}
 }
 
-// printable replaces every rune outside space to tilde, and keeps 200.
-func printable(s string) string {
+// short is one line of at most 200 characters: every rune outside space to
+// tilde is replaced. It redacts before the cut: a cut token no longer matches.
+func (c *Client) short(s string) string {
 	out := []byte{}
-	for _, r := range s {
+	for _, r := range c.Redact(s) {
 		if len(out) == 200 {
 			break
 		}
@@ -435,14 +415,57 @@ func printable(s string) string {
 	return string(out)
 }
 
+// replaceInvalid is Python's decode("utf-8", "replace"): one U+FFFD for each
+// longest start of a sequence that goes wrong. ToValidUTF8 merges whole runs.
+func replaceInvalid(raw []byte) string {
+	var out strings.Builder
+	for len(raw) > 0 {
+		r, n := utf8.DecodeRune(raw)
+		if r == utf8.RuneError && n == 1 {
+			n = brokenLength(raw)
+		}
+		out.WriteRune(r)
+		raw = raw[n:]
+	}
+	return out.String()
+}
+
+// brokenLength is how many bytes of an invalid sequence belong together.
+func brokenLength(raw []byte) int {
+	lead, low, high, size := raw[0], byte(0x80), byte(0xbf), 0
+	switch {
+	case lead >= 0xc2 && lead <= 0xdf:
+		size = 2
+	case lead >= 0xe0 && lead <= 0xef:
+		size = 3
+	case lead >= 0xf0 && lead <= 0xf4:
+		size = 4
+	}
+	switch lead {
+	case 0xe0:
+		low = 0xa0
+	case 0xed:
+		high = 0x9f
+	case 0xf0:
+		low = 0x90
+	case 0xf4:
+		high = 0x8f
+	}
+	n := 1
+	for n < size && n < len(raw) && raw[n] >= low && raw[n] <= high {
+		n, low, high = n+1, 0x80, 0xbf
+	}
+	return n
+}
+
 // errorDetail is GitHub's `message` field, short and on one line. Data, never trusted.
-func errorDetail(r *Response) string {
+func (c *Client) errorDetail(r *Response) string {
 	defer r.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(r.Body, 4096))
 	if err != nil {
 		return ""
 	}
-	v, err := strictjson.Parse(strings.ToValidUTF8(string(raw), "\uFFFD"))
+	v, err := strictjson.Parse(replaceInvalid(raw))
 	if err != nil {
 		return ""
 	}
@@ -451,7 +474,7 @@ func errorDetail(r *Response) string {
 	if !ok {
 		return ""
 	}
-	return ": " + printable(msg)
+	return ": " + c.short(msg)
 }
 
 func declaredLength(r *Response) (int64, bool) {
@@ -541,6 +564,10 @@ func (c *Client) RequestJSON(method, target string, call Call) (*JSONResponse, e
 	if !utf8.Valid(raw) {
 		return nil, c.fail(KindHTTP, resp.Status, "%s: response is not UTF-8", what)
 	}
+	if bytes.HasPrefix(raw, []byte("\uFEFF")) {
+		return nil, c.fail(KindHTTP, resp.Status, "%s: not valid JSON: Unexpected UTF-8 BOM (decode using utf-8-sig) "+
+			"at line 1, column 1", what)
+	}
 	if out.Data, err = strictjson.Parse(string(raw)); err != nil {
 		return nil, c.fail(KindHTTP, resp.Status, "%s: %s", what, err)
 	}
@@ -556,20 +583,33 @@ func (c *Client) Get(path string, params *strictjson.Object) (any, error) {
 	return resp.Data, nil
 }
 
+// All well-formed parameter forms are read, so that none hides a `rel`. A
+// malformed header is read as far as it goes and can still end a list early.
 var (
-	space    = "[" + pycompat.SpaceClass + "]*"
-	linkPart = regexp.MustCompile(`<([^>]*)>((?:` + space + `;` + space + `[a-zA-Z]+` + space + `=` + space +
-		`(?:"[^"]*"|[^;,` + pycompat.SpaceClass + `]+))*)`)
-	linkRel = regexp.MustCompile(`;` + space + `rel` + space + `=` + space +
-		`(?:"([^"]*)"|([^;,` + pycompat.SpaceClass + `]+))`)
+	space     = "[" + pycompat.SpaceClass + "]*"
+	paramName = `[^;,="<>` + pycompat.SpaceClass + `]+`
+	quoted    = `"(?:[^"\\]|\\(?-s:.))*"`
+	bare      = `[^;,` + pycompat.SpaceClass + `]`
+	linkPart  = regexp.MustCompile(`<([^<>]*)>((?:` + space + `;(?:` + space + paramName + `(?:` + space + `=` + space +
+		`(?:` + quoted + `|` + bare + `*))?)?)*)`)
+	linkParam = regexp.MustCompile(`;` + space + `(` + paramName + `)` + space + `=` + space +
+		`(?:(` + quoted + `)|(` + bare + `+))`)
 )
 
 // ParseLinkHeader turns `<url>; rel="next"` into {"next": url}.
 func ParseLinkHeader(value string) map[string]string {
 	out := map[string]string{}
 	for _, part := range linkPart.FindAllStringSubmatch(value, -1) {
-		for _, m := range linkRel.FindAllStringSubmatch(part[2], -1) {
-			for _, rel := range pycompat.Fields(m[1] + m[2]) {
+		for _, m := range linkParam.FindAllStringSubmatch(part[2], -1) {
+			if strings.ToLower(m[1]) != "rel" {
+				continue
+			}
+			value := m[3]
+			if m[2] != "" {
+				value = m[2][1 : len(m[2])-1]
+			}
+			for _, rel := range pycompat.Fields(value) {
+				rel = strings.ToLower(rel)
 				if _, seen := out[rel]; !seen {
 					out[rel] = part[1]
 				}
@@ -669,7 +709,7 @@ func (c *Client) GraphQL(query string, variables *strictjson.Object) (*strictjso
 			first, _ = errs[0].(*strictjson.Object)
 		}
 		if msg, ok := first.Value("message").(string); ok {
-			detail = printable(msg)
+			detail = c.short(msg)
 		}
 		switch {
 		case types["NOT_FOUND"]:
