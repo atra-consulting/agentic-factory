@@ -30,7 +30,7 @@ Shell state is lost between Bash calls. Start every call with these lines. In th
 
 ```bash
 tmp=<the folder>
-gocache="$(go env GOCACHE)"; gomod="$(go env GOMODCACHE)"
+gocache="$(GOTOOLCHAIN=local go env GOCACHE)"; gomod="$(GOTOOLCHAIN=local go env GOMODCACHE)"
 run() { env -i PATH="$PATH" HOME="$tmp" TMPDIR="$tmp" LANG=C.UTF-8 FACTORY_TEST_GITHUB=http://127.0.0.1:9 \
   GOCACHE="$gocache" GOMODCACHE="$gomod" GOPROXY=off GOTOOLCHAIN=local "$@"; }
 ```
@@ -74,7 +74,7 @@ printf '%s' "$req" | run python3 -I -B tests/blackbox/probe.py
 - JSON: duplicate keys, key order, deep nesting, wrong types, extra and missing keys.
 - Regex and paths: `$` before a final newline, `re.IGNORECASE` on non-ASCII, `..`, backslashes, symlinks.
 - Python behavior Go has to copy: `repr`, `str.format`, `shlex.split`, sort order, `strip` and `splitlines`.
-- Errors: a Python crash and a Go panic. Both are findings, even when both fail.
+- Errors: a Python crash and a Go panic. Both are findings, even when both fail, unless `go-port-choices.md` lists the case.
 
 ## Not a Finding
 
