@@ -42,10 +42,13 @@ A copied section may hold images in three exact forms. We refuse any other image
 - Rejected: any image from any host. It reopens the tracking and data risk.
 - Rejected: a Markdown parser. It is a new dependency (ADR-0035).
 
-Before `Accepted`, check on GitHub:
+Checked on GitHub on 2026-12-25, in this private repository:
 
-- which form a pasted screenshot takes today,
-- that an attachment shows in a file of a private repository.
+- Pasting an image into the new-issue editor inserts form 3: `<img width="240" height="80" alt="image" src="https://github.com/user-attachments/assets/<id>" />`.
+- A Markdown file on a branch shows the attachment, in form 1 and in form 3. GitHub serves it through a signed link.
+- Without a login, the attachment URL answers 404.
+
+Not checked: whether a second person with access sees an attachment from a submitted ticket. The check used one account and no submitted issue.
 
 ## Open Questions
 
