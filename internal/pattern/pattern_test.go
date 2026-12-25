@@ -29,6 +29,7 @@ func TestProblemAccepts(t *testing.T) {
 		`(a{10}){100}`, `a{1000}`, `a{2,}`, `a{0}`, `a\{`, `[{}]`, `a$|b`, `(a$)`, `((a$))|b`, `[$]a`, `\$a`,
 		// A `]` right after `[` or `[^` is a member of the class.
 		`[]**]`, `[^]a**]`, `\x4A\x4a`, `\~`,
+		`(a$|b)`, "(a$|(b|c)[)]\\))|d", `[ıx]`, `[İ-]`, `[a-z-İ]`, `[a-c-ı]`, `[\x41-\x5a]`, `[Ā-į]`, `[Ĳ-ſ]`,
 		ShippedLookahead, ShippedLookahead + `(a|b)`, ShippedLookahead + `[|]`, ShippedLookahead + `\|`,
 	} {
 		if why := Problem(p); why != "" {
@@ -46,6 +47,7 @@ func TestProblemRejects(t *testing.T) {
 		dollar         = "`$` with more after it (write it last in the pattern, group or branch)"
 		innerClass     = "`[` inside a class (write `\\[`)"
 		topBar         = "`|` outside a group next to the archive lookahead"
+		dotRange       = "a class range that holds İ or ı (write the letters one by one)"
 	)
 	for _, c := range []struct{ pattern, why string }{
 		// Class and anchor escapes.
@@ -85,6 +87,11 @@ func TestProblemRejects(t *testing.T) {
 		{`[a~~b]`, "`~~` inside a class"}, {`[a||b]`, "`||` inside a class"},
 		// `$` in the middle.
 		{`$^`, dollar}, {`a$b`, dollar}, {`(a$)c`, dollar}, {`a$$`, dollar},
+		// Issue #64 (ADR-0043).
+		{`(a$|b)\n`, dollar}, {`a(?:$|/)\n`, dollar}, {`(a$|b)c`, dollar}, {`(a$|b)+`, dollar}, {`(a$)?`, dollar},
+		{`((a$)|b)c`, dollar}, {`(a$|(b|c))d`, dollar},
+		{`[ı-ʒ]`, dotRange}, {`^[İ-ʒ]$`, dotRange}, {`^[Ā-ſ]$`, dotRange}, {`[^Ā-ſ]`, dotRange},
+		{`[\x41-ʒ]`, dotRange}, {`[]-ʒ]`, dotRange}, {`^[ı-z]$`, dotRange}, {`[İ-z]`, dotRange},
 		// The one lookahead: only as shipped.
 		{ShippedLookahead + "?", "a repeat of the archive lookahead"},
 		{ShippedLookahead + "*", "a repeat of the archive lookahead"},

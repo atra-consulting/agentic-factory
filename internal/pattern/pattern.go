@@ -52,6 +52,31 @@ func escape(p []rune, i int) int {
 
 func noEscape(p []rune, i int) string { return "the escape `" + slice(p, i, 2) + "`" }
 
+// code is the character that the literal or the allowed escape at p[i] stands
+// for.
+func code(p []rune, i int) rune {
+	if p[i] != '\\' {
+		return p[i]
+	}
+	switch c := p[i+1]; c {
+	case 'x':
+		n, _ := strconv.ParseUint(string(p[i+2:i+4]), 16, 8)
+		return rune(n)
+	case 'n':
+		return '\n'
+	case 'r':
+		return '\r'
+	case 't':
+		return '\t'
+	case 'f':
+		return '\f'
+	case 'v':
+		return '\v'
+	default:
+		return c
+	}
+}
+
 // class scans the class that opens at p[i].
 func class(p []rune, i int) (int, string) {
 	i++
@@ -59,6 +84,7 @@ func class(p []rune, i int) (int, string) {
 		i++
 	}
 	first := true
+	low := rune(-1) // the member a `-` would start a range at
 	for i < len(p) {
 		c := p[i]
 		if c == ']' && !first {
@@ -67,21 +93,63 @@ func class(p []rune, i int) (int, string) {
 		first = false
 		two := slice(p, i, 2)
 		switch {
+		case c == '-' && low >= 0 && i+1 < len(p) && !strings.ContainsRune("]-[", p[i+1]):
+			end := i + 2
+			if p[i+1] == '\\' {
+				if end = escape(p, i+1); end < 0 {
+					return i + 1, noEscape(p, i+1)
+				}
+			}
+			// ADR-0043: İ and ı are mapped to i before a case-insensitive match.
+			// A reversed range counts too: after the mapping it can be a valid one.
+			if high := code(p, i+1); min(low, high) <= 0x131 && max(low, high) >= 0x130 {
+				return i, "a class range that holds İ or ı (write the letters one by one)"
+			}
+			i, low = end, -1
 		case c == '\\':
 			end := escape(p, i)
 			if end < 0 {
 				return i, noEscape(p, i)
 			}
-			i = end
+			low, i = code(p, i), end
 		case c == '[':
 			return i, "`[` inside a class (write `\\[`)"
 		case two == "&&" || two == "--" || two == "~~" || two == "||":
 			return i, "`" + two + "` inside a class"
 		default:
-			i++
+			low, i = c, i+1
 		}
 	}
 	return i, ""
+}
+
+// dollarIsLast says whether nothing can follow the `$` before p[i] (ADR-0043).
+func dollarIsLast(p []rune, i int) bool {
+	for i < len(p) {
+		switch p[i] {
+		case ')':
+			i++
+		case '|': // skip the other branches of this group
+			for depth := 0; i < len(p) && (depth > 0 || p[i] != ')'); {
+				switch p[i] {
+				case '\\':
+					i += 2
+					continue
+				case '[':
+					i, _ = class(p, i)
+					continue
+				case '(':
+					depth++
+				case ')':
+					depth--
+				}
+				i++
+			}
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 func scan(p []rune) string {
@@ -155,7 +223,7 @@ func scan(p []rune) string {
 			atom = 0
 			continue
 		case '^', '$', '|':
-			if rest := strings.TrimLeft(string(p[i+1:]), ")"); c == '$' && rest != "" && rest[0] != '|' {
+			if c == '$' && !dollarIsLast(p, i+1) {
 				return "`$` with more after it (write it last in the pattern, group or branch)"
 			}
 			i, atom = i+1, 0

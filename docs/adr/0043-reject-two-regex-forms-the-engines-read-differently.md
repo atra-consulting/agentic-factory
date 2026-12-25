@@ -1,11 +1,11 @@
 # ADR-0043: Reject Two More Regex Forms That the Engines Read Differently
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-25
 - **Design source:** `docs/factory/03-reference.md`, section 8.6
 - **First slice:** yes
 - **Changes:** [ADR-0038](0038-config-regexes-use-a-stated-common-subset.md): narrows where `$` may stand and which class ranges are allowed.
-- **Approved by:** not yet
+- **Approved by:** Karsten Silz, 2026-12-25
 
 ## Context
 
@@ -29,7 +29,9 @@ We reject both forms in both programs.
 
 ## Open Questions
 
-The rule above closes issue #64 for whether a pattern matches. A security review found differences it does not close. The review checked them; the builder must add them as failing tests first.
+The approval of 2026-12-25 covers the decision above. It does not cover the three additions below. They stay open.
+
+The rule above closes issue #64 for whether a pattern matches. A security review found differences it does not close. The review reported them. A fix needs failing tests first.
 
 | Case | Python | Go | Proposed addition |
 |---|---|---|---|
@@ -37,4 +39,4 @@ The rule above closes issue #64 for whether a pattern matches. A security review
 | `spec_change_re` `^openspec/changes/([a-z]+$)`, path `openspec/changes/foo` plus newline; the same with `([a-z]+)$` followed by `^\n` | match | no match | reject `$` in `spec_change_re`, or keep Go's `$` from consuming the newline |
 | Ignore case range that ends above U+FFFF, such as `^[ʀ-😀]$` on `ŉ` | match | no match | reject such ranges |
 
-Does the approver want these three additions in this ADR? Path rules that go through NFKC are safe in the last case. `spec_change_re` and `spec_files` skip NFKC.
+Should a later ADR add these? Path rules that go through NFKC are safe in the last case. `spec_change_re` and `spec_files` skip NFKC.

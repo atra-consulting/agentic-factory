@@ -34,29 +34,71 @@ def _no_escape(p: str, i: int) -> str:
     return f"the escape `{p[i:i + 2]}`"
 
 
+def _code(p: str, i: int) -> int:
+    """The character that the literal or the allowed escape at `p[i]` stands for."""
+    if p[i] != "\\":
+        return ord(p[i])
+    c = p[i + 1]
+    if c == "x":
+        return int(p[i + 2:i + 4], 16)
+    return ord({"n": "\n", "r": "\r", "t": "\t", "f": "\f", "v": "\v"}.get(c, c))
+
+
 def _class(p: str, i: int) -> tuple[int, str]:
     """Scan the class that opens at `p[i]`. Return (index after it, problem)."""
     i += 1
     if p[i:i + 1] == "^":
         i += 1
     first = True
+    low = None              # the member a `-` would start a range at
     while i < len(p):
         c = p[i]
         if c == "]" and not first:
             return i + 1, ""
         first = False
+        if c == "-" and low is not None and p[i + 1:i + 2] not in ("", "]", "-", "["):
+            end = _escape(p, i + 1) if p[i + 1] == "\\" else i + 2
+            if end is None:
+                return i + 1, _no_escape(p, i + 1)
+            # ADR-0043: Go maps İ and ı to i before a case-insensitive match.
+            # A reversed range counts too: after the mapping it can be a valid one.
+            bottom, top = sorted((low, _code(p, i + 1)))
+            if bottom <= 0x131 and top >= 0x130:
+                return i, "a class range that holds İ or ı (write the letters one by one)"
+            i, low = end, None
+            continue
         if c == "\\":
             end = _escape(p, i)
             if end is None:
                 return i, _no_escape(p, i)
-            i = end
+            low, i = _code(p, i), end
         elif c == "[":
             return i, "`[` inside a class (write `\\[`)"
         elif p[i:i + 2] in ("&&", "--", "~~", "||"):
             return i, f"`{p[i:i + 2]}` inside a class"
         else:
-            i += 1
+            low, i = ord(c), i + 1
     return i, ""
+
+
+def _dollar_is_last(p: str, i: int) -> bool:
+    """True when nothing can follow the `$` before `p[i]` (ADR-0043)."""
+    while i < len(p):
+        if p[i] == ")":
+            i += 1
+        elif p[i] == "|":   # skip the other branches of this group
+            depth = 0
+            while i < len(p) and (depth or p[i] != ")"):
+                if p[i] == "\\":
+                    i += 2
+                elif p[i] == "[":
+                    i = _class(p, i)[0]
+                else:
+                    depth += {"(": 1, ")": -1}.get(p[i], 0)
+                    i += 1
+        else:
+            return False
+    return True
 
 
 def _scan(p: str) -> str:
@@ -112,7 +154,7 @@ def _scan(p: str) -> str:
             groups[-1] = max(groups[-1], atom)
             atom = 0
             continue
-        elif c == "$" and p[i + 1:].lstrip(")")[:1] not in ("", "|"):
+        elif c == "$" and not _dollar_is_last(p, i + 1):
             return "`$` with more after it (write it last in the pattern, group or branch)"
         elif c in "^$|":
             i, atom = i + 1, 0

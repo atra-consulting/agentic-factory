@@ -9,7 +9,8 @@ The regex rule is ADR-0038. The one library is ADR-0037.
 Python's `re` and Go's RE2 read some patterns differently. `config validate` in both programs rejects what they do not share. The rule lives in `factory/regexsubset.py` and `internal/pattern`.
 
 - Rejected: `\d`, `\w`, `\s`, `\b` (Unicode in Python, ASCII in Go), look-around, back references, named groups, inline flags, possessive and atomic forms, `{,n}`, a literal `{` without a backslash, repeats over 1000, and set operations inside `[...]`.
-- `$` must be last in its pattern, group or branch. Go has to consume the final newline that Python only looks at.
+- `$` must be last on every way to the end of the pattern (ADR-0043). Go has to consume the final newline that Python only looks at.
+- A class range that holds `İ` or `ı` is rejected (ADR-0043).
 - One exception: the shipped prefix `^openspec/changes/(?!archive/)`. Go checks it in code. It may not be repeated.
 - In a search, Go reads `$` as `(?:\n?\z)`. A full match keeps `$`.
 - A case-insensitive match maps `İ` and `ı` to `i` first, as Python does.
