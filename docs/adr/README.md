@@ -50,4 +50,4 @@ All ADRs except 0001 and 0027 are `Proposed`: nothing has run live yet. Since AD
 | [0040](0040-guard-rules-where-the-design-is-silent.md) | Guard Rules Where the Design Is Silent | Proposed | yes |
 | [0041](0041-a-stop-survives-changed-or-deleted-comments.md) | A Stop Survives Changed or Deleted Comments | Proposed | yes |
 | [0042](0042-the-failure-job-counts-only-results-of-its-own-run.md) | The Failure Job Counts Only Results of Its Own Run | Proposed | yes |
-| [0043](0043-reject-two-regex-forms-the-engines-read-differently.md) | Reject Two More Regex Forms That the Engines Read Differently | Proposed | yes |
+| [0043](0043-reject-two-regex-forms-the-engines-read-differently.md) | Reject Two More Regex Forms That the Engines Read Differently | Accepted | yes |
