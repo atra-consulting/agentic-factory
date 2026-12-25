@@ -48,3 +48,4 @@ All ADRs except 0001 and 0027 are `Proposed`: nothing has run live yet. Since AD
 | [0038](0038-config-regexes-use-a-stated-common-subset.md) | Config Regexes Use a Stated Common Subset | Proposed | yes |
 | [0039](0039-youtrack-tracker-adapter-ahead-of-the-slice.md) | YouTrack Tracker Adapter Built Ahead of the Slice | Proposed | partial |
 | [0040](0040-guard-rules-where-the-design-is-silent.md) | Guard Rules Where the Design Is Silent | Proposed | yes |
+| [0041](0041-a-stop-survives-changed-or-deleted-comments.md) | A Stop Survives Changed or Deleted Comments | Proposed | yes |
