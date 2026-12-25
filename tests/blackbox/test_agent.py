@@ -26,11 +26,18 @@ files = sorted(str(p) for p in pathlib.Path(".").rglob("*"))
 with open(root / "calls.jsonl", "a") as fh:
     fh.write(json.dumps({{"argv": sys.argv[1:], "env": dict(os.environ), "cwd": os.getcwd(),
                           "stdin": prompt, "files": files}}) + "\\n")
+if plan.get("child"):
+    import subprocess
+    sys.stdout.flush()
+    subprocess.Popen(["/bin/sh", "-c", plan["child"]])
 for name, text in plan.get("files", {{}}).items():
     path = pathlib.Path(name)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
 sys.stdout.write(plan["stdout"])
+sys.stdout.flush()
+if plan.get("signal"):
+    os.kill(os.getpid(), plan["signal"])
 raise SystemExit(plan.get("exit", 0))
 '''
 
@@ -221,6 +228,28 @@ class AgentTest(BlackBoxTest):
                 self.assertEqual((doc["verdict"], doc["reason_ids"]), ("not_ready", [reason]))
         self.assertEqual(self.calls(), [])
 
+    def test_a_child_that_holds_the_output_is_waited_for(self):
+        self.inputs()
+        self.tar()
+        self.plan(answer({"kind": "spec", "assumptions": []}), child="sleep 7; echo late > late.txt")
+        self.assertExit(self.agent(), 0)
+        self.assertIn("late.txt", self.raw("patch").decode())
+
+    def test_a_killed_harness_records_the_signal(self):
+        self.inputs()
+        self.tar()
+        self.plan(answer({"kind": "spec", "assumptions": []}), signal=9)
+        self.assertExit(self.agent(), 3)
+        self.assertEqual(json.loads(self.raw("harness.json"))["calls"][-1]["exit_code"], -9)
+
+    def test_a_link_loop_inside_the_export_is_taken(self):
+        self.inputs()
+        loop = tarfile.TarInfo("example-org-example-repo-abc1234/loop")
+        loop.type, loop.linkname = tarfile.SYMTYPE, "loop"
+        self.tar(extra=[loop])
+        self.plan(answer({"kind": "spec", "assumptions": []}))
+        self.assertExit(self.agent(), 0)
+
     def test_environment_and_input_refusals(self):
         self.tar()
         self.plan(answer({"kind": "spec", "assumptions": []}))
@@ -286,6 +315,7 @@ class AgentTest(BlackBoxTest):
                 self.assertExit(result, 3)
                 self.assertIn("in/base.tar: ", result.err)
         self.inputs()
-        (self.work / "in" / "base.tar").write_bytes(b"not a tar" * 200)
-        self.assertExit(self.agent(), 3)
+        for content in (b"not a tar" * 200, b""):
+            (self.work / "in" / "base.tar").write_bytes(content)
+            self.assertExit(self.agent(), 3)
         self.assertEqual(self.calls(), [])

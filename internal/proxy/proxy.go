@@ -91,6 +91,10 @@ func repr(v any) string {
 			return "True"
 		}
 		return "False"
+	case *big.Int:
+		return t.String()
+	case float64:
+		return strictjson.FloatRepr(t)
 	}
 	return "a " + typeName(v)
 }

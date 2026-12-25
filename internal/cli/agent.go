@@ -50,6 +50,6 @@ func (j *job) proxy(listen string) (int, error) {
 	}
 	server := &http.Server{Handler: proxy.New(token, upstream, func(line string) {
 		fmt.Fprintln(j.stderr, "factory proxy: "+line)
-	}), ReadHeaderTimeout: 0}
+	}), DisableGeneralOptionsHandler: true}
 	return 0, server.Serve(listener)
 }

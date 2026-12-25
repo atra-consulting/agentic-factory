@@ -20,7 +20,7 @@ import (
 const (
 	maxBytes = 2_000_000_000
 	maxFiles = 200_000
-	maxLinks = 40 // hops while a link target is resolved
+	maxLinks = 255 // hops while a link target is resolved
 )
 
 type member struct {
@@ -59,12 +59,25 @@ func list(file io.Reader) (members []member, count int, err error) {
 	for {
 		header, err := reader.Next()
 		if errors.Is(err, io.EOF) {
+			if source.n == 0 {
+				return nil, 0, bad("empty file")
+			}
 			return members, count, nil
 		}
 		if err != nil {
 			return nil, 0, bad("%s", err)
 		}
-		if header.Typeflag == tar.TypeXGlobalHeader || header.Name == "pax_global_header" {
+		if header.Typeflag == tar.TypeXGlobalHeader {
+			// Python applies these records to every entry. GitHub sends the
+			// commit as a comment, and nothing else.
+			for key := range header.PAXRecords {
+				if key != "comment" {
+					return nil, 0, bad("global header %s", pycompat.Repr(key))
+				}
+			}
+			continue
+		}
+		if header.Name == "pax_global_header" {
 			continue
 		}
 		// Go keeps the trailing slash of a folder; Python drops it.
@@ -122,8 +135,11 @@ func inside(root *os.Root, target string) bool {
 			done = append(done, part)
 			continue
 		}
-		if hops++; hops > maxLinks || path.IsAbs(link) {
+		if path.IsAbs(link) {
 			return false
+		}
+		if hops++; hops > maxLinks {
+			return true // a loop: nothing can be read through it
 		}
 		todo = append(strings.Split(link, "/"), todo...)
 	}

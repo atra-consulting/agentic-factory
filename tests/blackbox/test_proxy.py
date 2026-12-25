@@ -117,6 +117,12 @@ class ProxyTest(BlackBoxTest):
         self.assertEqual(self.send(path="//v1/messages")[0], 200)
         self.assertEqual(self.up.seen[0][0], "/v1/messages")
 
+    def test_options_for_the_whole_server_is_refused(self):
+        self.start_proxy()
+        with socket.create_connection(("127.0.0.1", self.port), timeout=10) as conn:
+            conn.sendall(b"OPTIONS * HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+            self.assertIn(b" 405 ", conn.recv(200))
+
     def test_passes_an_upstream_error_on(self):
         self.start_proxy()
         self.up.status = 429

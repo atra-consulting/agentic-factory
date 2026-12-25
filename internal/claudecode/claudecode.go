@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 	"unicode/utf8"
 
@@ -267,15 +268,15 @@ func ParseOutput(code int, stdout []byte) (Run, error) {
 }
 
 // start runs the program found on the child's PATH, with only the child's
-// environment.
+// environment. It waits until the program and every process that holds its
+// output are done, then ends what is left of the process group, so nothing
+// writes to the export afterwards.
 func start(cmd []string, input string, dir string, env map[string]string, timeout time.Duration) ([]byte, int, error) {
 	name, err := export.Look(cmd[0], env["PATH"])
 	if err != nil {
 		return nil, 0, err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
-	command := exec.CommandContext(ctx, name, cmd[1:]...)
+	command := exec.Command(name, cmd[1:]...)
 	command.Args[0] = cmd[0]
 	command.Dir = dir
 	command.Env = []string{}
@@ -286,16 +287,33 @@ func start(cmd []string, input string, dir string, env map[string]string, timeou
 	command.Stdin = strings.NewReader(input)
 	var stdout, stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
-	command.WaitDelay = 5 * time.Second // a child of the harness may hold the pipes
-	err = command.Run()
-	if ctx.Err() != nil {
-		return nil, 0, ctx.Err()
-	}
-	var failed *exec.ExitError
-	if err != nil && !errors.As(err, &failed) && !errors.Is(err, exec.ErrWaitDelay) {
+	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if err := command.Start(); err != nil {
 		return nil, 0, err
 	}
-	return stdout.Bytes(), command.ProcessState.ExitCode(), nil
+	end := func() { syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }
+	done := make(chan error, 1)
+	go func() { done <- command.Wait() }()
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case err = <-done:
+		end()
+	case <-timer.C:
+		end()
+		// A process that left the group may still hold the pipes. The step
+		// fails here, so nothing waits for it.
+		return nil, 0, context.DeadlineExceeded
+	}
+	var failed *exec.ExitError
+	if err != nil && !errors.As(err, &failed) {
+		return nil, 0, err
+	}
+	code := command.ProcessState.ExitCode()
+	if status, ok := command.ProcessState.Sys().(syscall.WaitStatus); ok && status.Signaled() {
+		code = -int(status.Signal()) // as Python's returncode
+	}
+	return stdout.Bytes(), code, nil
 }
 
 // Version is the version the harness reports, or "".

@@ -69,7 +69,7 @@ func TestUnpackRefuses(t *testing.T) {
 		"below a link":       {link("l", "."), {Name: "top/l/x"}},
 		"other case":         {link("l", outside), {Name: "top/L/x"}},
 		"link to the parent": {link("d/l", "../../x")},
-		"link loop":          {link("a", "b"), link("b", "a")},
+		"global path":        {{Typeflag: tar.TypeXGlobalHeader, Name: "g", PAXRecords: map[string]string{"path": "top/e"}}},
 		"file over a link":   {{Name: "top/f"}, link("l", "f"), {Name: "top/l"}},
 		"hard link":          {{Name: "top/a"}, {Name: "top/h", Linkname: "top/a", Typeflag: tar.TypeLink}},
 		"fifo":               {{Name: "top/p", Typeflag: tar.TypeFifo}},

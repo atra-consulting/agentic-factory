@@ -23,6 +23,7 @@ import (
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/export"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/intake"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/prompt"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/runfiles"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
 )
@@ -198,12 +199,15 @@ func Run(j Job, raw any) error {
 		return exits.Fail(exits.CheckFailed, "ticket_changed: in/ticket.json differs from in/guard.json")
 	}
 	r.framework = text(guard, "framework")
+	if _, ok := section(r.cfg, "frameworks").Value(r.framework).(*object); !ok {
+		return exits.Fail(exits.Crash, "the config has no framework %s", pycompat.Repr(r.framework))
+	}
 	r.block = section(section(r.cfg, "frameworks"), r.framework)
 	outdir := filepath.Join(j.Workdir, "out")
-	if err := os.MkdirAll(outdir, 0o777); err != nil && phase == "intent" {
-		return err
-	}
 	if phase == "intent" {
+		if err := os.MkdirAll(outdir, 0o777); err != nil {
+			return err
+		}
 		return r.intent(outdir, ticket)
 	}
 	return r.files(outdir, ticket, comments, phase, text(guard, "change"), mode)

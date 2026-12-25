@@ -97,7 +97,16 @@ Ticket #39. Both programs give the same patch, result, harness record, command a
 | Method other than `POST`, `GET`, `PUT`, `DELETE`, `PATCH`, `HEAD` or `OPTIONS` | 501 | 405 |
 | Harness output with a duplicate key, `NaN` or over 64 levels | takes it | `printed no JSON result` |
 | Archive entry that replaces a link or a folder of the same name | extracts it | exit 3 |
+| Archive that is cut off or damaged after its first entry, or has a bad PAX record | uses the entries it could read | exit 3 |
+| Global PAX header with more than a comment | applies it to the files | exit 3 |
+| Harness output with a lone surrogate or a number such as `1e400` | takes it | `printed no JSON result` |
+| Proxy body with a number such as `1e400` | forwards `Infinity` | 400 |
+| Proxy body that ends before its `Content-Length` | forwards it | 400 |
+| Spaces at the end of a proxy header value | refused | cut off by the HTTP server, then checked |
 
+- The harness runs in its own process group. Go ends the group when the harness and all holders of its output are done, or on the time limit.
+- Files in the export get the time of extraction; Python keeps the time from the archive.
+- Upstream answers that are broken or have no `content-type` are passed on a little differently. So are a `--listen` port with leading zeros or other digits.
 - The proxy sends the response with chunked coding; Python closes the connection. Both stream.
 - The proxy listens on IPv4, as Python does.
 - `claude` and `git` are found only in absolute `PATH` entries.
