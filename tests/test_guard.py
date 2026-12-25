@@ -198,6 +198,19 @@ class StopSurvivesCommentChangesTest(unittest.TestCase):
         events = [replace(e, label=e.label.upper()) if e.label == LBL["stopped"] else e for e in s.events]
         self.assert_ignored(s.decide(label_events=tuple(events)))
 
+    def test_a_reset_with_a_label_in_another_case(self):
+        s = Story().move("intent", GATE1).move("stopped", BOT, bot=True)
+        s.unstop(GATE1)
+        s.move("intent", GATE1)
+        events = [replace(e, label=e.label.upper()) if e.label == LBL["stopped"] else e for e in s.events]
+        self.assertEqual(s.decide(label_events=tuple(events)).outcome, "run")
+
+    def test_a_closed_ticket_gets_no_stop_for_an_unknown_label(self):
+        s = self.stopped_then_moved_back()
+        s.labels.add("factory:zzz")
+        s.issue_open = False
+        self.assert_ignored(s.decide())
+
     def test_history_comes_before_an_unknown_label(self):
         s = self.stopped_then_moved_back()
         s.labels.add("factory:zzz")

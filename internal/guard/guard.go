@@ -395,10 +395,14 @@ func Decide(s *Snapshot) (Decision, error) {
 	}
 	x := newContext(s)
 
+	if !s.IssueOpen {
+		return ignore("ticket is closed"), nil
+	}
+
 	// After a reset, older bot markers and label moves no longer count. The
 	// history comes first, so a stopped ticket gets no new `stop` (ADR-0041).
 	x.reset()
-	if s.IssueOpen && x.stoppedInHistory() {
+	if x.stoppedInHistory() {
 		return ignore("the stopped label was added after the last reset"), nil
 	}
 
@@ -416,9 +420,6 @@ func Decide(s *Snapshot) (Decision, error) {
 		return x.refuse("bad_transition", "unknown factory label "+sorted(unknown)[0], "intent"), nil
 	}
 
-	if !s.IssueOpen {
-		return ignore("ticket is closed"), nil
-	}
 	if states["stopped"] {
 		return ignore("ticket is stopped"), nil
 	}

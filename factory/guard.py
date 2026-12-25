@@ -277,10 +277,12 @@ def decide(s: Snapshot) -> Decision:
 
     ctx = _Ctx(s)
 
+    if not s.issue_open:
+        return _ignore("ticket is closed")
     # A removal of the stopped label by anyone else is no reset. The history
     # comes first, so a stopped ticket gets no new `stop` (ADR-0041).
     ctx.reset()
-    if s.issue_open and ctx.stopped_in_history():
+    if ctx.stopped_in_history():
         return _ignore("the stopped label was added after the last reset")
 
     # State from labels. Unknown factory labels and mixes stop the ticket.
@@ -291,8 +293,6 @@ def decide(s: Snapshot) -> Decision:
         return _refuse("bad_transition", f"unknown factory label {unknown[0]}", ctx=_safe_ctx(ctx))
     states = {ctx.state_of_label[lb] for lb in factory_labels}
 
-    if not s.issue_open:
-        return _ignore("ticket is closed")
     if "stopped" in states:
         return _ignore("ticket is stopped")
 
