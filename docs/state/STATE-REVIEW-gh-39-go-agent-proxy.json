@@ -1,0 +1,27 @@
+{
+ "skill": "bpf-review",
+ "branch": "gh-39-go-agent-proxy",
+ "base": "batch/gh-39-to-gh-64",
+ "status": "completed",
+ "current_round": 1,
+ "max_rounds": 1,
+ "profile_path": "docs/profiles/review/PROFILE-gh-39-go-agent-proxy-20261225T150230Z.json",
+ "delegation": {
+  "assignments": [
+   {
+    "round": 1,
+    "phase": "review",
+    "agent": "security-reviewer",
+    "model": "opus"
+   },
+   {
+    "round": 1,
+    "phase": "review",
+    "agent": "parity-reviewer",
+    "model": "opus"
+   }
+  ],
+  "escalations": []
+ },
+ "review_file": "docs/reviews/REVIEW-gh-39-go-agent-proxy.md"
+}

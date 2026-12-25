@@ -1,0 +1,153 @@
+{
+ "meta": {
+  "schema_version": "1.3",
+  "skill": "bpf-plan-and-do",
+  "skill_version": "1.22.0",
+  "command": "/bpf-plan-and-do",
+  "mode": "batch",
+  "task_key": "GH-39-GH-64",
+  "branch": "batch/gh-39-to-gh-64",
+  "repo": "https://github.com/atra-consulting/ksilz-atra-agent-factory",
+  "repo_source": "remote",
+  "started_at": "2026-12-25T14:30:02Z",
+  "ended_at": null,
+  "audience": "technical",
+  "audience_source": "global",
+  "git_user": "ksilz@outlook.com",
+  "git_user_source": "user.email",
+  "unattended": true,
+  "parent_profile": null
+ },
+ "reads": [
+  {
+   "step": "0",
+   "file": "SKILL.md",
+   "lines": 846,
+   "scope": "reference",
+   "repeat_of": null,
+   "repeat_cause": null,
+   "sections": [
+    "*"
+   ],
+   "used": true,
+   "unused_reason": null
+  },
+  {
+   "step": "0",
+   "file": "bpf-plan-and-do-batch.md",
+   "lines": 836,
+   "scope": "reference",
+   "repeat_of": null,
+   "repeat_cause": null,
+   "sections": [
+    "*"
+   ],
+   "used": true,
+   "unused_reason": null
+  },
+  {
+   "step": "0",
+   "file": "bpf-plan-and-do-unattended.md",
+   "lines": 170,
+   "scope": "reference",
+   "repeat_of": null,
+   "repeat_cause": null,
+   "sections": [
+    "*"
+   ],
+   "used": true,
+   "unused_reason": null
+  },
+  {
+   "step": "0",
+   "file": "bpf-plan-and-do-setup.md",
+   "lines": 416,
+   "scope": "reference",
+   "repeat_of": null,
+   "repeat_cause": null,
+   "sections": [
+    "*"
+   ],
+   "used": true,
+   "unused_reason": null
+  },
+  {
+   "step": "0",
+   "file": "bpf-plan-and-do-delegation.md",
+   "lines": 184,
+   "scope": "reference",
+   "repeat_of": null,
+   "repeat_cause": null,
+   "sections": [
+    "*"
+   ],
+   "used": true,
+   "unused_reason": null
+  },
+  {
+   "step": "0",
+   "file": "bpf-plan-and-do-templates.md",
+   "lines": 256,
+   "scope": "reference",
+   "repeat_of": null,
+   "repeat_cause": null,
+   "sections": [
+    "*"
+   ],
+   "used": true,
+   "unused_reason": null
+  },
+  {
+   "step": "0",
+   "file": "bpf-plan-and-do-profiling.md",
+   "lines": 476,
+   "scope": "reference",
+   "repeat_of": null,
+   "repeat_cause": null,
+   "sections": [
+    "*"
+   ],
+   "used": true,
+   "unused_reason": null
+  }
+ ],
+ "dispatches": [],
+ "checkpoints": [],
+ "steps": [],
+ "tests": [
+  {
+   "step": "11.4",
+   "kind": "full",
+   "command": "scripts/check.sh",
+   "runner_agent": null,
+   "verdict": "PASS",
+   "duration_s": null
+  }
+ ],
+ "review": null,
+ "tickets": [
+  {
+   "ticket_id": "GH-39",
+   "outcome": "completed",
+   "totals": {
+    "dispatches": 2,
+    "subagent_tokens": 302799,
+    "checkpoints": 0,
+    "blocked": false
+   }
+  }
+ ],
+ "children": [
+  {
+   "path": "docs/profiles/review/PROFILE-gh-39-go-agent-proxy-20261225T150230Z.json",
+   "skill": "bpf-review",
+   "totals": {
+    "dispatches": 2,
+    "subagent_tokens": 302799,
+    "checkpoints": 0,
+    "blocked": false
+   }
+  }
+ ],
+ "totals": {}
+}
