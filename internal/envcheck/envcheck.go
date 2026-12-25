@@ -15,7 +15,7 @@ import (
 
 var (
 	factorySecrets = []string{"FACTORY_TRACKER_TOKEN", "FACTORY_GIT_TOKEN", "FACTORY_MODEL_TOKEN"}
-	failureInputs  = []string{"FACTORY_EXITS", "FACTORY_RUNKEY", "FACTORY_PHASE"}
+	failureInputs  = []string{"FACTORY_EXITS", "FACTORY_RUNKEY", "FACTORY_PHASE", "FACTORY_RUN"}
 	factoryAllowed = slices.Concat(factorySecrets, []string{"FACTORY_CONFIG", "FACTORY_WORKDIR", "FACTORY_MODEL_URL",
 		"FACTORY_KEY", "FACTORY_PHASE_HINT", "FACTORY_FRAMEWORK"}, failureInputs)
 

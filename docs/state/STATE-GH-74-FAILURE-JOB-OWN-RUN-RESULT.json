@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "task_key": "GH-74-FAILURE-JOB-OWN-RUN-RESULT",
+  "status": "completed",
+  "current_step": "13",
+  "started": "2026-12-25T13:46:07Z",
+  "updated": "2026-12-25T14:13:42Z",
+  "config": {
+    "input_mode": "freeform",
+    "user_description": "GH-74 Failure job: an old result comment hides a crashed run after a reset",
+    "special_instructions": null,
+    "ticket_id": "GH-74",
+    "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/74",
+    "branch_name": "gh-74-failure-job-own-run-result",
+    "original_branch": "main",
+    "docs_folder": "docs",
+    "workflow_scope": "full",
+    "keep_settings": {
+      "prd": "always",
+      "plan": "always",
+      "review": "always",
+      "state": "never"
+    },
+    "keep_files": {
+      "prd": true,
+      "plan": true,
+      "state": true,
+      "review": true
+    },
+    "open_md_setting": "always",
+    "auto_open_md": true,
+    "unattended": true,
+    "profiling_enabled": true,
+    "profile_parent_path": null,
+    "audience": "technical",
+    "audience_source": "technicalUsers",
+    "git_identity": "omitted"
+  },
+  "discovery": {
+    "agents_available": true,
+    "planner_agents": [],
+    "writer_agents": [],
+    "coding_agents": [],
+    "review_agents": [
+      "parity-reviewer",
+      "security-reviewer"
+    ],
+    "test_runner_agents": [],
+    "test_command": "scripts/check.sh",
+    "test_scopes": [],
+    "youtrack_available": false,
+    "youtrack_mcp": null,
+    "youtrack_on_start": null,
+    "youtrack_on_resolve": null
+  },
+  "artifacts": {
+    "prd_skipped": false,
+    "prd_file": "docs/prds/PRD-GH-74-FAILURE-JOB-OWN-RUN-RESULT.md",
+    "plan_file": "docs/plans/PLAN-GH-74-FAILURE-JOB-OWN-RUN-RESULT.md",
+    "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-74-FAILURE-JOB-OWN-RUN-RESULT-20261225T134607Z.json",
+    "pr_url": null,
+    "last_test_run": {
+      "ran_full": true,
+      "scopes_run": [],
+      "runners_run": []
+    },
+    "branch_sync": null,
+    "ci": null,
+    "blocker": null,
+    "critical_findings": []
+  },
+  "delegation": {
+    "assignments": [
+      {
+        "step": "ADR/PRD/plan review: security-reviewer",
+        "agent": "security-reviewer",
+        "model": "sonnet",
+        "verification": "orchestrator checked findings 1 and 3 in the code"
+      },
+      {
+        "step": "10 review: security-reviewer",
+        "agent": "security-reviewer",
+        "model": "sonnet",
+        "verification": "findings checked by tests"
+      },
+      {
+        "step": "10 review: parity-reviewer",
+        "agent": "parity-reviewer",
+        "model": "sonnet",
+        "verification": "findings checked by tests"
+      }
+    ],
+    "escalations": []
+  },
+  "unattended_log": [
+    {
+      "step": "5.1",
+      "checkpoint": "Create PRD first / skip",
+      "choice": "Create specifications (PRD) first",
+      "reason": "unattended default",
+      "timestamp": "2026-12-25T13:49:06Z"
+    },
+    {
+      "step": "6.4",
+      "checkpoint": "PRD approval",
+      "choice": "Continue",
+      "reason": "unattended default",
+      "timestamp": "2026-12-25T13:49:06Z"
+    },
+    {
+      "step": "7.5",
+      "checkpoint": "Plan Approval",
+      "choice": "Implement, test, review, create PR, and merge",
+      "reason": "unattended override; does not approve the ADR",
+      "timestamp": "2026-12-25T13:49:06Z"
+    },
+    {
+      "step": "7.5b",
+      "checkpoint": "Keep/delete files",
+      "choice": "Keep all",
+      "reason": "unattended default",
+      "timestamp": "2026-12-25T13:49:06Z"
+    },
+    {
+      "step": "8.1",
+      "checkpoint": "ADR approval",
+      "choice": "BLOCKED",
+      "reason": "unexpected-pause",
+      "timestamp": "2026-12-25T13:49:06Z"
+    }
+  ],
+  "completed_steps": [
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
+  ],
+  "reference_files_read": [
+    "bpf-plan-and-do-setup.md",
+    "bpf-plan-and-do-unattended.md",
+    "bpf-plan-and-do-profiling.md"
+  ]
+}

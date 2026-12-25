@@ -163,9 +163,15 @@ class GuardTest(BlackBoxTest):
             "change": "7", "tickethash": TICKET_HASH, "approver": None})
         self.assertEqual(self.get("in/authors.json"), {"version": 1, "members": {"codeowners": ["1001"]}})
         self.assertFalse((self.work / "in" / "base.tar").exists())  # intent runs get no code export
-        self.assertEqual(self.outputs(), f"proceed=true\nphase=intent\nrunkey={runkey}\n")
+        self.assertEqual(self.outputs(), f"proceed=true\nphase=intent\nrunkey={runkey}\nrun_value=77-1\n")
         by_token = {s.authorization for s in fake.seen}
         self.assertEqual(by_token, {f"Bearer {TRACKER}", f"Bearer {GIT}"})
+
+    def test_the_run_value_output_names_the_attempt(self):
+        self.ticket(["intent"], [(1, person(1001), "+", "intent")])
+        self.assertExit(self.guard(GITHUB_RUN_ATTEMPT="2"), 0)
+        self.assertIn("\nrun_value=77-2\n", self.outputs())
+        self.assertIn(" run=77-2 ", self.posted()[-1])
 
     def test_git_gets_the_token_as_a_header_only(self):
         self.ticket(["intent"], [(1, person(1001), "+", "intent")])
@@ -233,7 +239,7 @@ class GuardTest(BlackBoxTest):
         self.assertEqual(self.posted()[0].splitlines()[0],
                          "[AI] Stopped (actor_not_allowed). A person must look at this ticket.")
         self.assertEqual(self.writes(), ["POST labels", "POST comments", "DELETE labels/factory%3Aintent"])
-        self.assertEqual(self.outputs(), "proceed=false\nphase=intent\nrunkey=\n")
+        self.assertEqual(self.outputs(), "proceed=false\nphase=intent\nrunkey=\nrun_value=\n")
         self.assertFalse((self.work / "in" / "guard.json").exists())
 
     def stopped_then_moved_back(self, *comments):
@@ -259,7 +265,7 @@ class GuardTest(BlackBoxTest):
         self.ticket(["intent"], [(1, person(1001), "+", "intent")], state="CLOSED")
         self.assertExit(self.guard(), 10)
         self.assertEqual(self.writes(), [])
-        self.assertEqual(self.outputs(), "proceed=false\nphase=\nrunkey=\n")
+        self.assertEqual(self.outputs(), "proceed=false\nphase=\nrunkey=\nrun_value=\n")
 
     def test_other_ref_is_refused(self):
         self.ticket(["intent"], [(1, person(1001), "+", "intent")])

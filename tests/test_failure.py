@@ -15,6 +15,14 @@ LBL = slice_config()["tracker"]["states"]
 RUNKEY = "0123456789abcdef"
 
 
+def marker(kind, run, runkey=RUNKEY, edited=False, n=1):
+    """A bot comment with a `kind` marker of workflow run `run`."""
+    more = {"start": {"attempt": "1", "expires": "1800000000"}, "stop": {"reason": "crash"},
+            "build": {"commit": "a" * 40, "plan": "b" * 40}}[kind]
+    body = effects.comment_body(kind, {"key": "123", "phase": "build", "run": run, "runkey": runkey} | more)
+    return Comment(n, f"IC{n}", BOT, body, T, T, T if edited else None)
+
+
 def issue(state="build"):
     return replace(RemoteFixture.issue(None), labels=(LBL[state],))
 
@@ -43,7 +51,8 @@ class FailureJobTest(unittest.TestCase):
     def call(self, exits, tracker=None, runkey=RUNKEY, phase="build", cfg=None, **extra):
         tracker = tracker or WritableTracker(issue(phase if phase in LBL else "build"), (), ())
         env = {"FACTORY_KEY": "123", "FACTORY_TRACKER_TOKEN": "t", "PATH": "/usr/bin", "GITHUB_RUN_ID": "9",
-               "FACTORY_EXITS": exits, "FACTORY_RUNKEY": runkey, "FACTORY_PHASE": phase} | extra
+               "FACTORY_EXITS": exits, "FACTORY_RUNKEY": runkey, "FACTORY_PHASE": phase,
+               "FACTORY_RUN": "9-1"} | extra
         err = io.StringIO()
         with TempRepo(cfg or slice_config()) as repo:
             try:
@@ -84,10 +93,53 @@ class FailureJobTest(unittest.TestCase):
         self.assertEqual(tr.posted, [])
         self.assertIn("started no run", err)
 
+    def crashed(self, *comments, **extra):
+        tracker = WritableTracker(issue(), (), tuple(comments))
+        code, tr, err = self.call("guard=0,fetch=0,agent=1", tracker=tracker, **extra)
+        self.assertEqual(code, Exit.OK, err)
+        return tr, err
+
+    def test_an_older_stop_does_not_hide_a_crash(self):
+        tr, _ = self.crashed(marker("stop", "8-1", n=1), marker("start", "9-1", n=2))
+        self.assertEqual(self.posted(tr)[0].get("reason"), "crash")
+        self.assertEqual(tr.issue.labels, (LBL["stopped"],))
+
+    def test_a_result_of_this_run_is_enough(self):
+        for name, result in (("own", marker("build", "9-1", n=2)), ("repeated job", marker("build", "9-2", n=2)),
+                             ("stop by guard or publish", marker("stop", "9-1", n=2))):
+            with self.subTest(name):
+                tr, _ = self.crashed(marker("start", "9-1"), result)
+                self.assertEqual(tr.posted, [])
+
+    def test_without_an_own_start_the_stop_is_posted(self):
+        old_stop = marker("stop", "9-1", n=2)
+        for name, comments, extra in (
+                ("no start", (marker("stop", "8-1"),), {}),
+                ("edited start", (marker("start", "9-1", edited=True), old_stop), {}),
+                ("older attempt", (marker("start", "9-1"), old_stop), {"FACTORY_RUN": "9-2"}),
+                ("other run", (marker("start", "99-1"), old_stop), {}),
+                ("other run key", (marker("start", "9-1", runkey="f" * 16), old_stop), {}),
+                ("no FACTORY_RUN", (marker("start", "9-1"), old_stop), {"FACTORY_RUN": ""}),
+                ("bad FACTORY_RUN", (marker("start", "r"), old_stop), {"FACTORY_RUN": "r"})):
+            with self.subTest(name):
+                tr, _ = self.crashed(*comments, **extra)
+                self.assertEqual(len(tr.posted), 1)
+
+    def test_only_an_unedited_bot_result_of_this_run_key_counts(self):
+        start, build = marker("start", "9-1"), marker("build", "9-1", n=2)
+        someone = replace(build.author, id="4242")
+        for name, comments in (
+                ("result by a person", (start, replace(build, author=someone))),
+                ("start by a person", (replace(start, author=someone), build)),
+                ("edited result", (start, marker("build", "9-1", n=2, edited=True))),
+                ("result of another run key", (start, marker("build", "9-1", runkey="f" * 16, n=2))),
+                ("broken marker", (start, replace(build, body="[AI] x\n\nFACTORY v1 kind=build\n")))):
+            with self.subTest(name):
+                tr, _ = self.crashed(*comments)
+                self.assertEqual(self.posted(tr)[0].get("reason"), "crash")
+
     def test_result_already_posted(self):
-        body = effects.comment_body("build", {"key": "123", "phase": "build", "run": "r", "runkey": RUNKEY,
-                                              "commit": "a" * 40, "plan": "b" * 40})
-        tr = WritableTracker(issue(), (), (Comment(5, "IC5", BOT, body, T, T, None),))
+        tr = WritableTracker(issue(), (), (marker("start", "9-1"), marker("build", "9-1", n=5)))
         _, tr, err = self.call("guard=0,fetch=0,agent=0,check=0,test=0,publish=1", tracker=tr)
         self.assertEqual(tr.posted, [])
         self.assertIn("already has a build marker", err)
@@ -129,6 +181,8 @@ class FailureJobTest(unittest.TestCase):
         from factory import envcheck
         self.assertTrue(envcheck.check_job_env("publish", {"FACTORY_EXITS": "guard=0"}))
         self.assertEqual(envcheck.check_job_env("failure", {"FACTORY_EXITS": "guard=0"}), [])
+        self.assertTrue(envcheck.check_job_env("publish", {"FACTORY_RUN": "9-1"}))
+        self.assertEqual(envcheck.check_job_env("failure", {"FACTORY_RUN": "9-1"}), [])
 
     def test_first_failure_order(self):
         self.assertEqual(failure.first_failure({"guard": 0, "fetch": 5, "agent": 3}), 5)

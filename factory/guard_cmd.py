@@ -35,7 +35,7 @@ def _write_json(path: Path, doc: Any) -> None:
 
 
 def _outputs(environ: Mapping[str, str], **values: str) -> None:
-    """GitHub step outputs (`proceed`, `phase`), when the runner gives a file."""
+    """GitHub step outputs (`proceed`, `phase`, `runkey`, `run_value`), when the runner gives a file."""
     path = environ.get("GITHUB_OUTPUT")
     if not path:
         return
@@ -80,7 +80,7 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
         commit = input_commit(doc)
         if commit and doc["phase"] not in ("refine", "intent"):  # 6.1: no code export for those
             src.host.download_tarball(commit, indir / "base.tar")
-        _outputs(environ, proceed="true", phase=doc["phase"], runkey=doc["runkey"])
+        _outputs(environ, proceed="true", phase=doc["phase"], runkey=doc["runkey"], run_value=run_id)
     else:
-        _outputs(environ, proceed="false", phase=decision.phase or "", runkey="")
+        _outputs(environ, proceed="false", phase=decision.phase or "", runkey="", run_value="")
     return decision.exit_code
