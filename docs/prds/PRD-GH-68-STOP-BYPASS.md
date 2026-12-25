@@ -28,7 +28,8 @@ A stopped ticket should stay stopped until a trusted person restarts it. Today, 
 ## Implementation Approach
 
 - Treat "the stopped label was added after the last reset" as a stop.
-- Write the stopped label before the stop comment.
+- Add the stopped label first, then post the comment even if that failed, then remove other labels.
+- Never let another state move remove a stop.
 - Refuse an edited bot comment on a factory ticket, with or without a marker.
 - Apply the same rules before publish.
 

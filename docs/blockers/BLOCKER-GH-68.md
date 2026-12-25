@@ -12,6 +12,6 @@ Run unattended via /bpf-do-fully-automatic. Run key: GH-68.
 
 ## Next
 
-1. Check the open question in ADR-0041 (label rename or delete).
+1. GitHub label rename and delete: tested, see ADR-0041. YouTrack rename: not tested.
 2. Approve or change ADR-0041 (`docs/adr/0041-a-stop-survives-changed-or-deleted-comments.md`).
 3. Implement `docs/plans/PLAN-GH-68-STOP-BYPASS.md`.
