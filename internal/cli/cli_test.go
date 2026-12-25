@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"bytes"
@@ -12,14 +12,14 @@ func TestRun(t *testing.T) {
 		out, errOut string
 	}{
 		{[]string{"--version"}, 0, "factory 0.1.0.dev0\n", ""},
-		{[]string{"guard"}, 1, "", "factory guard: not built yet in Go\n"},
+		{[]string{"proxy", "--listen", "h:1"}, 1, "", "factory proxy: not built yet in Go\n"},
 		{nil, 1, "", "usage: factory [-h] [--version] [--repo] {guard,fetch,agent,check,proxy,run-tests,publish,refine,intent," +
 			"spec,plan,build,test,answer,assess,init,doctor,config} ...\nfactory: error: the following arguments are required: <command>\n"},
 	} {
 		var out, errOut bytes.Buffer
-		code := run(tc.args, &out, &errOut)
+		code := Run(tc.args, nil, &out, &errOut, Options{})
 		if code != tc.code || out.String() != tc.out || errOut.String() != tc.errOut {
-			t.Errorf("run(%q) = %d, %q, %q", tc.args, code, out.String(), errOut.String())
+			t.Errorf("Run(%q) = %d, %q, %q", tc.args, code, out.String(), errOut.String())
 		}
 	}
 }

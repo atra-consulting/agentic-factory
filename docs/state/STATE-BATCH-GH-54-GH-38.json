@@ -1,0 +1,94 @@
+{
+  "version": 2,
+  "batch_key": "GH-54-GH-38",
+  "status": "completed",
+  "integration_branch": "batch/gh-54-to-gh-38",
+  "original_branch": "main",
+  "tracker_base_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory",
+  "special_instructions": null,
+  "test_command": "scripts/check.sh",
+  "workflow_scope": "full",
+  "unattended_mode": true,
+  "profiling_enabled": true,
+  "profile_parent_path": null,
+  "audience": "technical",
+  "audience_source": "global",
+  "git_identity": "unrecorded",
+  "specs_phase_complete": true,
+  "plans_phase_complete": true,
+  "current_ticket_index": 1,
+  "unattended_log": [
+    {
+      "step": "2.3",
+      "checkpoint": "Tracker URL required",
+      "choice": "Use the GitHub repo URL from gh",
+      "reason": "CLAUDE.md names no tracker; the tickets are GitHub issues",
+      "ticket_id": null,
+      "timestamp": "2026-12-25T09:36:36Z"
+    },
+    {
+      "step": "8.2",
+      "checkpoint": "Approve all specs",
+      "choice": "Approve all specs",
+      "reason": "unattended default",
+      "ticket_id": null,
+      "timestamp": "2026-12-25T09:36:36Z"
+    },
+    {
+      "step": "9.1",
+      "checkpoint": "README test command",
+      "choice": "Use scripts/check.sh",
+      "reason": "AGENTS.md names it",
+      "ticket_id": null,
+      "timestamp": "2026-12-25T09:36:36Z"
+    },
+    {
+      "step": "10.2",
+      "checkpoint": "Approve plans and scope",
+      "choice": "Approve and implement all",
+      "reason": "unattended default",
+      "ticket_id": null,
+      "timestamp": "2026-12-25T09:36:36Z"
+    }
+  ],
+  "reference_files_read": [
+    "bpf-plan-and-do-batch.md",
+    "bpf-plan-and-do-unattended.md",
+    "bpf-plan-and-do-audience.md",
+    "bpf-plan-and-do-setup.md",
+    "bpf-plan-and-do-profiling.md"
+  ],
+  "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-54-GH-38-20261225T093433Z.json",
+  "blocker": null,
+  "tickets": [
+    {
+      "ticket_id": "GH-54",
+      "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/54",
+      "status": "completed",
+      "branch_name": "gh-54-pin-ci-actions",
+      "pr_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/pull/65",
+      "pr_merged": true,
+      "blocker": null,
+      "task_key": "GH-54",
+      "prd_file": null,
+      "prd_skipped": true,
+      "plan_file": "docs/plans/PLAN-GH-54.md",
+      "runners_run": []
+    },
+    {
+      "ticket_id": "GH-38",
+      "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/38",
+      "status": "completed",
+      "branch_name": "gh-38-go-guard-fetch",
+      "pr_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/pull/66",
+      "pr_merged": true,
+      "blocker": null,
+      "task_key": "GH-38",
+      "prd_file": "docs/prds/PRD-GH-38.md",
+      "prd_skipped": false,
+      "plan_file": "docs/plans/PLAN-GH-38.md",
+      "runners_run": []
+    }
+  ],
+  "summary_file": "/Users/karsten/workspaces/claude/SUMMARY-GH-54-GH-38.md"
+}

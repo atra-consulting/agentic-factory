@@ -48,6 +48,7 @@ var (
 	FrameworkPrograms    = list("FRAMEWORK_PROGRAMS")
 	PrefixRefusedStems   = list("PREFIX_REFUSED_STEMS")
 	PromptPlaceholders   = list("PROMPT_PLACEHOLDERS")
+	RunnerVars           = list("GITHUB_RUNNER_VARS") // from factory/envcheck.py
 )
 
 func object(name string) *strictjson.Object { return data.Value(name).(*strictjson.Object) }

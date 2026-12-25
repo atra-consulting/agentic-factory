@@ -1,0 +1,125 @@
+{
+ "meta": {
+  "schema_version": "1.3",
+  "skill": "bpf-plan-and-do",
+  "skill_version": "1.22.0",
+  "command": "/bpf-plan-and-do",
+  "mode": "batch",
+  "task_key": "GH-54-GH-38",
+  "branch": "batch/gh-54-to-gh-38",
+  "repo": "git@github.com:atra-consulting/ksilz-atra-agent-factory.git",
+  "repo_source": "remote",
+  "started_at": "2026-12-25T09:33:45Z",
+  "ended_at": "2026-12-25T10:19:20Z",
+  "audience": "technical",
+  "audience_source": "global",
+  "git_user": "unrecorded",
+  "git_user_source": null,
+  "unattended": true,
+  "parent_profile": null
+ },
+ "reads": [],
+ "dispatches": [
+  {
+   "step": "9.2",
+   "slice": null,
+   "agent": "general-purpose",
+   "model": "haiku",
+   "verdict": "done",
+   "attempt": 1,
+   "escalated_from": null,
+   "subagent_tokens": 55103
+  },
+  {
+   "step": "11.5 GH-54",
+   "slice": null,
+   "agent": "security-reviewer",
+   "model": "sonnet",
+   "verdict": "done",
+   "attempt": 1,
+   "escalated_from": null,
+   "subagent_tokens": 20224
+  },
+  {
+   "step": "11.5 GH-38",
+   "slice": null,
+   "agent": "parity-reviewer",
+   "model": "opus",
+   "verdict": "done",
+   "attempt": 1,
+   "escalated_from": null,
+   "subagent_tokens": 209049
+  },
+  {
+   "step": "11.5 GH-38",
+   "slice": null,
+   "agent": "security-reviewer",
+   "model": "opus",
+   "verdict": "done",
+   "attempt": 1,
+   "escalated_from": null,
+   "subagent_tokens": 172323
+  }
+ ],
+ "checkpoints": [
+  {
+   "step": "2.3",
+   "name": "Tracker URL required",
+   "choice": "Use the GitHub repo URL from gh",
+   "delegate_offered": false,
+   "delegate_taken": false,
+   "wait_s": 0
+  },
+  {
+   "step": "8.2",
+   "name": "Approve all specs",
+   "choice": "Approve all specs",
+   "delegate_offered": false,
+   "delegate_taken": false,
+   "wait_s": 0
+  },
+  {
+   "step": "9.1",
+   "name": "README test command",
+   "choice": "Use scripts/check.sh",
+   "delegate_offered": false,
+   "delegate_taken": false,
+   "wait_s": 0
+  },
+  {
+   "step": "10.2",
+   "name": "Approve plans and scope",
+   "choice": "Approve and implement all",
+   "delegate_offered": false,
+   "delegate_taken": false,
+   "wait_s": 0
+  }
+ ],
+ "steps": [],
+ "tests": [],
+ "review": null,
+ "tickets": [
+  {
+   "ticket_id": "GH-54",
+   "outcome": "completed",
+   "totals": {
+    "dispatches": 1,
+    "subagent_tokens": 20224
+   }
+  },
+  {
+   "ticket_id": "GH-38",
+   "outcome": "completed",
+   "totals": {
+    "dispatches": 2,
+    "subagent_tokens": 381372
+   }
+  }
+ ],
+ "children": [],
+ "totals": {
+  "dispatches": 4,
+  "subagent_tokens": 456699,
+  "blocked": false
+ }
+}

@@ -1,0 +1,84 @@
+// Package cli is the command line of the Go core (ADR-0035). The Python core is
+// the reference. So far ported: `config show`, `config validate`, `guard`,
+// `fetch` and the init gate of the commands that are not built.
+package cli
+
+import (
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/config"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/envcheck"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/httpclient"
+)
+
+const version = "0.1.0.dev0"
+
+// Exit codes of design 11.4. "other" is also used for commands not built yet.
+const (
+	exitCrash          = 1
+	exitCheckFailed    = 3
+	exitTransport      = 5
+	exitConfigInvalid  = 4
+	exitInitIncomplete = 7
+)
+
+// notBuilt lists the commands the Python core has not built either. The value
+// says whether they need a completed init (13.8).
+var notBuilt = map[string]bool{
+	"publish --local": true, "answer": true, "assess": true, "refine": true, "intent": true, "spec": true,
+	"plan": true, "build": true, "test": true, "config set": false, "config framework add": false,
+	"config framework status": false,
+}
+
+// Options are what a caller may replace. The release program replaces nothing.
+type Options struct {
+	Transport httpclient.Transport // nil: the real network
+}
+
+// Run runs one command and returns its exit code. environ holds NAME=value
+// lines, as os.Environ gives them.
+func Run(args, environ []string, stdout, stderr io.Writer, o Options) int {
+	p, code, ok := parse(args, stdout, stderr)
+	if !ok {
+		return code
+	}
+	repo := "."
+	if p.has("repo") && p.flags["repo"] != "" {
+		repo = p.flags["repo"]
+	}
+	name := strings.Join(p.path, " ")
+	j := job{repo: repo, env: envcheck.Map(environ), workdir: p.flags["workdir"], stderr: stderr, options: o}
+
+	var err error
+	switch name {
+	case "guard":
+		code, err = j.guard()
+	case "fetch":
+		code, err = j.fetch()
+	case "config validate":
+		code, err = configValidate(repo, p.has("json"), stdout)
+	case "config show":
+		code, err = configShow(repo, p.has("effective"), p.has("json"), stdout, stderr)
+	default:
+		if name == "publish" && p.has("local") {
+			name += " --local"
+		}
+		if notBuilt[name] {
+			if missing := config.InitProblems(repo); len(missing) > 0 {
+				// 11.4: exit 7 writes one log line.
+				fmt.Fprintln(stderr, "factory: init is not complete; run `factory init`: "+strings.Join(missing, "; "))
+				return exitInitIncomplete
+			}
+		}
+		fmt.Fprintf(stderr, "factory %s: not built yet in Go\n", name)
+		return exitCrash
+	}
+	if err != nil {
+		var message string
+		code, message = failure(err)
+		fmt.Fprintln(stderr, "factory: "+message)
+	}
+	return code
+}

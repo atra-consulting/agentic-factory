@@ -18,6 +18,7 @@ from pathlib import Path
 class Seen:
     route: str
     authorization: str | None
+    body: bytes = b""
 
 
 class FakeGitHub:
@@ -35,7 +36,7 @@ class FakeGitHub:
                 if route == "POST /graphql":
                     query = json.loads(body)["query"]
                     route = "graphql comments" if "comments(first" in query else "graphql issue"
-                fake.seen.append(Seen(route, self.headers.get("Authorization")))
+                fake.seen.append(Seen(route, self.headers.get("Authorization"), body))
                 if route not in fake.routes:
                     fake.unknown.append(route)
                 status, data, headers = fake.routes.get(route, (404, b'{"message": "Not Found"}', {}))
@@ -60,6 +61,10 @@ class FakeGitHub:
 
     def route(self, route: str, fixture: str, status: int = 200, headers: dict[str, str] | None = None) -> None:
         self.routes[route] = (status, (self.fixtures / fixture).read_bytes(), headers or {})
+
+    def serve(self, route: str, data, status: int = 200) -> None:
+        """An answer made by the test: bytes as they are, anything else as JSON."""
+        self.routes[route] = (status, data if isinstance(data, bytes) else json.dumps(data).encode(), {})
 
     def close(self) -> None:
         self.server.shutdown()

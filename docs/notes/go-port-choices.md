@@ -66,7 +66,23 @@ Go's `strings.ToLower` turns `İ` into `i`. So a host is checked for ASCII befor
 
 - One timer covers connect and response headers. After that, each read restarts it. `urllib` times each socket step.
 - Go speaks HTTP/1.1 only, with one connection per request, as `urllib` does.
-- The release program has no switch to redirect API calls. The test probe supplies its own transport. `fetch` (#38) needs a way for outside-in tests to redirect a compiled program. That is open.
+- The release program has no switch to redirect API calls. The test probe supplies its own transport. For `guard` and `fetch`, see below.
+
+## Guard and Fetch
+
+Ticket #38. The guard gives the same decision, reason, marker fields and `guard.json` in both programs.
+
+- The command line moved to `internal/cli`. `cmd/factory` only calls it with the real network. `factory-probe cli ...` calls the same code with calls to `api.github.com` sent to the local fake, as `launch_py.py` does for Python. So the release program still has no switch.
+- The outside-in tests of `guard` and `fetch` run Go through the probe, also without a fake. A bug in a test run then cannot reach GitHub.
+- Git redirects to a local bare repository through a `git` script on `PATH`. No program needs a test switch for it.
+- `tests/blackbox/test_guard_parity.py` records what the Python unit tests ask `decide`, `reverify` and `fetch.build`, and replays it on Go. It adds random ticket histories. So Go has no second copy of those tests. When Python goes (ADR-0035), save the recorded cases as Go test data first.
+- Go finds `git` only in absolute `PATH` entries. Python also follows relative ones.
+- `reverify` is ported. `publish`, its caller, is not.
+- The text after "cannot read" in an `in/*.json` error differs: each language words the system error itself.
+- Where Python ends in an uncaught exception, it prints a traceback and Go prints one `factory: ...` line. Both exit 1.
+- Bytes that are not UTF-8 show differently in messages on stderr. Exit codes are the same.
+- `fetch` with an `in/authors.json` that is a symlink loop: Python reads it as missing, Go exits 3.
+- Both programs crash on a login with `_` (GitHub Enterprise Managed Users) when a `group:` role is set.
 
 ## Unicode Versions
 
