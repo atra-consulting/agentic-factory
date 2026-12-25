@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "task_key": "GH-68-STOP-BYPASS",
+  "status": "blocked",
+  "current_step": "8.1",
+  "started": "2026-12-25T11:22:53Z",
+  "updated": "2026-12-25T11:26:13Z",
+  "config": {
+    "input_mode": "freeform",
+    "user_description": "GH-68: an edited or deleted stop comment restarts a stopped ticket",
+    "ticket_id": "GH-68",
+    "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/68",
+    "branch_name": "gh-68-stop-survives-comment-changes",
+    "original_branch": "main",
+    "docs_folder": "docs",
+    "workflow_scope": "full",
+    "keep_files": {
+      "prd": true,
+      "plan": true,
+      "state": true
+    },
+    "unattended": true,
+    "profiling_enabled": true,
+    "audience": "technical",
+    "audience_source": "global",
+    "git_identity": "karsten@betterprojectsfaster.com"
+  },
+  "discovery": {
+    "agents_available": true,
+    "review_agents": [
+      "parity-reviewer",
+      "security-reviewer"
+    ],
+    "coding_agents": [],
+    "test_command": "scripts/check.sh"
+  },
+  "artifacts": {
+    "prd_skipped": false,
+    "prd_file": "docs/prds/PRD-GH-68-STOP-BYPASS.md",
+    "plan_file": "docs/plans/PLAN-GH-68-STOP-BYPASS.md",
+    "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-68-STOP-BYPASS-20261225T112354Z.json",
+    "pr_url": null,
+    "blocker": {
+      "reason": "unexpected-pause",
+      "details": "ADR-0041 is Proposed and needs a person's approval before implementation (ADR-0036, AGENTS.md). No code changed.",
+      "attempted": "Wrote the specification, ADR-0041 and the plan. One security review of the ADR; the decision was rewritten from its findings and not reviewed again.",
+      "step": "8.1"
+    },
+    "critical_findings": [
+      {
+        "description": "A deleted start comment frees the run lock and lowers the daily run cap",
+        "file": "factory/guard.py",
+        "found_at_step": "7.5"
+      }
+    ]
+  },
+  "delegation": {
+    "assignments": [
+      {
+        "step": "PRD review: security-reviewer",
+        "agent": "security-reviewer",
+        "model": "sonnet",
+        "verification": "findings checked against code"
+      }
+    ],
+    "escalations": []
+  },
+  "unattended_log": [
+    {
+      "step": "5.1",
+      "checkpoint": "Create PRD first / skip",
+      "choice": "Create specifications (PRD) first",
+      "reason": "unattended default",
+      "timestamp": "2026-12-25T11:26:13Z"
+    },
+    {
+      "step": "6.4",
+      "checkpoint": "PRD approval",
+      "choice": "Continue",
+      "reason": "unattended default",
+      "timestamp": "2026-12-25T11:26:13Z"
+    },
+    {
+      "step": "7.5",
+      "checkpoint": "Plan Approval",
+      "choice": "Implement, test, review, create PR, and merge",
+      "reason": "unattended override; does not approve the ADR",
+      "timestamp": "2026-12-25T11:26:13Z"
+    },
+    {
+      "step": "7.5b",
+      "checkpoint": "Keep/delete files",
+      "choice": "Keep all",
+      "reason": "unattended default",
+      "timestamp": "2026-12-25T11:26:13Z"
+    },
+    {
+      "step": "8.1",
+      "checkpoint": "ADR approval",
+      "choice": "BLOCKED",
+      "reason": "unexpected-pause",
+      "timestamp": "2026-12-25T11:26:13Z"
+    }
+  ]
+}
