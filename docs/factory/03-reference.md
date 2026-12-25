@@ -74,10 +74,11 @@ Tables to look up. The text around them is in [02a-slice-lifecycle.md](02a-slice
 | stopped | moved to backlog | actor in `gate1_actors` | person | backlog |
 
 - **Choice:** a revise-build run asks no questions. It turns them into assumptions.
-- **Ignored, exit 10, nothing posted:** a duplicate run key (except to finish a state move), a live `start` lock (8.8), an input by the bot, a ticket outside the factory states, a ticket already in stopped.
+- **Ignored, exit 10, nothing posted:** a duplicate run key (except to finish a state move), a live `start` lock (8.8), an input by the bot, a ticket outside the factory states, a ticket already in stopped, or one whose stopped label was added after the last reset ([ADR-0041](../adr/0041-a-stop-survives-changed-or-deleted-comments.md)).
 - **Choice: person-made moves not in this table.** The guard runs nothing and posts one `stop` marker that names the move. It never reverts the move.
 - **Unknown state:** a ticket with a factory label or status that the config does not map gets a `stop` marker.
 - **Gate moves are people's moves.** People make the Gate 1, 2, 3 and 4 moves, except that Gate 2 can pass by itself (7.7). The guard never makes one. Publish makes the one auto-pass move from intent to spec (7.7). The guard posts the `gate2`, `gate3` or `gate4` marker after it verifies the move.
+- **Stop:** a terminal stop adds the stopped state first, then posts the `stop` marker, then removes other factory states. No other move removes stopped. The label history counts as a stop without the marker (ADR-0041).
 - **Reset:** when a person moves a ticket out of stopped, the guard ignores all bot markers older than that move. Earlier approvals no longer count. A person moves the ticket to backlog and passes Gate 1 again.
 - **Choice:** the factory never sets done. A person or the tracker's own automation does.
 

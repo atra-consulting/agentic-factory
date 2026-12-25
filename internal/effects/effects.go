@@ -3,6 +3,7 @@
 package effects
 
 import (
+	"cmp"
 	"errors"
 	"slices"
 	"strings"
@@ -66,16 +67,10 @@ func CommentBody(kind string, fields []markers.Field, extra string) (string, err
 
 // SetState moves to target: other factory labels are removed first, then the
 // target is added. So a concurrent guard sees no factory label, never two.
+// No move removes a stop (ADR-0041); only a person does.
 func SetState(tracker trackers.Tracker, key string, cfg *strictjson.Object, target string) error {
 	states := roles.Section(cfg, "tracker", "states")
-	var labels []string
-	if states != nil {
-		for _, state := range states.Keys {
-			if label, ok := states.Value(state).(string); ok && label != "" {
-				labels = append(labels, label)
-			}
-		}
-	}
+	labels := factoryLabels(cfg)
 	targetLabel := roles.Text(states, target)
 	if targetLabel == "" {
 		return errors.New("state " + target + " has no label on this tracker")
@@ -89,6 +84,9 @@ func SetState(tracker trackers.Tracker, key string, cfg *strictjson.Object, targ
 		if slices.Contains(labels, label) {
 			current = append(current, label)
 		}
+	}
+	if target != "stopped" && slices.Contains(current, roles.Text(states, "stopped")) {
+		return &trackers.ExitError{Code: trackers.ExitRefused, Message: "the ticket is stopped; no move to " + target}
 	}
 	for _, label := range current {
 		if label != targetLabel {
@@ -105,8 +103,54 @@ func SetState(tracker trackers.Tracker, key string, cfg *strictjson.Object, targ
 	return nil
 }
 
-// Apply runs guard actions in order.
+func factoryLabels(cfg *strictjson.Object) []string {
+	var labels []string
+	if states := roles.Section(cfg, "tracker", "states"); states != nil {
+		for _, state := range states.Keys {
+			if label, ok := states.Value(state).(string); ok && label != "" {
+				labels = append(labels, label)
+			}
+		}
+	}
+	return labels
+}
+
+// StopTicket does the writes of a terminal stop (ADR-0041): add the stopped
+// label, post the comment also if that failed, then remove the other factory
+// labels. The first error is returned last.
+func StopTicket(tracker trackers.Tracker, key string, cfg *strictjson.Object, body string) error {
+	labels, stopped := factoryLabels(cfg), roles.Text(roles.Section(cfg, "tracker", "states"), "stopped")
+	_, addLabel := tracker.AddLabel(key, stopped)
+	_, comment := tracker.AddComment(key, body)
+	remove := func() error {
+		// Read again: a YouTrack field holds one value, so the add replaced it.
+		issue, err := tracker.GetIssue(key)
+		if err != nil {
+			return err
+		}
+		for _, label := range issue.Labels {
+			if label != stopped && slices.Contains(labels, label) {
+				if _, err := tracker.RemoveLabel(key, label); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}
+	return cmp.Or(addLabel, comment, remove())
+}
+
+// Apply runs guard actions in order. A move to stopped with its `stop` marker
+// is one terminal stop.
 func Apply(tracker trackers.Tracker, key string, cfg *strictjson.Object, actions []guard.Action) error {
+	if len(actions) == 2 && actions[0].Kind == "set_state" && actions[0].State == "stopped" &&
+		actions[1].Kind == "post_marker" && actions[1].MarkerKind == "stop" {
+		body, err := CommentBody("stop", actions[1].Fields, "")
+		if err != nil {
+			return err
+		}
+		return StopTicket(tracker, key, cfg, body)
+	}
 	for _, a := range actions {
 		switch a.Kind {
 		case "post_marker":

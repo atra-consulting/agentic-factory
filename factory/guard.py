@@ -128,7 +128,8 @@ def _refuse(reason: str, detail: str, post: bool = True, phase: str = "intent",
         return Decision("refuse", Exit.REFUSED, f"{reason}: {detail}")
     fields = ctx.bot_fields(phase, ctx.run_key(phase))
     fields["reason"] = reason
-    actions = (Action("post_marker", "stop", fields), Action("set_state", state="stopped"))
+    # The label goes first: its history is a second record of the stop (ADR-0041).
+    actions = (Action("set_state", state="stopped"), Action("post_marker", "stop", fields))
     return Decision("refuse", Exit.REFUSED, f"{reason}: {detail}", phase, actions)
 
 
@@ -167,6 +168,7 @@ class _Ctx:
         self.bot = str(self.cfg["tracker"]["bot_account_id"])
         self.state_of_label = {v: k for k, v in self.cfg["tracker"]["states"].items()}
         self.reset_at = 0
+        self.reset_index = -1
         self.valid: list[_Marker] = []
 
     # roles
@@ -233,6 +235,22 @@ class _Ctx:
         stops = [m for m in self.valid if m.kind == "stop" and m.f("reason") != "test_failed"]
         return stops[-1] if stops else None
 
+    def reset(self) -> None:
+        """A Gate 1 actor removed the stopped label (7.6). Older bot markers
+        and label moves no longer count."""
+        self.reset_at, self.reset_index = 0, -1
+        label = self.cfg["tracker"]["states"]["stopped"]
+        for i, e in enumerate(self.s.label_events):
+            if (not e.added and e.label == label and not e.actor_is_bot and e.actor != self.bot
+                    and self.in_role(e.actor, "gate1_actors")):
+                self.reset_at, self.reset_index = e.at, i
+
+    def stopped_in_history(self) -> bool:
+        """The stopped label was added after the last reset, by anyone. By
+        position in the history, not by time (ADR-0041)."""
+        label = self.cfg["tracker"]["states"]["stopped"]
+        return any(e.added and e.label == label for e in self.s.label_events[self.reset_index + 1:])
+
     def latest(self, *kinds: str) -> _Marker | None:
         found = [m for m in self.valid if m.kind in kinds]
         return found[-1] if found else None
@@ -270,13 +288,10 @@ def decide(s: Snapshot) -> Decision:
     if "stopped" in states:
         return _ignore("ticket is stopped")
 
-    # Reset: a Gate 1 actor moved the ticket out of stopped (7.6). Older bot
-    # markers and label moves no longer count. A removal by anyone else is
-    # no reset.
-    stopped_label = cfg["tracker"]["states"]["stopped"]
-    outs = [e for e in s.label_events if not e.added and e.label == stopped_label
-            and not e.actor_is_bot and e.actor != ctx.bot and ctx.in_role(e.actor, "gate1_actors")]
-    ctx.reset_at = outs[-1].at if outs else 0
+    # A removal of the stopped label by anyone else is no reset.
+    ctx.reset()
+    if ctx.stopped_in_history():
+        return _ignore("the stopped label was added after the last reset")
 
     try:
         ctx.valid = [m for m in ctx.bot_markers(ctx.reset_at) if not m.comment.edited]
@@ -288,6 +303,9 @@ def decide(s: Snapshot) -> Decision:
             if markers.extract(c.body) is not None:
                 return _refuse("marker_edited", f"bot marker comment {c.id} was edited", ctx=ctx)
         except markers.MarkerError:
+            return _refuse("marker_edited", f"bot comment {c.id} was edited", ctx=ctx)
+        # A comment with no marker left may have been a stop (ADR-0041).
+        if states:
             return _refuse("marker_edited", f"bot comment {c.id} was edited", ctx=ctx)
 
     # A stop after the reset ends the ticket's factory life until a person resets it.
@@ -685,10 +703,9 @@ def reverify(s: Snapshot, doc: Mapping) -> list[str]:
         out.append("the ticket was closed")
     if states != {phase}:
         out.append(f"the ticket left the {phase} state: {sorted(states)}")
-    stopped_label = cfg["tracker"]["states"]["stopped"]
-    outs = [e for e in s.label_events if not e.added and e.label == stopped_label
-            and not e.actor_is_bot and e.actor != ctx.bot and ctx.in_role(e.actor, "gate1_actors")]
-    ctx.reset_at = outs[-1].at if outs else 0
+    ctx.reset()
+    if ctx.stopped_in_history():
+        out.append("the stopped label was added after the last reset")
     try:
         ctx.valid = [m for m in ctx.bot_markers(ctx.reset_at) if not m.comment.edited]
     except markers.MarkerError as exc:

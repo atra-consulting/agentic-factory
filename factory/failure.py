@@ -7,6 +7,8 @@ Reads only job results and guard outputs, never agent output:
 - FACTORY_RUNKEY and FACTORY_PHASE: the guard's outputs. Empty when the
   guard started no run.
 
+A terminal stop adds the label first and moves from any state (ADR-0041).
+
 Exit table (11.4): 2 (refused, the refusing step posted `stop`) and 7 (init
 incomplete) post nothing. 3, 4, 5 and crashes post `stop` and move to
 stopped. 6 posts `stop` with `test_failed` and moves to `build_failed`.
@@ -97,12 +99,16 @@ def run(cfg_raw: Any, repo, environ: Mapping[str, str], make_tracker: Callable[[
     reason = REASON.get(code, "crash")
     run_id = f"{environ.get('GITHUB_RUN_ID', 'local')}-{environ.get('GITHUB_RUN_ATTEMPT', '1')}"
     fields = {"key": key, "phase": phase, "run": run_id, "runkey": runkey, "reason": reason}
-    tracker.add_comment(number, effects.comment_body("stop", fields))
-    target = "build_failed" if code == Exit.TESTS_FAILED and phase in ("build", "test") else "stopped"
+    body = effects.comment_body("stop", fields)
+    if code != Exit.TESTS_FAILED or phase not in ("build", "test"):
+        # A terminal stop holds whatever the current state is (ADR-0041).
+        effects.stop_ticket(tracker, number, cfg, body)
+        log(f"exit {code}: posted stop ({reason}), moved to stopped")
+        return Exit.OK
+    tracker.add_comment(number, body)
     try:
-        effects.set_state(tracker, number, cfg, target, expect_from=(phase,))
+        effects.set_state(tracker, number, cfg, "build_failed", expect_from=(phase,))
     except FactoryExit as exc:
-        # The stop marker already halts the ticket; the guard ignores it from now on.
-        log(f"stop posted, but the move to {target} was refused: {exc}")
-    log(f"exit {code}: posted stop ({reason}), moved to {target}")
+        log(f"stop posted, but the move to build_failed was refused: {exc}")
+    log(f"exit {code}: posted stop ({reason}), moved to build_failed")
     return Exit.OK

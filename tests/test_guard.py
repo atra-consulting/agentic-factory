@@ -3,6 +3,8 @@
 import hashlib
 import unittest
 
+from dataclasses import replace
+
 from factory import config, guard, markers, runfiles
 from factory.exits import Exit
 from factory.guard import Comment, Commit, LabelEvent, PullRequest, Snapshot
@@ -140,6 +142,64 @@ def actions(d):
     return [(a.kind, a.marker_kind or a.state) for a in d.actions]
 
 
+class StopSurvivesCommentChangesTest(unittest.TestCase):
+    """ADR-0041: the label history is a second record of a stop."""
+
+    def stopped_then_moved_back(self):
+        s = Story().at_spec_review().bot("stop", phase="spec", reason="check_failed")
+        s.move("stopped", BOT, bot=True)
+        s.move("spec_review", STRANGER).human()
+        return s
+
+    def assert_ignored(self, d):
+        self.assertEqual((d.outcome, d.exit_code, d.actions), ("ignore", Exit.IGNORED, ()), d.reason)
+
+    def test_intact_edited_and_deleted_stop_comment(self):
+        s = self.stopped_then_moved_back()
+        self.assert_ignored(s.decide())
+        i = next(i for i, c in enumerate(s.comments) if c.author == BOT and (m := markers.extract(c.body)) and m.kind == "stop")
+        stop = s.comments[i]
+        s.comments[i] = replace(stop, body="[AI] ok", edited=True)
+        self.assert_ignored(s.decide())
+        del s.comments[i]
+        self.assert_ignored(s.decide())
+
+    def test_a_stop_by_hand_holds(self):
+        s = Story().at_spec_review().move("stopped", STRANGER)
+        s.move("spec_review", STRANGER).human()
+        self.assert_ignored(s.decide())
+
+    def test_gate1_reset_ends_it(self):
+        s = self.stopped_then_moved_back().move("stopped", GATE1)
+        s.unstop(GATE1)
+        s.move("intent", GATE1)
+        self.assertEqual(s.decide().outcome, "run")
+
+    def test_order_counts_not_the_second(self):
+        s = Story().move("stopped", BOT, bot=True)
+        s.unstop(GATE1)
+        s.move("intent", GATE1)
+        same = [replace(e, at=s.t) for e in s.events]
+        self.assertEqual(s.decide(label_events=tuple(same)).outcome, "run")
+        again = same + [replace(same[0], id="again")]
+        self.assert_ignored(s.decide(label_events=tuple(again), labels=frozenset({LBL["intent"]})))
+
+    def test_edited_bot_comment_without_marker(self):
+        s = Story().at_spec_review().human()
+        s.comments.append(Comment("cx", BOT, True, "[AI] ok", s.tick(), True))
+        d = s.decide()
+        self.assertEqual(d.outcome, "refuse", d.reason)
+        self.assertIn("marker_edited", d.reason)
+        s.labels.clear()
+        self.assert_ignored(s.decide())
+
+    def test_reverify_sees_the_history(self):
+        s = Story().gate1()
+        doc = s.decide().guard_file
+        s.move("stopped", STRANGER).move("intent", BOT, bot=True)
+        self.assertTrue(any("stopped label" in p for p in guard.reverify(s.snap(), doc)))
+
+
 class BasicsTest(unittest.TestCase):
     def test_disabled_is_ignored(self):
         cfg = slice_config()
@@ -197,7 +257,7 @@ class Gate1Test(unittest.TestCase):
         d = Story().move("intent", STRANGER).decide()
         self.assertEqual(d.outcome, "refuse")
         self.assertIn("actor_not_allowed", d.reason)
-        self.assertEqual(actions(d), [("post_marker", "stop"), ("set_state", "stopped")])
+        self.assertEqual(actions(d), [("set_state", "stopped"), ("post_marker", "stop")])
 
     def test_bot_cannot_pass(self):
         self.assertEqual(Story().move("intent", BOT, bot=True).decide().outcome, "refuse")

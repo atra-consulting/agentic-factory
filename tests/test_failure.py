@@ -19,6 +19,26 @@ def issue(state="build"):
     return replace(RemoteFixture.issue(None), labels=(LBL[state],))
 
 
+class OrderTracker(WritableTracker):
+    def __init__(self, *a, fail_add=False):
+        super().__init__(*a)
+        self.order, self.fail_add = [], fail_add
+
+    def add_label(self, n, label):
+        self.order.append("+" + label)
+        if self.fail_add:
+            raise FactoryExit(Exit.TRANSPORT, "no label today")
+        return super().add_label(n, label)
+
+    def remove_label(self, n, label):
+        self.order.append("-" + label)
+        return super().remove_label(n, label)
+
+    def add_comment(self, n, body):
+        self.order.append("comment")
+        return super().add_comment(n, body)
+
+
 class FailureJobTest(unittest.TestCase):
     def call(self, exits, tracker=None, runkey=RUNKEY, phase="build", cfg=None, **extra):
         tracker = tracker or WritableTracker(issue(phase if phase in LBL else "build"), (), ())
@@ -72,11 +92,28 @@ class FailureJobTest(unittest.TestCase):
         self.assertEqual(tr.posted, [])
         self.assertIn("already has a build marker", err)
 
-    def test_moved_away_keeps_the_stop(self):
+    def test_moved_away_ends_in_stopped(self):
         tr = WritableTracker(issue("code_review"), (), ())
-        _, tr, err = self.call("guard=0,fetch=0,agent=5", tracker=tr)
+        _, tr, _ = self.call("guard=0,fetch=0,agent=5", tracker=tr)
         self.assertEqual(self.posted(tr)[0].get("reason"), "transport_error")
-        self.assertEqual(tr.issue.labels, (LBL["code_review"],))
+        self.assertEqual(tr.issue.labels, (LBL["stopped"],))
+
+    def test_the_label_is_added_first(self):
+        tr = OrderTracker(issue(), (), ())
+        self.call("guard=0,fetch=0,agent=5", tracker=tr)
+        self.assertEqual(tr.order, ["+" + LBL["stopped"], "comment", "-" + LBL["build"]])
+
+    def test_a_failed_label_add_still_posts_the_stop(self):
+        tr = OrderTracker(issue(), (), (), fail_add=True)
+        code, tr, _ = self.call("guard=0,fetch=0,agent=5", tracker=tr)
+        self.assertEqual(code, Exit.TRANSPORT)
+        self.assertEqual(self.posted(tr)[0].get("reason"), "transport_error")
+        self.assertIn("-" + LBL["build"], tr.order)
+
+    def test_build_failed_leaves_a_stopped_ticket_alone(self):
+        tr = WritableTracker(issue("stopped"), (), ())
+        _, tr, err = self.call("guard=0,fetch=0,agent=0,check=0,test=6,publish=-", tracker=tr)
+        self.assertEqual(tr.issue.labels, (LBL["stopped"],))
         self.assertIn("refused", err)
 
     def test_bad_inputs(self):

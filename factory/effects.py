@@ -54,12 +54,16 @@ def set_state(tracker, number: int, cfg: dict, target: str, expect_from: Sequenc
     Removing first means a concurrent guard sees no factory label (ignored),
     never two (a label mix stops the ticket). With `expect_from`, the move is
     refused unless the current state is one of those (tracker `transition`).
+    No move removes a stop (ADR-0041); only a person does.
     """
     labels = factory_labels(cfg)
     target_label = cfg["tracker"]["states"].get(target)
     if not target_label:
         raise FactoryExit(Exit.CRASH, f"state {target} has no label on this tracker")
     current = [lb for lb in tracker.get_issue(number).labels if lb in labels]
+    stopped_label = cfg["tracker"]["states"].get("stopped")
+    if target != "stopped" and stopped_label in current:
+        raise FactoryExit(Exit.REFUSED, f"the ticket is stopped; no move to {target}")
     if expect_from is not None:
         states = {labels[lb] for lb in current}
         if len(states) != 1 or next(iter(states)) not in expect_from:
@@ -71,12 +75,43 @@ def set_state(tracker, number: int, cfg: dict, target: str, expect_from: Sequenc
         tracker.add_label(number, target_label)
 
 
+def stop_ticket(tracker, number: int, cfg: dict, body: str) -> None:
+    """The writes of a terminal stop (ADR-0041): add the stopped label, post
+    the comment also if that failed, then remove the other factory labels.
+    The first error is raised last."""
+    labels = factory_labels(cfg)
+    stopped_label = cfg["tracker"]["states"]["stopped"]
+
+    def remove_others() -> None:
+        # Read again: a YouTrack field holds one value, so the add replaced it.
+        for lb in tracker.get_issue(number).labels:
+            if lb in labels and lb != stopped_label:
+                tracker.remove_label(number, lb)
+
+    failed = None
+    for write in (lambda: tracker.add_label(number, stopped_label),
+                  lambda: tracker.add_comment(number, body),
+                  remove_others):
+        try:
+            write()
+        except Exception as exc:  # each write is tried, whatever the one before did
+            failed = failed or exc
+    if failed is not None:
+        raise failed
+
+
 def apply_actions(tracker, number: int, cfg: dict, actions, extra_text: Mapping[str, str] | None = None) -> None:
-    """Run guard or publish actions in order."""
+    """Run guard or publish actions in order. A move to stopped with its
+    `stop` marker is one terminal stop."""
+    def body(a) -> str:
+        return comment_body(a.marker_kind, a.fields or {}, (extra_text or {}).get(a.marker_kind, ""))
+
+    if [(a.kind, a.marker_kind or a.state) for a in actions] == [("set_state", "stopped"), ("post_marker", "stop")]:
+        stop_ticket(tracker, number, cfg, body(actions[1]))
+        return
     for a in actions:
         if a.kind == "post_marker":
-            tracker.add_comment(number, comment_body(a.marker_kind, a.fields or {},
-                                                     (extra_text or {}).get(a.marker_kind, "")))
+            tracker.add_comment(number, body(a))
         elif a.kind == "set_state":
             set_state(tracker, number, cfg, a.state)
         else:
