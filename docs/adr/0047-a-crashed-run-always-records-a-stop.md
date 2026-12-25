@@ -1,0 +1,35 @@
+# ADR-0047: A Run That Crashes After the Guard Decided Records a Stop
+
+- **Status:** Proposed
+- **Date:** 2026-12-25
+- **Design source:** `docs/factory/03-reference.md`, section 11.4
+- **First slice:** yes
+- **Changes:** [ADR-0042](0042-the-failure-job-counts-only-results-of-its-own-run.md): closes two of the cases it lists as not covered.
+- **Approved by:** not yet
+
+## Context
+
+Two crashes leave no `stop` comment and no stopped label, so the ticket looks active (issue #76). First, the guard posts `start` and writes its step outputs only after the code download. A failed download leaves no run key. Second, a step such as an artifact upload fails after the factory step wrote `exit=0`. The failure job then finds no failed code.
+
+## Decision
+
+We give the failure job the run key early, and we trust that it only runs after a failure.
+
+- **Guard:** when the decision is `run`, it writes its step outputs before it posts anything and before the download. The values do not change.
+- **Failure job:** when it has a run key, and no job reports a code other than 0 or skipped, it records a stop with the reason `crash`.
+- A code of 10 still posts nothing. So do the codes 2 and 7.
+- A result of the same run still posts nothing (ADR-0042).
+- The workflow template does not change. Both programs change.
+
+## Consequences
+
+- Both cases in issue #76 end in a `stop` and the stopped label. A Gate 1 reset recovers.
+- If posting `start` itself fails, the failure job tries to post a stop without a `start`. That is wanted: the run crashed.
+- The failure job now depends on its workflow condition, `if: failure()`. A changed template that runs it always would stop good runs. A template test must check the condition.
+- **Not verified:** GitHub keeps the outputs that a step wrote before it failed. The builder checks this on a runner before this ADR becomes `Accepted`.
+- The Go port of the failure job (#40) follows this rule.
+- **Not covered:** a canceled run. `failure()` is false then.
+
+## Open Questions
+
+None.
