@@ -16,7 +16,7 @@
   "git_identity": "karsten@betterprojectsfaster.com",
   "specs_phase_complete": true,
   "plans_phase_complete": true,
-  "current_ticket_index": 0,
+  "current_ticket_index": 1,
   "unattended_log": [
     {
       "step": "2.3",
@@ -64,10 +64,10 @@
     {
       "ticket_id": "GH-54",
       "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/54",
-      "status": "in_progress",
-      "branch_name": null,
-      "pr_url": null,
-      "pr_merged": false,
+      "status": "completed",
+      "branch_name": "gh-54-pin-ci-actions",
+      "pr_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/pull/65",
+      "pr_merged": true,
       "blocker": null,
       "task_key": "GH-54",
       "prd_file": null,
@@ -78,8 +78,8 @@
     {
       "ticket_id": "GH-38",
       "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/38",
-      "status": "pending",
-      "branch_name": null,
+      "status": "in_progress",
+      "branch_name": "gh-38-go-guard-fetch",
       "pr_url": null,
       "pr_merged": false,
       "blocker": null,
