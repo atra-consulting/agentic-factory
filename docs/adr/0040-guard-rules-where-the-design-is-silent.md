@@ -5,6 +5,7 @@
 - **Design source:** `docs/factory/02a-slice-lifecycle.md`, sections 7.3 to 7.7; OQ 61 and OQ 65
 - **First slice:** yes
 - **Changes:** adds to [ADR-0010](0010-guard-re-verifies-every-approval.md), [ADR-0011](0011-markers-and-run-keys.md) and [ADR-0022](0022-github-issues-gates-are-label-moves.md)
+- **Changed by:** ADR-0041: a second source for a stop, the writes of a stop, and the edit refusal
 - **Approved by:** Karsten Silz, 2026-12-24
 
 ## Context
