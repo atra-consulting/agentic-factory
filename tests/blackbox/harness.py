@@ -134,7 +134,10 @@ class BlackBoxTest(unittest.TestCase):
         full = {"PATH": os.environ.get("PATH", os.defpath), "HOME": str(self.home),
                 "TMPDIR": str(self.tmp), "LANG": "C.UTF-8", **(env or {})}
         full["FACTORY_TEST_GITHUB"] = self.fake.url if self.fake is not None else NO_GITHUB
-        command = redirectable_program() if self.fake is not None else program()
+        # `guard` and `fetch` call the tracker: without a redirect, a bug in a
+        # test run could reach the real api.github.com.
+        calls_out = self.fake is not None or "guard" in args or "fetch" in args
+        command = redirectable_program() if calls_out else program()
         proc = subprocess.run([*command, *args], cwd=self.tmp, env=full, stdin=subprocess.DEVNULL,
                               capture_output=True, encoding="utf-8", timeout=TIMEOUT)
         return Result(proc.returncode, proc.stdout, proc.stderr)

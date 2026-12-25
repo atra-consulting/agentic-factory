@@ -43,6 +43,7 @@ class GuardTest(BlackBoxTest):
         source.mkdir()
         self.git(source, "init", "-q", "-b", "main")
         (source / "app.py").write_text("print('hi')\n")
+        (source / "CODEOWNERS").write_text("# owners\n* @User1001 @example-org/devs\n")
         self.base = self.commit(source, "base")
         (source / INTENT_PATH).parent.mkdir(parents=True)
         (source / INTENT_PATH).write_bytes(INTENT_TEXT)
@@ -160,7 +161,7 @@ class GuardTest(BlackBoxTest):
             "version": 1, "key": "7", "phase": "intent", "run": "77-1", "runkey": runkey, "ref": "main",
             "base": self.base, "input": None, "intent": None, "spec": None, "plan": None, "framework": "openspec",
             "change": "7", "tickethash": TICKET_HASH, "approver": None})
-        self.assertEqual(self.get("in/authors.json"), {"version": 1, "members": {"codeowners": []}})
+        self.assertEqual(self.get("in/authors.json"), {"version": 1, "members": {"codeowners": ["1001"]}})
         self.assertFalse((self.work / "in" / "base.tar").exists())  # intent runs get no code export
         self.assertEqual(self.outputs(), f"proceed=true\nphase=intent\nrunkey={runkey}\n")
         by_token = {s.authorization for s in fake.seen}
@@ -277,6 +278,23 @@ class GuardTest(BlackBoxTest):
         result = self.guard()
         self.assertExit(result, 5)
         self.assertNotIn(TRACKER, result.out + result.err)
+
+    def test_groups_and_codeowners_resolve_to_account_ids(self):
+        cfg = slice_config()
+        cfg["tracker"]["gate1_actors"] = "group:example-org/devs"
+        cfg["tracker"]["comment_authors"] = ["gate1_actors", "codeowners"]
+        self.project(cfg)
+        fake = self.ticket(["intent"], [(1, person(1001), "+", "intent")], [(2, person(1002), "[Human] hi\n")])
+        team = "/orgs/example-org/teams/devs"
+        fake.serve(f"GET {team}", {"slug": "devs"})
+        fake.serve(f"GET {team}/memberships/user1001", {"state": "active", "role": "member"})
+        fake.serve(f"GET {team}/memberships/user1002", {"message": "Not Found"}, 404)
+        fake.serve("GET /users/user1001", person(1001))
+        result = self.guard()
+        self.assertExit(result, 0)
+        self.assertEqual(self.get("in/authors.json"), {"version": 1, "members": {
+            "codeowners": ["1001"], "group:example-org/devs": ["1001"]}})
+        self.assertIsNone(self.get("in/guard.json")["input"])  # 1002 holds no role
 
     def test_init_gate(self):
         (self.repo / ".factory" / "assessment.md").unlink()

@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "internal" / "shipped" / "shipped.json"
 sys.path.insert(0, str(ROOT))
 
-from factory import shipped  # noqa: E402
+from factory import envcheck, shipped  # noqa: E402
 
 NAMES = (
     "STATES", "GITHUB_UNMAPPED_STATES", "TRACKER_TYPES", "HOST_TYPES", "HARNESS_TYPES", "FRAMEWORKS", "PHASES",
@@ -24,7 +24,9 @@ NAMES = (
 
 
 def render() -> str:
-    return json.dumps({name: getattr(shipped, name) for name in NAMES}, indent=1, ensure_ascii=False) + "\n"
+    lists = {name: getattr(shipped, name) for name in NAMES}
+    lists["GITHUB_RUNNER_VARS"] = envcheck.GITHUB_RUNNER_VARS
+    return json.dumps(lists, indent=1, ensure_ascii=False) + "\n"
 
 
 if __name__ == "__main__":

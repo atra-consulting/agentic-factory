@@ -9,7 +9,7 @@
 set -euo pipefail
 
 # The ported parts (ADR-0035). Add a module when its commands are ported.
-GO_MODULES=(test_version test_usage 'test_config*' test_formats test_parity test_connections)
+GO_MODULES=(test_version test_usage 'test_config*' test_formats test_parity test_connections test_guard test_fetch test_guard_parity)
 
 check_python() {
   echo "== Python tests"
