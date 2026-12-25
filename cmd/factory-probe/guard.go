@@ -47,6 +47,10 @@ func runCLI(args []string) int {
 	var options cli.Options
 	for _, line := range os.Environ() {
 		name, value, _ := strings.Cut(line, "=")
+		if name == "FACTORY_TEST_ANTHROPIC" {
+			options.ModelUpstream = value
+			continue
+		}
 		if name != "FACTORY_TEST_GITHUB" { // unknown FACTORY_* names abort a job
 			environ = append(environ, line)
 			continue
@@ -61,6 +65,9 @@ func runCLI(args []string) int {
 	if options.Transport == nil { // fail closed: a test starter never uses the real network
 		os.Stderr.WriteString("factory-probe cli needs FACTORY_TEST_GITHUB\n")
 		return 1
+	}
+	if options.ModelUpstream == "" { // fail closed, as for GitHub
+		options.ModelUpstream = "http://127.0.0.1:9"
 	}
 	return cli.Run(args, environ, os.Stdout, os.Stderr, options)
 }

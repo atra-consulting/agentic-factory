@@ -1,6 +1,7 @@
 """Test-only starter for the Python program: `launch_py.py <factory.pyz> args...`.
 
 Calls to api.github.com go to the local fake in `FACTORY_TEST_GITHUB`, which must be set.
+`proxy` forwards to `FACTORY_TEST_ANTHROPIC`, or to a closed port.
 The shipped program has no such switch: the redirect lives only here.
 """
 
@@ -14,9 +15,10 @@ def main() -> int:
     pyz, args = sys.argv[1], sys.argv[2:]
     sys.path.insert(0, pyz)
     fake = os.environ.pop("FACTORY_TEST_GITHUB", None)  # unknown FACTORY_* names abort a job
+    model = os.environ.pop("FACTORY_TEST_ANTHROPIC", None) or "http://127.0.0.1:9"
     os.environ.pop("__CF_USER_TEXT_ENCODING", None)     # macOS adds it to Python processes
 
-    from factory import cli, http
+    from factory import cli, http, proxy
 
     if not fake:  # fail closed: a test starter never uses the real network
         sys.stderr.write("launch_py.py needs FACTORY_TEST_GITHUB\n")
@@ -37,6 +39,8 @@ def main() -> int:
             return http._UrllibResponse(exc)
 
     http.UrllibTransport.send = send
+    real = proxy.serve
+    proxy.serve = lambda token, host, port: real(token, host, port, upstream=model)
     return cli.main(args)
 
 
