@@ -112,16 +112,11 @@
     {
       "ticket_id": "GH-64",
       "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/64",
-      "status": "blocked",
-      "branch_name": null,
+      "status": "completed",
+      "branch_name": "gh-64-regex-forms",
       "pr_url": null,
       "pr_merged": false,
-      "blocker": {
-        "reason": "unexpected-pause",
-        "details": "GH-64 changes a check. ADR-0036 needs a person to approve ADR-0043 before implementation. It is Proposed, not approved.",
-        "attempted": "Wrote PRD, plan and ADR-0043. A security review found three more gaps; they are open questions in the ADR. No code changed.",
-        "step": "11.3"
-      },
+      "blocker": null,
       "task_key": null,
       "prd_file": "docs/prds/PRD-GH-64.md",
       "prd_skipped": false,

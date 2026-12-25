@@ -101,7 +101,8 @@ func class(p []rune, i int) (int, string) {
 				}
 			}
 			// ADR-0043: İ and ı are mapped to i before a case-insensitive match.
-			if low <= 0x131 && code(p, i+1) >= 0x130 {
+			// A reversed range counts too: after the mapping it can be a valid one.
+			if high := code(p, i+1); min(low, high) <= 0x131 && max(low, high) >= 0x130 {
 				return i, "a class range that holds İ or ı (write the letters one by one)"
 			}
 			i, low = end, -1

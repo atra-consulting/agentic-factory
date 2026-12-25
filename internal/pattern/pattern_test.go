@@ -91,7 +91,7 @@ func TestProblemRejects(t *testing.T) {
 		{`(a$|b)\n`, dollar}, {`a(?:$|/)\n`, dollar}, {`(a$|b)c`, dollar}, {`(a$|b)+`, dollar}, {`(a$)?`, dollar},
 		{`((a$)|b)c`, dollar}, {`(a$|(b|c))d`, dollar},
 		{`[ı-ʒ]`, dotRange}, {`^[İ-ʒ]$`, dotRange}, {`^[Ā-ſ]$`, dotRange}, {`[^Ā-ſ]`, dotRange},
-		{`[\x41-ʒ]`, dotRange}, {`[]-ʒ]`, dotRange},
+		{`[\x41-ʒ]`, dotRange}, {`[]-ʒ]`, dotRange}, {`^[ı-z]$`, dotRange}, {`[İ-z]`, dotRange},
 		// The one lookahead: only as shipped.
 		{ShippedLookahead + "?", "a repeat of the archive lookahead"},
 		{ShippedLookahead + "*", "a repeat of the archive lookahead"},

@@ -32,3 +32,7 @@ Items 2 to 5 have no ticket yet. Details: docs/reviews/REVIEW-gh-39-go-agent-pro
 - 2026-12-25T15:06:39Z — 11.3 ADR approval: Blocked (a person must approve ADR-0043 (ADR-0036)) [GH-64]
 - 2026-12-25T15:06:39Z — 11.5 Review findings that change a check: Left open (each needs an approved ADR) [GH-39]
 - 2026-12-25T15:06:39Z — 13.5 Integration branch: Push, open PR to main, merge (unattended default) [batch-level]
+
+## After the Run
+
+- 2026-12-25: Karsten Silz approved ADR-0043. GH-64 implemented on `gh-64-regex-forms`. The three additions in the ADR's open questions are not part of it.

@@ -61,7 +61,9 @@ def _class(p: str, i: int) -> tuple[int, str]:
             if end is None:
                 return i + 1, _no_escape(p, i + 1)
             # ADR-0043: Go maps İ and ı to i before a case-insensitive match.
-            if low <= 0x131 and _code(p, i + 1) >= 0x130:
+            # A reversed range counts too: after the mapping it can be a valid one.
+            bottom, top = sorted((low, _code(p, i + 1)))
+            if bottom <= 0x131 and top >= 0x130:
                 return i, "a class range that holds İ or ı (write the letters one by one)"
             i, low = end, None
             continue

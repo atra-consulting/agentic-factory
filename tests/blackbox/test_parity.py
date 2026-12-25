@@ -159,7 +159,7 @@ class Gen:
     def requests(self):
         # The rows of issue #64.
         for pattern, subject in ((r"(a$|b)\n", "a\n"), (r"a(?:$|/)\n", "a\n"), ("[ı-ʒ]", "z"), ("^[İ-ʒ]$", "x"),
-                                 ("^[Ā-ſ]$", "ı"), ("(a$|b)", "a\n"), ("[ıx]", "I")):
+                                 ("^[Ā-ſ]$", "ı"), ("^[ı-z]$", "j"), ("(a$|b)", "a\n"), ("[ıx]", "I")):
             yield {"op": "path_match", "patterns": [pattern], "paths": [subject]}
         for _ in range(ROUNDS):
             yield {"op": "config", "text": self.config()}

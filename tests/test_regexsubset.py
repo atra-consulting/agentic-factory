@@ -25,7 +25,7 @@ class SubsetTest(unittest.TestCase):
                   "$^", "a$b", "(a$)c",
                   # Issue #64 (ADR-0043).
                   "(a$|b)\\n", "a(?:$|/)\\n", "(a$|b)c", "(a$|b)+", "(a$)?", "((a$)|b)c", "(a$|(b|c))d",
-                  "[ı-ʒ]", "^[İ-ʒ]$", "^[Ā-ſ]$", "[^Ā-ſ]", r"[\x41-ʒ]", r"[]-ʒ]",
+                  "[ı-ʒ]", "^[İ-ʒ]$", "^[Ā-ſ]$", "[^Ā-ſ]", r"[\x41-ʒ]", r"[]-ʒ]", "^[ı-z]$", "[İ-z]",
                   "^openspec/changes/(?!archive/)?"):
             with self.subTest(pattern=p):
                 self.assertNotEqual(regexsubset.problem(p), "")
