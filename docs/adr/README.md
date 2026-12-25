@@ -51,3 +51,4 @@ All ADRs except 0001 and 0027 are `Proposed`: nothing has run live yet. Since AD
 | [0041](0041-a-stop-survives-changed-or-deleted-comments.md) | A Stop Survives Changed or Deleted Comments | Proposed | yes |
 | [0042](0042-the-failure-job-counts-only-results-of-its-own-run.md) | The Failure Job Counts Only Results of Its Own Run | Proposed | yes |
 | [0043](0043-reject-two-regex-forms-the-engines-read-differently.md) | Reject Two More Regex Forms That the Engines Read Differently | Accepted | yes |
+| [0044](0044-the-proxy-forwards-only-inline-sources.md) | The Proxy Forwards Only Inline Sources | Proposed | yes |
