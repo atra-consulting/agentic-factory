@@ -125,6 +125,19 @@ class FailureJobTest(unittest.TestCase):
                 tr, _ = self.crashed(*comments, **extra)
                 self.assertEqual(len(tr.posted), 1)
 
+    def test_only_an_unedited_bot_result_of_this_run_key_counts(self):
+        start, build = marker("start", "9-1"), marker("build", "9-1", n=2)
+        someone = replace(build.author, id="4242")
+        for name, comments in (
+                ("result by a person", (start, replace(build, author=someone))),
+                ("start by a person", (replace(start, author=someone), build)),
+                ("edited result", (start, marker("build", "9-1", n=2, edited=True))),
+                ("result of another run key", (start, marker("build", "9-1", runkey="f" * 16, n=2))),
+                ("broken marker", (start, replace(build, body="[AI] x\n\nFACTORY v1 kind=build\n")))):
+            with self.subTest(name):
+                tr, _ = self.crashed(*comments)
+                self.assertEqual(self.posted(tr)[0].get("reason"), "crash")
+
     def test_result_already_posted(self):
         tr = WritableTracker(issue(), (), (marker("start", "9-1"), marker("build", "9-1", n=5)))
         _, tr, err = self.call("guard=0,fetch=0,agent=0,check=0,test=0,publish=1", tracker=tr)

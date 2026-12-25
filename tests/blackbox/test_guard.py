@@ -167,6 +167,12 @@ class GuardTest(BlackBoxTest):
         by_token = {s.authorization for s in fake.seen}
         self.assertEqual(by_token, {f"Bearer {TRACKER}", f"Bearer {GIT}"})
 
+    def test_the_run_value_output_names_the_attempt(self):
+        self.ticket(["intent"], [(1, person(1001), "+", "intent")])
+        self.assertExit(self.guard(GITHUB_RUN_ATTEMPT="2"), 0)
+        self.assertIn("\nrun_value=77-2\n", self.outputs())
+        self.assertIn(" run=77-2 ", self.posted()[-1])
+
     def test_git_gets_the_token_as_a_header_only(self):
         self.ticket(["intent"], [(1, person(1001), "+", "intent")])
         self.assertExit(self.guard(), 0)
