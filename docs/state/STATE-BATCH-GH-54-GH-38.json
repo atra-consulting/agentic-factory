@@ -1,0 +1,60 @@
+{
+  "version": 2,
+  "batch_key": "GH-54-GH-38",
+  "status": "in_progress",
+  "integration_branch": "batch/gh-54-to-gh-38",
+  "original_branch": "main",
+  "tracker_base_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory",
+  "special_instructions": null,
+  "test_command": null,
+  "workflow_scope": null,
+  "unattended_mode": true,
+  "profiling_enabled": true,
+  "profile_parent_path": null,
+  "audience": "technical",
+  "audience_source": "global",
+  "git_identity": "karsten@betterprojectsfaster.com",
+  "specs_phase_complete": false,
+  "plans_phase_complete": false,
+  "current_ticket_index": 0,
+  "unattended_log": [],
+  "reference_files_read": [
+    "bpf-plan-and-do-batch.md",
+    "bpf-plan-and-do-unattended.md",
+    "bpf-plan-and-do-audience.md",
+    "bpf-plan-and-do-setup.md",
+    "bpf-plan-and-do-profiling.md"
+  ],
+  "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-54-GH-38-20261225T093433Z.json",
+  "blocker": null,
+  "tickets": [
+    {
+      "ticket_id": "GH-54",
+      "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/54",
+      "status": "pending",
+      "branch_name": null,
+      "pr_url": null,
+      "pr_merged": false,
+      "blocker": null,
+      "task_key": null,
+      "prd_file": null,
+      "prd_skipped": null,
+      "plan_file": null,
+      "runners_run": []
+    },
+    {
+      "ticket_id": "GH-38",
+      "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/38",
+      "status": "pending",
+      "branch_name": null,
+      "pr_url": null,
+      "pr_merged": false,
+      "blocker": null,
+      "task_key": null,
+      "prd_file": null,
+      "prd_skipped": null,
+      "plan_file": null,
+      "runners_run": []
+    }
+  ]
+}
