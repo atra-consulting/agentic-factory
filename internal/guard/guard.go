@@ -329,21 +329,32 @@ func (x *context) labelMovesInto(state string) []LabelEvent {
 
 // reset sets resetAt: a Gate 1 actor moved the ticket out of stopped (7.6).
 func (x *context) reset() {
-	stopped := x.label("stopped")
 	x.resetAt, x.resetIndex = 0, -1
 	for i, e := range x.s.LabelEvents {
-		if !e.Added && e.Label == stopped && !e.ActorIsBot && e.Actor != x.bot && x.inRole(e.Actor, "gate1_actors") {
+		if !e.Added && x.isStoppedLabel(e.Label) && !e.ActorIsBot && e.Actor != x.bot && x.inRole(e.Actor, "gate1_actors") {
 			x.resetAt, x.resetIndex = e.At, i
 		}
 	}
 }
 
+// isStoppedLabel: GitHub label names ignore case. ASCII only, as Python does it.
+func (x *context) isStoppedLabel(label string) bool {
+	lower := func(s string) string {
+		return strings.Map(func(r rune) rune {
+			if 'A' <= r && r <= 'Z' {
+				return r + 'a' - 'A'
+			}
+			return r
+		}, s)
+	}
+	return lower(label) == lower(x.label("stopped"))
+}
+
 // stoppedInHistory: the stopped label was added after the last reset, by
 // anyone. By position in the history, not by time (ADR-0041).
 func (x *context) stoppedInHistory() bool {
-	stopped := x.label("stopped")
 	return slices.ContainsFunc(x.s.LabelEvents[x.resetIndex+1:], func(e LabelEvent) bool {
-		return e.Added && e.Label == stopped
+		return e.Added && x.isStoppedLabel(e.Label)
 	})
 }
 
@@ -384,6 +395,13 @@ func Decide(s *Snapshot) (Decision, error) {
 	}
 	x := newContext(s)
 
+	// After a reset, older bot markers and label moves no longer count. The
+	// history comes first, so a stopped ticket gets no new `stop` (ADR-0041).
+	x.reset()
+	if s.IssueOpen && x.stoppedInHistory() {
+		return ignore("the stopped label was added after the last reset"), nil
+	}
+
 	// State from labels. Unknown factory labels and mixes stop the ticket.
 	prefix := factoryLabelPrefix(cfg)
 	states, unknown := map[string]bool{}, map[string]bool{}
@@ -403,12 +421,6 @@ func Decide(s *Snapshot) (Decision, error) {
 	}
 	if states["stopped"] {
 		return ignore("ticket is stopped"), nil
-	}
-
-	// After a reset, older bot markers and label moves no longer count.
-	x.reset()
-	if x.stoppedInHistory() {
-		return ignore("the stopped label was added after the last reset"), nil
 	}
 
 	if err := x.validMarkers(); err != nil {

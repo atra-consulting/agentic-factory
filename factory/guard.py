@@ -239,17 +239,19 @@ class _Ctx:
         """A Gate 1 actor removed the stopped label (7.6). Older bot markers
         and label moves no longer count."""
         self.reset_at, self.reset_index = 0, -1
-        label = self.cfg["tracker"]["states"]["stopped"]
         for i, e in enumerate(self.s.label_events):
-            if (not e.added and e.label == label and not e.actor_is_bot and e.actor != self.bot
+            if (not e.added and self.is_stopped_label(e.label) and not e.actor_is_bot and e.actor != self.bot
                     and self.in_role(e.actor, "gate1_actors")):
                 self.reset_at, self.reset_index = e.at, i
+
+    def is_stopped_label(self, label: str) -> bool:
+        """GitHub label names ignore case. ASCII only, as Go does it."""
+        return label.encode().lower() == str(self.cfg["tracker"]["states"]["stopped"]).encode().lower()
 
     def stopped_in_history(self) -> bool:
         """The stopped label was added after the last reset, by anyone. By
         position in the history, not by time (ADR-0041)."""
-        label = self.cfg["tracker"]["states"]["stopped"]
-        return any(e.added and e.label == label for e in self.s.label_events[self.reset_index + 1:])
+        return any(e.added and self.is_stopped_label(e.label) for e in self.s.label_events[self.reset_index + 1:])
 
     def latest(self, *kinds: str) -> _Marker | None:
         found = [m for m in self.valid if m.kind in kinds]
@@ -275,6 +277,12 @@ def decide(s: Snapshot) -> Decision:
 
     ctx = _Ctx(s)
 
+    # A removal of the stopped label by anyone else is no reset. The history
+    # comes first, so a stopped ticket gets no new `stop` (ADR-0041).
+    ctx.reset()
+    if s.issue_open and ctx.stopped_in_history():
+        return _ignore("the stopped label was added after the last reset")
+
     # State from labels. Unknown factory labels and mixes stop the ticket.
     prefix = _factory_label_prefix(cfg)
     factory_labels = {lb for lb in s.labels if lb in ctx.state_of_label or (prefix and lb.startswith(prefix))}
@@ -287,11 +295,6 @@ def decide(s: Snapshot) -> Decision:
         return _ignore("ticket is closed")
     if "stopped" in states:
         return _ignore("ticket is stopped")
-
-    # A removal of the stopped label by anyone else is no reset.
-    ctx.reset()
-    if ctx.stopped_in_history():
-        return _ignore("the stopped label was added after the last reset")
 
     try:
         ctx.valid = [m for m in ctx.bot_markers(ctx.reset_at) if not m.comment.edited]

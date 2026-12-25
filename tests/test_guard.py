@@ -193,6 +193,16 @@ class StopSurvivesCommentChangesTest(unittest.TestCase):
         s.labels.clear()
         self.assert_ignored(s.decide())
 
+    def test_a_label_in_another_case_is_the_same_label(self):
+        s = Story().move("intent", GATE1).move("stopped", BOT, bot=True).move("intent", STRANGER)
+        events = [replace(e, label=e.label.upper()) if e.label == LBL["stopped"] else e for e in s.events]
+        self.assert_ignored(s.decide(label_events=tuple(events)))
+
+    def test_history_comes_before_an_unknown_label(self):
+        s = self.stopped_then_moved_back()
+        s.labels.add("factory:zzz")
+        self.assert_ignored(s.decide())
+
     def test_reverify_sees_the_history(self):
         s = Story().gate1()
         doc = s.decide().guard_file

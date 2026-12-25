@@ -33,7 +33,7 @@ The check and test jobs use no environment and hold no secret.
 
 A stop holds even if someone edits or deletes its comment, or removes the label (ADR-0041). Only a person in `gate1_actors` ends it, by removing the stopped label.
 
-- **The label is gone, but the ticket stays stopped:** a person outside `gate1_actors` removed it. The run log says `the stopped label was added after the last reset`. A Gate 1 actor adds the stopped label and removes it again.
+- **The label is gone, but the ticket stays stopped:** a person outside `gate1_actors` removed it. The run log says `the stopped label was added after the last reset`. A Gate 1 actor removes every other `factory:` label, adds the stopped label and removes it again. Then they pass Gate 1 again. A leftover working label stops the ticket again.
 - **After an update to a release with ADR-0041:** a ticket that someone restarted without such a reset halts at its next trigger, and a run in flight fails at publish. Recover it the same way.
 - Do not delete the stopped label from the repo. If a Gate 1 actor deletes it, every ticket that carries it is reset. After a rename, restore the name before you remove it from a ticket.
 - Use a dedicated bot account. An edit of any of its comments stops a factory ticket.
