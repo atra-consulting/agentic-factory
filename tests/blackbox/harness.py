@@ -133,11 +133,14 @@ class BlackBoxTest(unittest.TestCase):
         """Run with a clean environment: the program refuses unknown variables."""
         full = {"PATH": os.environ.get("PATH", os.defpath), "HOME": str(self.home),
                 "TMPDIR": str(self.tmp), "LANG": "C.UTF-8", **(env or {})}
-        full["FACTORY_TEST_GITHUB"] = self.fake.url if self.fake is not None else NO_GITHUB
         # `guard` and `fetch` call the tracker: without a redirect, a bug in a
         # test run could reach the real api.github.com.
-        calls_out = self.fake is not None or any(c in args for c in ("guard", "fetch", "publish"))
+        calls_out = self.fake is not None or any(c in args for c in ("guard", "fetch", "publish", "proxy"))
         command = redirectable_program() if calls_out else program()
+        # The Python starter and the probe take the variable out again. The
+        # release program refuses it, as any unknown FACTORY_* name.
+        if calls_out or not os.environ.get("FACTORY_UNDER_TEST"):
+            full["FACTORY_TEST_GITHUB"] = self.fake.url if self.fake is not None else NO_GITHUB
         proc = subprocess.run([*command, *args], cwd=self.tmp, env=full, stdin=subprocess.DEVNULL,
                               capture_output=True, encoding="utf-8", timeout=TIMEOUT)
         return Result(proc.returncode, proc.stdout, proc.stderr)

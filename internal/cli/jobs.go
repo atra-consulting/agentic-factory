@@ -18,6 +18,7 @@ import (
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/config"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/effects"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/envcheck"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/exits"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/fetch"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/gitrepo"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/guard"
@@ -42,6 +43,7 @@ type job struct {
 // failure is the exit code and message of an error.
 func failure(err error) (int, string) {
 	var stop exit
+	var coded *exits.Error
 	var tracker *trackers.ExitError
 	var transport *httpclient.Error
 	var git *gitrepo.Error
@@ -49,6 +51,8 @@ func failure(err error) (int, string) {
 	switch {
 	case errors.As(err, &stop):
 		return stop.code, stop.message
+	case errors.As(err, &coded):
+		return coded.Code, coded.Message
 	case errors.As(err, &tracker):
 		return int(tracker.Code), tracker.Message
 	case errors.As(err, &transport):

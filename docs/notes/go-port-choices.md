@@ -84,6 +84,27 @@ Ticket #38. The guard gives the same decision, reason, marker fields and `guard.
 - `fetch` with an `in/authors.json` that is a symlink loop: Python reads it as missing, Go exits 3.
 - Both programs crash on a login with `_` (GitHub Enterprise Managed Users) when a `group:` role is set.
 
+## Agent and Model Proxy
+
+Ticket #39. Both programs give the same patch, result, harness record, command and child environment. Go differs only on input that no real run produces, and there it refuses:
+
+| Case | Python | Go |
+|---|---|---|
+| Upstream answers with a redirect | follows 301, 302 and 303, with the real token | passes the redirect on |
+| Proxy body with `NaN`, a lone surrogate, over 64 levels, a byte order mark or UTF-16 | forwards it | 400 |
+| Proxy body with a type that cannot be compared, or `tools` that is a number | drops the connection | 403 or 400 |
+| Proxy request that the HTTP server itself cannot read, or a bad `Content-Length` | its own answer, or 411 | Go's own answer (400, 501) |
+| Method other than `POST`, `GET`, `PUT`, `DELETE`, `PATCH`, `HEAD` or `OPTIONS` | 501 | 405 |
+| Harness output with a duplicate key, `NaN` or over 64 levels | takes it | `printed no JSON result` |
+| Archive entry that replaces a link or a folder of the same name | extracts it | exit 3 |
+
+- The proxy sends the response with chunked coding; Python closes the connection. Both stream.
+- The proxy listens on IPv4, as Python does.
+- `claude` and `git` are found only in absolute `PATH` entries.
+- The texts after `body is not strict JSON:`, `upstream unreachable:`, `cannot start the harness:` and `in/base.tar:` (library errors) differ.
+- The adapter refuses the flags it ships and the keys of `forbidden_flags`, not the flags listed under them. That is how the Python core reads it; both need a fix.
+- Upstream is fixed in the release program. Only the test probe replaces it, as for GitHub.
+
 ## Unicode Versions
 
 | Program | Unicode |

@@ -76,3 +76,18 @@ func Check(job string, environ map[string]string) []string {
 	}
 	return problems
 }
+
+var (
+	childKeep = []string{"PATH", "LANG", "LC_ALL", "TZ", "TMPDIR"}
+)
+
+// ChildEnv is the environment for a child process: a few safe variables only.
+func ChildEnv(environ map[string]string) map[string]string {
+	out := map[string]string{}
+	for _, name := range childKeep {
+		if v, ok := environ[name]; ok {
+			out[name] = v
+		}
+	}
+	return out
+}
