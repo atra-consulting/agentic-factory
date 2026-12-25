@@ -1,0 +1,148 @@
+{
+  "version": 2,
+  "batch_key": "GH-39-GH-64",
+  "status": "completed",
+  "integration_branch": "batch/gh-39-to-gh-64",
+  "original_branch": "main",
+  "tracker_base_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory",
+  "special_instructions": null,
+  "test_command": "scripts/check.sh",
+  "workflow_scope": "full",
+  "unattended_mode": true,
+  "profiling_enabled": true,
+  "profile_parent_path": null,
+  "audience": "technical",
+  "audience_source": "global",
+  "git_identity": "ksilz@outlook.com",
+  "specs_phase_complete": true,
+  "plans_phase_complete": true,
+  "current_ticket_index": 2,
+  "unattended_log": [
+    {
+      "step": "2.3",
+      "checkpoint": "Tracker URL required",
+      "choice": "Use the GitHub repo URL from gh",
+      "reason": "CLAUDE.md names no tracker; the tickets are GitHub issues",
+      "ticket_id": null,
+      "timestamp": "2026-12-25T14:30:02Z"
+    },
+    {
+      "step": "8.2",
+      "checkpoint": "Approve all specs",
+      "choice": "Approve all specs",
+      "reason": "unattended default",
+      "ticket_id": null,
+      "timestamp": "2026-12-25T14:31:34Z"
+    },
+    {
+      "step": "9.1",
+      "checkpoint": "README test command",
+      "choice": "Use scripts/check.sh",
+      "reason": "AGENTS.md names it",
+      "ticket_id": null,
+      "timestamp": "2026-12-25T14:31:34Z"
+    },
+    {
+      "step": "9.2",
+      "checkpoint": "Profile digest",
+      "choice": "Skipped",
+      "reason": "no planner dispatch to feed; plans written directly",
+      "ticket_id": null,
+      "timestamp": "2026-12-25T14:31:34Z"
+    },
+    {
+      "step": "10.2",
+      "checkpoint": "Approve plans and scope",
+      "choice": "Approve and implement all",
+      "reason": "unattended default; does not approve ADR-0043 (ADR-0036)",
+      "ticket_id": null,
+      "timestamp": "2026-12-25T14:31:34Z"
+    },
+    {
+      "step": "11.3",
+      "checkpoint": "ADR approval",
+      "choice": "Blocked",
+      "reason": "a person must approve ADR-0043 (ADR-0036)",
+      "ticket_id": "GH-64",
+      "timestamp": "2026-12-25T15:06:39Z"
+    },
+    {
+      "step": "11.5",
+      "checkpoint": "Review findings that change a check",
+      "choice": "Left open",
+      "reason": "each needs an approved ADR",
+      "ticket_id": "GH-39",
+      "timestamp": "2026-12-25T15:06:39Z"
+    },
+    {
+      "step": "13.5",
+      "checkpoint": "Integration branch",
+      "choice": "Push, open PR to main, merge",
+      "reason": "unattended default",
+      "ticket_id": null,
+      "timestamp": "2026-12-25T15:06:39Z"
+    }
+  ],
+  "reference_files_read": [
+    "bpf-plan-and-do-batch.md",
+    "bpf-plan-and-do-unattended.md",
+    "bpf-plan-and-do-audience.md",
+    "bpf-plan-and-do-setup.md",
+    "bpf-plan-and-do-delegation.md",
+    "bpf-plan-and-do-templates.md",
+    "bpf-plan-and-do-profiling.md"
+  ],
+  "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-39-GH-64-20261225T143002Z.json",
+  "blocker": null,
+  "tickets": [
+    {
+      "ticket_id": "GH-39",
+      "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/39",
+      "status": "completed",
+      "branch_name": "gh-39-go-agent-proxy",
+      "pr_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/pull/77",
+      "pr_merged": true,
+      "blocker": null,
+      "task_key": null,
+      "prd_file": "docs/prds/PRD-GH-39.md",
+      "prd_skipped": false,
+      "plan_file": "docs/plans/PLAN-GH-39.md",
+      "runners_run": []
+    },
+    {
+      "ticket_id": "GH-64",
+      "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/64",
+      "status": "blocked",
+      "branch_name": null,
+      "pr_url": null,
+      "pr_merged": false,
+      "blocker": {
+        "reason": "unexpected-pause",
+        "details": "GH-64 changes a check. ADR-0036 needs a person to approve ADR-0043 before implementation. It is Proposed, not approved.",
+        "attempted": "Wrote PRD, plan and ADR-0043. A security review found three more gaps; they are open questions in the ADR. No code changed.",
+        "step": "11.3"
+      },
+      "task_key": null,
+      "prd_file": "docs/prds/PRD-GH-64.md",
+      "prd_skipped": false,
+      "plan_file": "docs/plans/PLAN-GH-64.md",
+      "runners_run": []
+    }
+  ],
+  "agents_available": true,
+  "planner_agents": [],
+  "writer_agents": [],
+  "coding_agents": [],
+  "review_agents": [
+    "parity-reviewer",
+    "security-reviewer"
+  ],
+  "test_runner_agents": [],
+  "youtrack_available": false,
+  "youtrack_mcp": null,
+  "youtrack_on_start": null,
+  "youtrack_on_resolve": null,
+  "started": "2026-12-25T14:30:02Z",
+  "updated": "2026-12-25T14:31:34Z",
+  "summary_file": null
+}

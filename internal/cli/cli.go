@@ -1,6 +1,6 @@
 // Package cli is the command line of the Go core (ADR-0035). The Python core is
 // the reference. So far ported: `config show`, `config validate`, `guard`,
-// `fetch` and the init gate of the commands that are not built.
+// `fetch`, `agent`, `proxy` and the init gate of the commands that are not built.
 package cli
 
 import (
@@ -35,6 +35,9 @@ var notBuilt = map[string]bool{
 // Options are what a caller may replace. The release program replaces nothing.
 type Options struct {
 	Transport httpclient.Transport // nil: the real network
+	// ModelUpstream is where `proxy` forwards. Empty: the model API. Only the
+	// test probe sets it.
+	ModelUpstream string
 }
 
 // Run runs one command and returns its exit code. environ holds NAME=value
@@ -57,6 +60,14 @@ func Run(args, environ []string, stdout, stderr io.Writer, o Options) int {
 		code, err = j.guard()
 	case "fetch":
 		code, err = j.fetch()
+	case "agent":
+		code, err = j.agent()
+	case "proxy":
+		listen, given := p.flags["listen"]
+		if !given {
+			listen = "0.0.0.0:8080"
+		}
+		code, err = j.proxy(listen)
 	case "config validate":
 		code, err = configValidate(repo, p.has("json"), stdout)
 	case "config show":

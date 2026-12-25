@@ -13,6 +13,8 @@ import (
 type Style struct {
 	Indent bool // indent=2
 	ASCII  bool // ensure_ascii=True, the Python default
+	Width  int  // the indent step; 0 means 2
+	Tight  bool // separators=(",", ":")
 }
 
 // Dumps writes a value the way Python's json.dumps does. Besides the parser's
@@ -48,7 +50,10 @@ func write(b *strings.Builder, v any, style Style, level int) {
 	case *Object:
 		writeItems(b, '{', '}', t.Len(), style, level, func(i int) {
 			writeString(b, t.Keys[i], style.ASCII)
-			b.WriteString(": ")
+			b.WriteByte(':')
+			if !style.Tight {
+				b.WriteByte(' ')
+			}
 			write(b, t.m[t.Keys[i]], style, level+1)
 		})
 	default:
@@ -57,23 +62,27 @@ func write(b *strings.Builder, v any, style Style, level int) {
 }
 
 func writeItems(b *strings.Builder, open, close byte, n int, style Style, level int, item func(int)) {
+	width := style.Width
+	if width == 0 {
+		width = 2
+	}
 	b.WriteByte(open)
 	for i := range n {
 		if i > 0 {
 			b.WriteByte(',')
-			if !style.Indent {
+			if !style.Indent && !style.Tight {
 				b.WriteByte(' ')
 			}
 		}
 		if style.Indent {
 			b.WriteByte('\n')
-			b.WriteString(strings.Repeat("  ", level+1))
+			b.WriteString(strings.Repeat(" ", width*(level+1)))
 		}
 		item(i)
 	}
 	if style.Indent && n > 0 {
 		b.WriteByte('\n')
-		b.WriteString(strings.Repeat("  ", level))
+		b.WriteString(strings.Repeat(" ", width*level))
 	}
 	b.WriteByte(close)
 }
