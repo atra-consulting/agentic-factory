@@ -104,6 +104,9 @@ func configOp(text string) (any, error) {
 }
 
 func answerOp(q request) (any, error) {
+	if v, ok, err := guardOp(q); ok {
+		return v, err
+	}
 	switch q.str("op") {
 	case "marker_format":
 		var fields []markers.Field
@@ -256,6 +259,9 @@ func readRequests(r io.Reader) ([]any, error) {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "cli" {
+		os.Exit(runCLI(os.Args[2:]))
+	}
 	list, err := readRequests(os.Stdin)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

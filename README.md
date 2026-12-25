@@ -63,8 +63,8 @@ GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 
 | `scripts/build_pyz.py` | Builds `dist/factory.pyz`, byte for byte reproducible. |
 | `tests/` | Unit tests. No network. |
 | `tests/blackbox/` | Outside-in tests: run the program against a local fake GitHub. They judge Python and Go (ADR-0035). |
-| `cmd/factory/`, `go.mod` | The Go core. So far `--version`, `config show`, `config validate` and the init gate. The HTTPS client and the adapters are ported, and no command uses them yet. |
-| `internal/` | Go packages: config, markers, run files, DoD files, regex rules, strict JSON, the HTTPS client, the adapters, and the generated copy of the shipped lists. |
+| `cmd/factory/`, `go.mod` | The Go core. So far `--version`, `config show`, `config validate`, `guard`, `fetch` and the init gate. |
+| `internal/` | Go packages: command line, config, markers, run files, DoD files, regex rules, strict JSON, the HTTPS client, the adapters, the guard, fetch, snapshot, Git, tracker effects, the environment allowlist, and the generated copy of the shipped lists. |
 | `cmd/factory-probe/` | Test only. Shows what no command shows yet, so outside-in tests can compare it. Not released. |
 | `scripts/export_shipped.py` | Writes `internal/shipped/shipped.json` from `factory/shipped.py`. Run it after a change there. |
 | `tests/fixtures/github/` | Hand-written GitHub responses. Spike S3 replaces them with recorded ones. |

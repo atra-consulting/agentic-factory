@@ -215,6 +215,7 @@ func Problem(p string) string {
 // Regex is a compiled config regex.
 type Regex struct {
 	search, full *regexp.Regexp
+	prefix       *regexp.Regexp
 	archive      *regexp.Regexp // set for the shipped lookahead
 	ignoreCase   bool
 	// Groups is the number of capture groups.
@@ -272,6 +273,9 @@ func Compile(p string, ignoreCase bool) (*Regex, string) {
 	if r.search, err = regexp.Compile(flag + endOfText([]rune(p))); err == nil {
 		r.full, err = regexp.Compile(flag + `\A(?:` + p + `)\z`)
 	}
+	if err == nil {
+		r.prefix, err = regexp.Compile(flag + `\A(?:` + endOfText([]rune(p)) + `)`)
+	}
 	if err != nil {
 		return nil, "regex does not compile: " + err.Error()
 	}
@@ -295,6 +299,26 @@ func (r *Regex) Search(s string) bool {
 func (r *Regex) FullMatch(s string) bool {
 	s, ok := r.prepare(s)
 	return ok && r.full.MatchString(s)
+}
+
+// MatchPrefix is Python's re.match: at the start of s only. It returns the
+// first group and the text after the match, both as s spells them.
+func (r *Regex) MatchPrefix(s string) (group, rest string, ok bool) {
+	prepared, allowed := r.prepare(s)
+	if !allowed {
+		return "", "", false
+	}
+	at := r.prefix.FindStringSubmatchIndex(prepared)
+	if at == nil {
+		return "", "", false
+	}
+	// prepare changes bytes but keeps the number of characters.
+	original := []rune(s)
+	offset := func(i int) int { return utf8.RuneCountInString(prepared[:i]) }
+	if len(at) >= 4 && at[2] >= 0 {
+		group = string(original[offset(at[2]):offset(at[3])])
+	}
+	return group, string(original[offset(at[1]):]), true
 }
 
 // MatchesAny is factory/paths.py: search every pattern in the NFKC form.

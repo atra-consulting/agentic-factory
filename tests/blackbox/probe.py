@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from factory import config, dod, jsonio, markers, paths, runfiles  # noqa: E402
-from tests.blackbox import probe_connect  # noqa: E402
+from tests.blackbox import probe_connect, probe_guard  # noqa: E402
 
 
 def _marker(m):
@@ -66,6 +66,7 @@ OPS = {
     "dod": lambda q: [[d.lineno, d.kind, d.check, list(d.args), d.text] for d in dod.parse(q["text"])],
     "dod_auto": lambda q: dod.evaluate_auto(dod.parse(q["dod"]), q["text"], set(q["files"])),
     "config": _config,
+    **probe_guard.OPS,
     "connect": probe_connect.connect,
     "tracker_key": probe_connect.tracker_key,
     "json": lambda q: jsonio.dumps(jsonio.loads(q["text"])),

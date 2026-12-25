@@ -1,0 +1,148 @@
+package gitrepo
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// As tests/test_gitrepo.py: a local bare remote over file://, no network.
+func git(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	cmd := exec.Command("git", append([]string{"-c", "commit.gpgsign=false"}, args...)...)
+	cmd.Dir = dir
+	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + dir, "GIT_CONFIG_NOSYSTEM=1",
+		"GIT_CONFIG_GLOBAL=" + os.DevNull, "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.invalid",
+		"GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.invalid"}
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+	return strings.TrimSpace(string(out))
+}
+
+func TestMirror(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	tmp := t.TempDir()
+	source, remote := filepath.Join(tmp, "source"), filepath.Join(tmp, "remote.git")
+	if err := os.Mkdir(source, 0o777); err != nil {
+		t.Fatal(err)
+	}
+	write := func(name, content string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(source, name), []byte(content), 0o666); err != nil {
+			t.Fatal(err)
+		}
+	}
+	git(t, source, "init", "-q", "-b", "main")
+	write("app.py", "print(1)\n")
+	git(t, source, "add", "-A")
+	git(t, source, "commit", "-q", "-m", "base")
+	base := git(t, source, "rev-parse", "HEAD")
+	write("new.txt", "new\n")
+	write("app.py", "print(2)\n")
+	if err := os.Symlink("app.py", filepath.Join(source, "link")); err != nil {
+		t.Fatal(err)
+	}
+	git(t, source, "add", "-A")
+	git(t, source, "commit", "-q", "-m", "next")
+	next := git(t, source, "rev-parse", "HEAD")
+	git(t, tmp, "init", "-q", "--bare", remote)
+	git(t, source, "push", "-q", remote, "main")
+
+	url := "file://" + remote
+	if _, err := Open(filepath.Join(tmp, "m.git"), url, Options{PathEnv: os.Getenv("PATH")}); err == nil {
+		t.Fatal("a file remote needs AllowFile")
+	}
+	r, err := Open(filepath.Join(tmp, "m.git"), url, Options{AllowFile: true, PathEnv: os.Getenv("PATH")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Fetch("+refs/heads/main:refs/factory/default"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := r.Resolve("refs/factory/default"); err != nil || got != next {
+		t.Fatal("resolve", got, err)
+	}
+	if got, err := r.Resolve("refs/heads/none"); err != nil || got != "" {
+		t.Fatal("resolve missing", got, err)
+	}
+	c, err := r.Commit(next)
+	if err != nil || !slices.Equal(c.Parents, []string{base}) || !slices.Equal(c.Added, []string{"link", "new.txt"}) ||
+		!slices.Equal(c.Changed, []string{"app.py"}) {
+		t.Fatalf("commit %+v %v", c, err)
+	}
+	if _, ok, err := r.FilesHash(next, []string{"new.txt"}); !ok || err != nil {
+		t.Fatal("hash", err)
+	}
+	for _, p := range []string{"link", "missing", "bad\xff"} {
+		if _, ok, err := r.FilesHash(next, []string{p}); ok || err != nil {
+			t.Fatal("hash of", p, ok, err)
+		}
+	}
+	if data, found, err := r.ReadFile(next, "new.txt"); err != nil || !found || string(data) != "new\n" {
+		t.Fatal("read", found, err)
+	}
+	if _, found, err := r.ReadFile(next, "link"); err != nil || found {
+		t.Fatal("a symlink is not a file", err)
+	}
+	for _, tc := range []struct {
+		older, newer string
+		want         bool
+	}{{base, next, true}, {next, base, false}} {
+		if got, err := r.IsAncestor(tc.older, tc.newer); err != nil || got != tc.want {
+			t.Fatal("ancestor", got, err)
+		}
+	}
+	if _, err := r.IsAncestor(strings.Repeat("1", 40), next); err == nil {
+		t.Fatal("an unknown commit is an error")
+	}
+
+	patch := "diff --git a/p.txt b/p.txt\nnew file mode 100644\n--- /dev/null\n+++ b/p.txt\n@@ -0,0 +1 @@\n+patched\n"
+	sha, err := r.CommitPatch(next, []byte(patch), "feat: patch\n", 1_700_000_000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c, err := r.Commit(sha); err != nil || !slices.Equal(c.Added, []string{"p.txt"}) {
+		t.Fatal("patched", c, err)
+	}
+	if err := r.Push("main", sha, next); err == nil {
+		t.Fatal("only factory/* branches")
+	}
+	if err := r.Push("factory/7", sha, ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := git(t, remote, "rev-parse", "refs/heads/factory/7"); got != sha {
+		t.Fatal("pushed", got)
+	}
+	if err := r.Push("factory/7", next, ""); err == nil {
+		t.Fatal("the lease must refuse a branch that exists")
+	}
+}
+
+func TestToken(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	r, err := Open(filepath.Join(t.TempDir(), "m.git"), "https://github.com/o/r.git",
+		Options{Token: "secret-token", PathEnv: os.Getenv("PATH")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(r.env, "\n")
+	if strings.Contains(joined, "secret-token") || !strings.Contains(joined, "=http.https://github.com/.extraHeader") ||
+		!strings.Contains(joined, "Authorization: Basic ") {
+		t.Fatal(joined)
+	}
+}
+
+func TestProgramMustBeOnAnAbsolutePath(t *testing.T) {
+	if _, err := lookGit(".:bin:"); err == nil {
+		t.Fatal("relative PATH entries do not count")
+	}
+}

@@ -49,6 +49,19 @@ def program() -> list[str]:
     return _program
 
 
+def redirectable_program() -> list[str]:
+    """The command for a test with a fake API.
+
+    The Python starter redirects by itself. The compiled release has no such
+    switch, so the Go code runs inside the test-only probe: `probe cli ...`.
+    """
+    if not os.environ.get("FACTORY_UNDER_TEST"):
+        return program()
+    if not os.environ.get("FACTORY_PROBE"):
+        raise RuntimeError("tests with a fake API need FACTORY_PROBE next to FACTORY_UNDER_TEST")
+    return [*probe_program(), "cli"]
+
+
 def probe_program() -> list[str]:
     """The test-only probe: `FACTORY_PROBE=<path>` (Go), else the Python one."""
     chosen = os.environ.get("FACTORY_PROBE")
@@ -121,7 +134,11 @@ class BlackBoxTest(unittest.TestCase):
         full = {"PATH": os.environ.get("PATH", os.defpath), "HOME": str(self.home),
                 "TMPDIR": str(self.tmp), "LANG": "C.UTF-8", **(env or {})}
         full["FACTORY_TEST_GITHUB"] = self.fake.url if self.fake is not None else NO_GITHUB
-        proc = subprocess.run([*program(), *args], cwd=self.tmp, env=full, stdin=subprocess.DEVNULL,
+        # `guard` and `fetch` call the tracker: without a redirect, a bug in a
+        # test run could reach the real api.github.com.
+        calls_out = self.fake is not None or any(c in args for c in ("guard", "fetch", "publish"))
+        command = redirectable_program() if calls_out else program()
+        proc = subprocess.run([*command, *args], cwd=self.tmp, env=full, stdin=subprocess.DEVNULL,
                               capture_output=True, encoding="utf-8", timeout=TIMEOUT)
         return Result(proc.returncode, proc.stdout, proc.stderr)
 
