@@ -270,7 +270,7 @@ All kinds carry `kind`, `key` and `phase`. Bot kinds also carry `run` and `runke
 | `factory check` | both | Runs the checks in 12.8 | `out/verdict.json` |
 | `factory run-tests [--trial]` | cloud | Runs `test_command` on base plus patch. `--trial` uses the base commit with no patch, from a manual workflow with no secrets and the test job's egress rule | test log |
 | `factory publish [--local]` | both | Re-verifies, pushes, comments, moves state. `--local` pushes a spec or plan to `factory-local/<KEY>-spec` or `-plan` as the person. | URLs |
-| `factory publish --failure` | cloud | Failure job: reads only job results and guard outputs; posts one `stop` marker unless the run key has one | marker |
+| `factory publish --failure` | cloud | Failure job: reads only job results and guard outputs; posts one `stop` marker unless this workflow run already posted a result ([ADR-0042](../adr/0042-the-failure-job-counts-only-results-of-its-own-run.md)) | marker |
 | `factory refine\|intent\|spec\|plan\|build\|test K`, or with `--no-ticket --text T` | local | Interactive session | Q&A summary, local result |
 | `factory answer K` | local | Asks open cloud questions | Q&A summary |
 | `factory assess K` | both | Readiness check only | verdict |
@@ -288,7 +288,7 @@ All kinds carry `kind`, `key` and `phase`. Bot kinds also carry `run` and `runke
 | 7 | `init` not complete (13.8) | One log line. Nothing posted or moved, also not by the failure job. |
 | other | crash | Failure job posts `stop`. If none runs, the `start` lock expires (8.8). |
 
-**Choice: environment allowlist.** Each job aborts on any variable that is neither the runner's own (listed per host adapter) nor in this list. So any pipeline variable beyond the three inputs (`FACTORY_KEY`, `FACTORY_PHASE_HINT`, `FACTORY_FRAMEWORK`) aborts the run. It also aborts on secrets it should not hold. List: `FACTORY_TRACKER_TOKEN` (read-only in fetch; read and write in guard, publish and failure job), `FACTORY_GIT_TOKEN` (read in guard; read and write in publish), `FACTORY_MODEL_TOKEN` (agent, or the egress proxy, 12.5), `FACTORY_CONFIG`, `FACTORY_WORKDIR`, `FACTORY_KEY`, `FACTORY_PHASE_HINT`, `FACTORY_FRAMEWORK`.
+**Choice: environment allowlist.** Each job aborts on any variable that is neither the runner's own (listed per host adapter) nor in this list. So any pipeline variable beyond the three inputs (`FACTORY_KEY`, `FACTORY_PHASE_HINT`, `FACTORY_FRAMEWORK`) aborts the run. It also aborts on secrets it should not hold. List: `FACTORY_TRACKER_TOKEN` (read-only in fetch; read and write in guard, publish and failure job), `FACTORY_GIT_TOKEN` (read in guard; read and write in publish), `FACTORY_MODEL_TOKEN` (agent, or the egress proxy, 12.5), `FACTORY_CONFIG`, `FACTORY_WORKDIR`, `FACTORY_KEY`, `FACTORY_PHASE_HINT`, `FACTORY_FRAMEWORK`, and in the failure job only `FACTORY_EXITS`, `FACTORY_RUNKEY`, `FACTORY_PHASE`, `FACTORY_RUN`.
 
 **Choice:** the core builds every child-process environment from an allowlist. It drops `GIT_CONFIG_*`, proxy variables such as `HTTPS_PROXY`, and alternative CA files such as `SSL_CERT_FILE` and `CURL_CA_BUNDLE`, unless the adapter or framework `env` sets them.
 

@@ -26,6 +26,7 @@ jobs:
       proceed: ${{ steps.run.outputs.proceed }}
       phase: ${{ steps.run.outputs.phase }}
       runkey: ${{ steps.run.outputs.runkey }}
+      run_value: ${{ steps.run.outputs.run_value }}
       exit: ${{ steps.run.outputs.exit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -263,6 +264,7 @@ jobs:
           FACTORY_KEY: ${{ inputs.key }}
           FACTORY_RUNKEY: ${{ needs.guard.outputs.runkey }}
           FACTORY_PHASE: ${{ needs.guard.outputs.phase }}
+          FACTORY_RUN: ${{ needs.guard.outputs.run_value }}
           FACTORY_EXITS: >-
             guard=${{ needs.guard.result == 'skipped' && '-' || needs.guard.outputs.exit }},fetch=${{ needs.fetch.result == 'skipped' && '-' || needs.fetch.outputs.exit }},agent=${{ needs.agent.result == 'skipped' && '-' || needs.agent.outputs.exit }},check=${{ needs.check.result == 'skipped' && '-' || needs.check.outputs.exit }},test=${{ needs.test.result == 'skipped' && '-' || needs.test.outputs.exit }},publish=${{ needs.publish.result == 'skipped' && '-' || needs.publish.outputs.exit }}
           FACTORY_TRACKER_TOKEN: ${{ secrets.FACTORY_TRACKER_TOKEN }}

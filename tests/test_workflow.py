@@ -46,6 +46,8 @@ class RenderTest(unittest.TestCase):
         text = workflow.render("factory.yml", VALUES)
         jobs = workflow._jobs(text.splitlines())
         self.assertEqual(list(jobs), ["guard", "fetch", "agent", "check", "test", "publish", "failure"])
+        self.assertIn("run_value: ${{ steps.run.outputs.run_value }}", "\n".join(jobs["guard"]))
+        self.assertIn("FACTORY_RUN: ${{ needs.guard.outputs.run_value }}", "\n".join(jobs["failure"]))
         agent = "\n".join(jobs["agent"])
         self.assertIn("--network factory-net", agent)
         self.assertIn("FACTORY_MODEL_TOKEN=factory-proxy-placeholder", agent)

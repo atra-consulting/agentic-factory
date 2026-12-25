@@ -200,7 +200,7 @@ class Random:
 
 def small_cases() -> list[dict]:
     names = ("GITHUB_SHA", "CI", "PATH", "FACTORY_KEY", "FACTORY_GIT_TOKEN", "FACTORY_MODEL_TOKEN", "FACTORY_EXITS",
-             "GH_TOKEN", "API_KEY_2", "JAVA_HOME_21_X64", "GOROOT_1_22_X64", "JAVA_HOME_21_ARM", "SURPRISE", "",
+             "FACTORY_RUN", "GH_TOKEN", "API_KEY_2", "JAVA_HOME_21_X64", "GOROOT_1_22_X64", "JAVA_HOME_21_ARM", "SURPRISE", "",
              "FACTORY_TRACKER_TOKEN", "x_TOKEN", "TOKEN\n", "Ünknown")
     out = [{"op": "job_env", "job": job, "env": {n: "1" for n in names}}
            for job in ("guard", "fetch", "agent", "check", "test", "publish", "failure", "nope")]

@@ -6,14 +6,17 @@ Reads only job results and guard outputs, never agent output:
   an empty code means it started but did not finish.
 - FACTORY_RUNKEY and FACTORY_PHASE: the guard's outputs. Empty when the
   guard started no run.
+- FACTORY_RUN: the guard's `run` value, `<run id>-<attempt>`.
 
 A terminal stop adds the label first and moves from any state (ADR-0041).
 
 Exit table (11.4): 2 (refused, the refusing step posted `stop`) and 7 (init
 incomplete) post nothing. 3, 4, 5 and crashes post `stop` and move to
 stopped. 6 posts `stop` with `test_failed` and moves to `build_failed`.
-Nothing is posted when the run key already has a result marker: a result
-with an unfinished move is finished by the next guard run (7.6).
+Nothing is posted when this run already has a result marker (ADR-0042): one
+with the run key, posted after the `start` marker of FACTORY_RUN. A result
+with an unfinished move is finished by the next guard run (7.6). Without that
+`start`, no result counts and the stop is posted.
 """
 
 from __future__ import annotations
@@ -60,6 +63,29 @@ def first_failure(exits: Mapping[str, int | None]) -> int | None:
     return None
 
 
+def own_result(comments, bot: str, runkey: str, run_value: str) -> markers.Marker | None:
+    """A result marker of `runkey` after the `start` marker of this run
+    (ADR-0042). `comments` come oldest first."""
+    if not re.fullmatch(r"([0-9]+|local)-[0-9]+", run_value):
+        return None
+    result = None
+    started = False
+    for c in comments:
+        if c.author.id != bot or c.edited:
+            continue
+        try:
+            m = markers.extract(c.body)
+        except markers.MarkerError:
+            continue
+        if m is None or m.get("runkey") != runkey:
+            continue
+        if m.kind == "start" and m.get("run") == run_value:
+            started, result = True, None
+        elif started and m.is_result:
+            result = m
+    return result
+
+
 def run(cfg_raw: Any, repo, environ: Mapping[str, str], make_tracker: Callable[[dict, Mapping[str, str]], Any],
         log: Callable[[str], None] = lambda line: None) -> Exit:
     problems = envcheck.check_job_env("failure", environ)
@@ -85,16 +111,10 @@ def run(cfg_raw: Any, repo, environ: Mapping[str, str], make_tracker: Callable[[
     tracker = make_tracker(cfg, environ)
     number = trackers.ref(cfg, key)
     bot = str(cfg["tracker"]["bot_account_id"])
-    for c in tracker.list_comments(number):
-        if c.author.id != bot or c.edited:
-            continue
-        try:
-            m = markers.extract(c.body)
-        except markers.MarkerError:
-            continue
-        if m is not None and m.get("runkey") == runkey and m.is_result:
-            log(f"run key {runkey} already has a {m.kind} marker; nothing posted")
-            return Exit.OK
+    result = own_result(tracker.list_comments(number), bot, runkey, environ.get("FACTORY_RUN", ""))
+    if result is not None:
+        log(f"run key {runkey} already has a {result.kind} marker; nothing posted")
+        return Exit.OK
 
     reason = REASON.get(code, "crash")
     run_id = f"{environ.get('GITHUB_RUN_ID', 'local')}-{environ.get('GITHUB_RUN_ATTEMPT', '1')}"

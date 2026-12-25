@@ -240,7 +240,7 @@ func (j *job) guard() (int, error) {
 
 	doc := decision.GuardFile
 	if decision.Outcome != "run" || doc == nil {
-		err := j.outputs([2]string{"proceed", "false"}, [2]string{"phase", decision.Phase}, [2]string{"runkey", ""})
+		err := j.outputs([2]string{"proceed", "false"}, [2]string{"phase", decision.Phase}, [2]string{"runkey", ""}, [2]string{"run_value", ""})
 		return decision.ExitCode, err
 	}
 	if err := writeJSON(filepath.Join(indir, "guard.json"), doc); err != nil {
@@ -256,7 +256,8 @@ func (j *job) guard() (int, error) {
 			return 0, err
 		}
 	}
-	err = j.outputs([2]string{"proceed", "true"}, [2]string{"phase", phase}, [2]string{"runkey", roles.Text(doc, "runkey")})
+	err = j.outputs([2]string{"proceed", "true"}, [2]string{"phase", phase}, [2]string{"runkey", roles.Text(doc, "runkey")},
+		[2]string{"run_value", run.ID})
 	return decision.ExitCode, err
 }
 

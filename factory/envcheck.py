@@ -16,7 +16,7 @@ FACTORY_SECRETS = ("FACTORY_TRACKER_TOKEN", "FACTORY_GIT_TOKEN", "FACTORY_MODEL_
 # choice, not in the design's list).
 # The failure job's inputs (step 8 choice, not in the design's list): each
 # job's exit code, and the guard's run key and phase, all from job outputs.
-FAILURE_INPUTS = ("FACTORY_EXITS", "FACTORY_RUNKEY", "FACTORY_PHASE")
+FAILURE_INPUTS = ("FACTORY_EXITS", "FACTORY_RUNKEY", "FACTORY_PHASE", "FACTORY_RUN")
 FACTORY_ALLOWED = (*FACTORY_SECRETS, "FACTORY_CONFIG", "FACTORY_WORKDIR", "FACTORY_MODEL_URL", *FACTORY_INPUTS,
                    *FAILURE_INPUTS)
 
