@@ -5,7 +5,7 @@
 - **Design source:** `docs/factory/03-reference.md`, section 7.6; `docs/factory/02a-slice-lifecycle.md`, section 8.2
 - **First slice:** yes
 - **Changes:** ADR-0040: adds a second source for a stop, changes the order of a stop's writes and state move, and widens the edit refusal
-- **Approved by:** not yet
+- **Approved by:** Karsten Silz, 2026-12-25
 
 ## Context
 

@@ -133,7 +133,8 @@ func post(kind string, fields []markers.Field) Action {
 func (x *context) refuse(reason, detail, phase string) Decision {
 	fields := append(x.botFields(phase, x.runKey(phase, nil)), markers.Field{Name: "reason", Value: reason})
 	d := refused(reason + ": " + detail)
-	d.Phase, d.Actions = phase, []Action{post("stop", fields), setState("stopped")}
+	// The label goes first: its history is a second record of the stop (ADR-0041).
+	d.Phase, d.Actions = phase, []Action{setState("stopped"), post("stop", fields)}
 	return d
 }
 
@@ -189,12 +190,13 @@ type context struct {
 	bot          string
 	stateOfLabel map[string]string
 	resetAt      int64
+	resetIndex   int
 	valid        []*found
 }
 
 func newContext(s *Snapshot) *context {
 	x := &context{s: s, cfg: s.Config, bot: roles.Text(roles.Section(s.Config, "tracker"), "bot_account_id"),
-		stateOfLabel: map[string]string{}}
+		stateOfLabel: map[string]string{}, resetIndex: -1}
 	if states := roles.Section(s.Config, "tracker", "states"); states != nil {
 		for _, state := range states.Keys {
 			if label, ok := states.Value(state).(string); ok {
@@ -327,13 +329,33 @@ func (x *context) labelMovesInto(state string) []LabelEvent {
 
 // reset sets resetAt: a Gate 1 actor moved the ticket out of stopped (7.6).
 func (x *context) reset() {
-	stopped := x.label("stopped")
-	x.resetAt = 0
-	for _, e := range x.s.LabelEvents {
-		if !e.Added && e.Label == stopped && !e.ActorIsBot && e.Actor != x.bot && x.inRole(e.Actor, "gate1_actors") {
-			x.resetAt = e.At
+	x.resetAt, x.resetIndex = 0, -1
+	for i, e := range x.s.LabelEvents {
+		if !e.Added && x.isStoppedLabel(e.Label) && !e.ActorIsBot && e.Actor != x.bot && x.inRole(e.Actor, "gate1_actors") {
+			x.resetAt, x.resetIndex = e.At, i
 		}
 	}
+}
+
+// isStoppedLabel: GitHub label names ignore case. ASCII only, as Python does it.
+func (x *context) isStoppedLabel(label string) bool {
+	lower := func(s string) string {
+		return strings.Map(func(r rune) rune {
+			if 'A' <= r && r <= 'Z' {
+				return r + 'a' - 'A'
+			}
+			return r
+		}, s)
+	}
+	return lower(label) == lower(x.label("stopped"))
+}
+
+// stoppedInHistory: the stopped label was added after the last reset, by
+// anyone. By position in the history, not by time (ADR-0041).
+func (x *context) stoppedInHistory() bool {
+	return slices.ContainsFunc(x.s.LabelEvents[x.resetIndex+1:], func(e LabelEvent) bool {
+		return e.Added && x.isStoppedLabel(e.Label)
+	})
 }
 
 // --- main ----------------------------------------------------------------------
@@ -373,6 +395,13 @@ func Decide(s *Snapshot) (Decision, error) {
 	}
 	x := newContext(s)
 
+	// After a reset, older bot markers and label moves no longer count. The
+	// history comes first, so a stopped ticket gets no new `stop` (ADR-0041).
+	x.reset()
+	if s.IssueOpen && x.stoppedInHistory() {
+		return ignore("the stopped label was added after the last reset"), nil
+	}
+
 	// State from labels. Unknown factory labels and mixes stop the ticket.
 	prefix := factoryLabelPrefix(cfg)
 	states, unknown := map[string]bool{}, map[string]bool{}
@@ -394,9 +423,6 @@ func Decide(s *Snapshot) (Decision, error) {
 		return ignore("ticket is stopped"), nil
 	}
 
-	// After a reset, older bot markers and label moves no longer count.
-	x.reset()
-
 	if err := x.validMarkers(); err != nil {
 		x.valid = nil
 		return x.refuse("marker_edited", "bad bot marker: "+err.Error(), "intent"), nil
@@ -411,6 +437,10 @@ func Decide(s *Snapshot) (Decision, error) {
 		}
 		if m != nil {
 			return x.refuse("marker_edited", "bot marker comment "+c.ID+" was edited", "intent"), nil
+		}
+		// A comment with no marker left may have been a stop (ADR-0041).
+		if len(states) > 0 {
+			return x.refuse("marker_edited", "bot comment "+c.ID+" was edited", "intent"), nil
 		}
 	}
 
@@ -1009,6 +1039,9 @@ func Reverify(s *Snapshot, doc *strictjson.Object) ([]string, error) {
 		out = append(out, "the ticket left the "+phase+" state: "+listRepr(sorted(states)))
 	}
 	x.reset()
+	if x.stoppedInHistory() {
+		out = append(out, "the stopped label was added after the last reset")
+	}
 	if err := x.validMarkers(); err != nil {
 		return append(out, "marker_edited: "+err.Error()), nil
 	}

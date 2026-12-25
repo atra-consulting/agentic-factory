@@ -224,7 +224,7 @@ class GuardTest(BlackBoxTest):
         result = self.guard()
         self.assertExit(result, 2)
         self.assertIn("head_changed: the branch head is not the commit of the latest marker", result.err)
-        self.assertEqual(self.writes(), ["POST comments", "DELETE labels/factory%3Aspec", "POST labels"])
+        self.assertEqual(self.writes(), ["POST labels", "POST comments", "DELETE labels/factory%3Aspec"])
 
     def test_actor_not_allowed_stops_the_ticket(self):
         self.ticket(["intent"], [(1, person(9999), "+", "intent")])
@@ -232,9 +232,28 @@ class GuardTest(BlackBoxTest):
         self.assertExit(result, 2)
         self.assertEqual(self.posted()[0].splitlines()[0],
                          "[AI] Stopped (actor_not_allowed). A person must look at this ticket.")
-        self.assertEqual(self.writes(), ["POST comments", "DELETE labels/factory%3Aintent", "POST labels"])
+        self.assertEqual(self.writes(), ["POST labels", "POST comments", "DELETE labels/factory%3Aintent"])
         self.assertEqual(self.outputs(), "proceed=false\nphase=intent\nrunkey=\n")
         self.assertFalse((self.work / "in" / "guard.json").exists())
+
+    def stopped_then_moved_back(self, *comments):
+        """A stop, then a removal of the label by someone outside gate1_actors (ADR-0041)."""
+        events = [(1, person(1001), "+", "intent"), (2, BOT, "-", "intent"), (2, BOT, "+", "stopped"),
+                  (3, person(9999), "-", "stopped"), (3, person(9999), "+", "intent")]
+        self.ticket(["intent"], events, [*comments, (4, person(1001), "[Human] please go on")])
+
+    def test_a_deleted_stop_comment_does_not_restart(self):
+        self.stopped_then_moved_back()
+        result = self.guard()
+        self.assertExit(result, 10)
+        self.assertIn("the stopped label was added after the last reset", result.err)
+        self.assertEqual(self.writes(), [])
+
+    def test_an_emptied_stop_comment_does_not_restart(self):
+        self.stopped_then_moved_back((2, BOT, "[AI] ok"))
+        result = self.guard()
+        self.assertExit(result, 10)
+        self.assertEqual(self.writes(), [])
 
     def test_closed_ticket_is_ignored(self):
         self.ticket(["intent"], [(1, person(1001), "+", "intent")], state="CLOSED")

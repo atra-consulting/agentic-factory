@@ -114,8 +114,8 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
         log("re-verification failed: " + "; ".join(found[:5]))
         fields = {"key": key, "phase": phase, "run": run_id, "runkey": gdoc["runkey"], "reason": _reason(found[0])}
         if snap.config.get("enabled") is True:
-            effects.apply_actions(src.tracker, number, cfg, (guard.Action("post_marker", "stop", fields),
-                                                              guard.Action("set_state", state="stopped")))
+            effects.apply_actions(src.tracker, number, cfg, (guard.Action("set_state", state="stopped"),
+                                                              guard.Action("post_marker", "stop", fields)))
         raise FactoryExit(Exit.REFUSED, found[0])
 
     snap = fresh()

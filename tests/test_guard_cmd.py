@@ -91,7 +91,7 @@ class GuardCommandTest(RemoteFixture):
         self.assertEqual(code, Exit.REFUSED)
         self.assertEqual(markers.extract(tr.posted[0]).kind, "stop")
         self.assertEqual(tr.issue.labels, (LBL["stopped"],))
-        self.assertEqual(tr.label_log[0], ("-", LBL["intent"]))  # remove first, then add
+        self.assertEqual(tr.label_log[0], ("+", LBL["stopped"]))  # a stop adds first (ADR-0041)
         self.assertIn("proceed=false", outputs)
 
     def test_bad_key_refused_before_any_read(self):
