@@ -10,7 +10,7 @@
   "repo": "https://github.com/atra-consulting/ksilz-atra-agent-factory",
   "repo_source": "remote",
   "started_at": "2026-12-25T14:30:02Z",
-  "ended_at": null,
+  "ended_at": "2026-12-25T15:06:39Z",
   "audience": "technical",
   "audience_source": "global",
   "git_user": "ksilz@outlook.com",
@@ -111,7 +111,19 @@
    "unused_reason": null
   }
  ],
- "dispatches": [],
+ "dispatches": [
+  {
+   "step": "10",
+   "slice": "GH-64",
+   "agent": "security-reviewer",
+   "model": "opus",
+   "subagent_tokens": 48904,
+   "duration_s": 129,
+   "verdict": "FAIL",
+   "attempt": 1,
+   "escalated_from": null
+  }
+ ],
  "checkpoints": [],
  "steps": [],
  "tests": [
@@ -135,6 +147,16 @@
     "checkpoints": 0,
     "blocked": false
    }
+  },
+  {
+   "ticket_id": "GH-64",
+   "outcome": "blocked",
+   "totals": {
+    "dispatches": 1,
+    "subagent_tokens": 48904,
+    "checkpoints": 0,
+    "blocked": true
+   }
   }
  ],
  "children": [
@@ -149,5 +171,11 @@
    }
   }
  ],
- "totals": {}
+ "totals": {
+  "dispatches": 1,
+  "subagent_tokens": 48904,
+  "checkpoints": 0,
+  "wall_clock_s": 2197,
+  "blocked": false
+ }
 }
