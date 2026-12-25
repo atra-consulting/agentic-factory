@@ -1,7 +1,7 @@
 {
   "version": 2,
   "batch_key": "GH-54-GH-38",
-  "status": "in_progress",
+  "status": "completed",
   "integration_branch": "batch/gh-54-to-gh-38",
   "original_branch": "main",
   "tracker_base_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory",
@@ -13,7 +13,7 @@
   "profile_parent_path": null,
   "audience": "technical",
   "audience_source": "global",
-  "git_identity": "karsten@betterprojectsfaster.com",
+  "git_identity": "unrecorded",
   "specs_phase_complete": true,
   "plans_phase_complete": true,
   "current_ticket_index": 1,
@@ -78,10 +78,10 @@
     {
       "ticket_id": "GH-38",
       "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/38",
-      "status": "in_progress",
+      "status": "completed",
       "branch_name": "gh-38-go-guard-fetch",
-      "pr_url": null,
-      "pr_merged": false,
+      "pr_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/pull/66",
+      "pr_merged": true,
       "blocker": null,
       "task_key": "GH-38",
       "prd_file": "docs/prds/PRD-GH-38.md",
@@ -89,5 +89,6 @@
       "plan_file": "docs/plans/PLAN-GH-38.md",
       "runners_run": []
     }
-  ]
+  ],
+  "summary_file": "/Users/karsten/workspaces/claude/SUMMARY-GH-54-GH-38.md"
 }
