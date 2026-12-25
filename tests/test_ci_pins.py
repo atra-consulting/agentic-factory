@@ -9,12 +9,17 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 TEMPLATE = ROOT / "factory" / "templates" / "github" / "factory.yml"
 # The only accepted spelling: a plain `uses:` step with a full SHA and its version.
 PINNED = re.compile(r"\s*(?:- )?uses: (?P<action>[A-Za-z0-9_./-]+)@(?P<sha>[0-9a-f]{40}) # v\d+\.\d+\.\d+")
-# `uses` as a key in any YAML spelling: block, flow or quoted.
-USES_KEY = re.compile(r"(?:^\s*(?:-\s+)?|[{,]\s*)['\"]?uses['\"]?\s*:")
+# YAML has many spellings of a key: flow, quoted, explicit, anchored, tagged.
+# So every line that mentions `uses` must be the pinned one. A string escape
+# could hide the word, so escapes that can do that are refused too.
+MENTIONS = re.compile(r"\buses\b")
+HIDES = re.compile(r"""\\[xuU]|"[^"]*\\$""")
 
 
 def unpinned(text: str) -> list[str]:
-    return [line.strip() for line in text.splitlines() if USES_KEY.search(line) and not PINNED.fullmatch(line)]
+    return [line.strip() for line in text.splitlines()
+            if not line.lstrip().startswith("#")
+            and (HIDES.search(line) or MENTIONS.search(line) and not PINNED.fullmatch(line))]
 
 
 def pins(text: str, action: str) -> set[str]:
@@ -44,9 +49,13 @@ class CiPinTest(unittest.TestCase):
         sha = "0" * 40
         for line in ("      - uses: actions/checkout@v4", f"      - uses: actions/checkout@{sha}",
                      "      - uses: actions/checkout@0000000 # v4.0.0", f"      - 'uses': a/b@{sha} # v1.0.0",
-                     "      - {uses: a/b@main}", "      - { name: x, uses: a/b@main }"):
+                     "      - {uses: a/b@main}", "      - { name: x, uses: a/b@main }",
+                     "      - ? uses", "      - &x uses: a/b@main", "      - !!str uses: a/b@main",
+                     r'      - "u\x73es": a/b@main', r'      - "\u0075ses": a/b@main', '      - "us\\',
+                     "    steps: [uses: a/b@main]", "      - {? uses : a/b@main}", "      - {&k uses: a/b@main}"):
             with self.subTest(line):
                 self.assertEqual(unpinned(line), [line.strip()])
+        self.assertEqual(unpinned("# uses: a/b@main"), [])
         self.assertEqual(unpinned(f"        uses: actions/checkout@{sha} # v7.0.1"), [])
 
 
