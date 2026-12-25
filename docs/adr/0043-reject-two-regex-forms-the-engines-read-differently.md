@@ -29,4 +29,12 @@ We reject both forms in both programs.
 
 ## Open Questions
 
-None.
+The rule above closes issue #64 for whether a pattern matches. A security review found differences it does not close. The review checked them; the builder must add them as failing tests first.
+
+| Case | Python | Go | Proposed addition |
+|---|---|---|---|
+| `spec_change_re` `^openspec/changes/([a-z]*)+/`, `spec_files` `spec\.md$`, path `openspec/changes/foo/spec.md` | no match of a spec file | match | reject a repeated group that can match nothing in `spec_change_re` |
+| `spec_change_re` `^openspec/changes/([a-z]+$)`, path `openspec/changes/foo` plus newline; the same with `([a-z]+)$` followed by `^\n` | match | no match | reject `$` in `spec_change_re`, or keep Go's `$` from consuming the newline |
+| Ignore case range that ends above U+FFFF, such as `^[ʀ-😀]$` on `ŉ` | match | no match | reject such ranges |
+
+Does the approver want these three additions in this ADR? Path rules that go through NFKC are safe in the last case. `spec_change_re` and `spec_files` skip NFKC.

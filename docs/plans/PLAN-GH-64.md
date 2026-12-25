@@ -22,6 +22,7 @@ Tighten the `$` scan and add a class-range check in `factory/regexsubset.py` and
 
 - [ ] `$`: after `$`, skip `)` and the rest of an enclosing group; any repeat, atom or anchor later rejects. Same reason text as today.
 - [ ] Ranges: in the class scan, read each `lo-hi` (literal or escape) and reject when it holds U+0130 or U+0131. New reason text, same in both.
+- [ ] If approved: the three additions under Open Questions in ADR-0043, each with a failing test first.
 - [ ] Update `docs/notes/go-port-choices.md`.
 
 ### 3. Verification
