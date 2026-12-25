@@ -16,3 +16,7 @@ None
 - 2026-12-25T13:49:06Z — 7.5 Plan Approval: Implement, test, review, create PR, and merge (unattended override; does not approve the ADR) [GH-74]
 - 2026-12-25T13:49:06Z — 7.5b Keep/delete files: Keep all (unattended default) [GH-74]
 - 2026-12-25T13:49:06Z — 8.1 ADR approval: BLOCKED (unexpected-pause) [GH-74]
+
+## Later, Same Day
+
+Karsten Silz approved ADR-0042 as written. The run resumed and implemented the plan. The blocker above is resolved.

@@ -1,10 +1,10 @@
 {
   "version": 1,
   "task_key": "GH-74-FAILURE-JOB-OWN-RUN-RESULT",
-  "status": "blocked",
-  "current_step": "8.1",
+  "status": "completed",
+  "current_step": "13",
   "started": "2026-12-25T13:46:07Z",
-  "updated": "2026-12-25T13:49:06Z",
+  "updated": "2026-12-25T14:13:42Z",
   "config": {
     "input_mode": "freeform",
     "user_description": "GH-74 Failure job: an old result comment hides a crashed run after a reset",
@@ -59,15 +59,14 @@
     "plan_file": "docs/plans/PLAN-GH-74-FAILURE-JOB-OWN-RUN-RESULT.md",
     "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-74-FAILURE-JOB-OWN-RUN-RESULT-20261225T134607Z.json",
     "pr_url": null,
-    "last_test_run": null,
+    "last_test_run": {
+      "ran_full": true,
+      "scopes_run": [],
+      "runners_run": []
+    },
     "branch_sync": null,
     "ci": null,
-    "blocker": {
-      "reason": "unexpected-pause",
-      "step": "8.1",
-      "details": "ADR-0042 is Proposed and needs a person's approval before implementation (ADR-0036, AGENTS.md). No code changed.",
-      "attempted": "Wrote the specification, ADR-0042 and the plan. One security review; the decision was rewritten from its findings and not reviewed again."
-    },
+    "blocker": null,
     "critical_findings": []
   },
   "delegation": {
@@ -77,6 +76,18 @@
         "agent": "security-reviewer",
         "model": "sonnet",
         "verification": "orchestrator checked findings 1 and 3 in the code"
+      },
+      {
+        "step": "10 review: security-reviewer",
+        "agent": "security-reviewer",
+        "model": "sonnet",
+        "verification": "findings checked by tests"
+      },
+      {
+        "step": "10 review: parity-reviewer",
+        "agent": "parity-reviewer",
+        "model": "sonnet",
+        "verification": "findings checked by tests"
       }
     ],
     "escalations": []
@@ -122,7 +133,13 @@
     "4",
     "5",
     "6",
-    "7"
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
   ],
   "reference_files_read": [
     "bpf-plan-and-do-setup.md",

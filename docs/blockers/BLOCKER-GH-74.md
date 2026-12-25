@@ -21,3 +21,7 @@ Both let a crashed run go unrecorded today. No ticket filed.
 
 - The guard posts `start`, then fails before it writes its outputs (`factory/guard_cmd.py`, code download). The failure job has no run key. Confirmed by reading the code, not reproduced.
 - An artifact upload fails after `exit=0` (`factory/templates/github/factory.yml`). The failure job sees no failed code (`first_failure` in `factory/failure.py`). Confirmed by reading the code, not reproduced.
+
+## Later, Same Day
+
+Karsten Silz approved ADR-0042 as written. The run resumed and implemented the plan. The blocker above is resolved.

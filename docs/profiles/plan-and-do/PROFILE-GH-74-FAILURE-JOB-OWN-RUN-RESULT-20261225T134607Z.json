@@ -10,7 +10,7 @@
     "repo": "git@github.com:atra-consulting/ksilz-atra-agent-factory.git",
     "repo_source": "remote",
     "started_at": "2026-12-25T13:46:07Z",
-    "ended_at": "2026-12-25T13:49:06Z",
+    "ended_at": "2026-12-25T14:13:42Z",
     "audience": "technical",
     "audience_source": "technicalUsers",
     "git_user": "omitted",
@@ -70,6 +70,28 @@
       "verdict": "PASS",
       "attempt": 1,
       "escalated_from": null
+    },
+    {
+      "step": "10",
+      "slice": "review",
+      "agent": "security-reviewer",
+      "model": "sonnet",
+      "subagent_tokens": 76934,
+      "duration_s": 77,
+      "verdict": "PASS",
+      "attempt": 1,
+      "escalated_from": null
+    },
+    {
+      "step": "10",
+      "slice": "review",
+      "agent": "parity-reviewer",
+      "model": "sonnet",
+      "subagent_tokens": 101100,
+      "duration_s": 372,
+      "verdict": "PASS",
+      "attempt": 1,
+      "escalated_from": null
     }
   ],
   "checkpoints": [
@@ -115,21 +137,48 @@
     }
   ],
   "steps": [],
-  "tests": [],
-  "review": null,
+  "tests": [
+    {
+      "step": "9.1",
+      "kind": "full",
+      "command": "scripts/check.sh",
+      "runner_agent": null,
+      "verdict": "PASS",
+      "duration_s": 120
+    }
+  ],
+  "review": {
+    "rounds": 1,
+    "findings": [
+      {
+        "round": 1,
+        "critical": 0,
+        "warning": 2,
+        "suggestion": 3
+      }
+    ],
+    "fix_cycles": 1,
+    "escalations": 0
+  },
   "tickets": [],
-  "children": [],
+  "children": [
+    {
+      "path": null,
+      "skill": "bpf-review",
+      "totals": {}
+    }
+  ],
   "totals": {
     "reference_lines_loaded": 1062,
     "unique_reference_lines": 1062,
     "repeat_ratio": 0,
     "target_project_lines_loaded": 0,
     "total_lines_loaded": 1062,
-    "dispatches": 1,
-    "subagent_tokens": 87270,
+    "dispatches": 3,
+    "subagent_tokens": 265304,
     "orchestrator_reads": 3,
     "checkpoints": 5,
-    "wall_clock_s": 179,
-    "blocked": true
+    "wall_clock_s": 1655,
+    "blocked": false
   }
 }
