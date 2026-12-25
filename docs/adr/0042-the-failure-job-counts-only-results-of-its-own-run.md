@@ -4,7 +4,7 @@
 - **Date:** 2026-12-25
 - **Design source:** `docs/factory/03-reference.md`, section 11.4; section 8.8
 - **First slice:** yes
-- **Approved by:** not yet
+- **Approved by:** Karsten Silz, 2026-12-25
 
 ## Context
 
