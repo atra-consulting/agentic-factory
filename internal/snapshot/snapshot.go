@@ -60,7 +60,7 @@ func CodeownerLogins(text string) map[string]bool {
 		fields := pycompat.Fields(line)
 		for i := 1; i < len(fields); i++ {
 			if ownerRE.MatchString(fields[i]) {
-				out[strings.ToLower(fields[i][1:])] = true
+				out[pycompat.Lower(fields[i][1:])] = true
 			}
 		}
 	}
@@ -129,7 +129,7 @@ func members(cfg *strictjson.Object, src Sources, actors []actor, defaultHead st
 		}
 		yes := map[string]bool{}
 		for _, a := range actors {
-			if owners[strings.ToLower(a.login)] {
+			if owners[pycompat.Lower(a.login)] {
 				yes[a.id] = true
 			}
 		}
@@ -176,11 +176,20 @@ func chain(src Sources, s *guard.Snapshot, head, defaultHead string) error {
 	return nil
 }
 
+// seconds is int(datetime.timestamp()): it cuts toward zero.
+func seconds(at time.Time) int64 {
+	s := at.Unix()
+	if s < 0 && at.Nanosecond() > 0 {
+		s++
+	}
+	return s
+}
+
 func unix(at *time.Time) *int64 {
 	if at == nil {
 		return nil
 	}
-	t := at.Unix()
+	t := seconds(*at)
 	return &t
 }
 
@@ -287,15 +296,16 @@ func Build(cfg *strictjson.Object, run Run, src Sources) (*guard.Snapshot, error
 	for _, e := range events {
 		s.LabelEvents = append(s.LabelEvents, guard.LabelEvent{ID: id(e.ID), Actor: text(e.Actor.ID),
 			ActorIsBot: e.Actor.Kind == adapters.Bot, Label: e.Label, Added: e.Action == adapters.Labeled,
-			At: e.CreatedAt.Unix()})
+			At: seconds(e.CreatedAt)})
 	}
 	for _, c := range comments {
 		edited := unix(c.LastEditedAt)
-		if edited == nil && c.Edited() {
+		// As Python's `or`: a time of 0 counts as none.
+		if (edited == nil || *edited == 0) && c.Edited() {
 			edited = unix(&c.UpdatedAt)
 		}
 		s.Comments = append(s.Comments, guard.Comment{ID: id(c.ID), Author: text(c.Author.ID),
-			AuthorIsBot: c.Author.Kind == adapters.Bot, Body: c.Body, At: c.CreatedAt.Unix(), Edited: c.Edited(),
+			AuthorIsBot: c.Author.Kind == adapters.Bot, Body: c.Body, At: seconds(c.CreatedAt), Edited: c.Edited(),
 			EditedAt: edited})
 	}
 	return s, nil

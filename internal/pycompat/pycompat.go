@@ -68,6 +68,9 @@ func SplitLines(s string) []string {
 	return out
 }
 
+// Lower is str.lower: unlike strings.ToLower it keeps the dot of U+0130.
+func Lower(s string) string { return strings.ToLower(strings.ReplaceAll(s, "\u0130", "i\u0307")) }
+
 // Casefold is str.casefold().
 func Casefold(s string) string { return cases.Fold().String(s) }
 

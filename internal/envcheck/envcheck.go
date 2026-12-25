@@ -40,7 +40,7 @@ func Map(environ []string) map[string]string {
 	out := map[string]string{}
 	for _, line := range environ {
 		name, value, found := strings.Cut(line, "=")
-		if _, seen := out[name]; found && name != "" && !seen {
+		if _, seen := out[name]; found && !seen {
 			out[name] = value
 		}
 	}

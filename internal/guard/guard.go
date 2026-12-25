@@ -1181,11 +1181,10 @@ func (x *context) guardFile(phase, runkey, approved, newApprover string) *strict
 
 // ChangeName is 10.3: the change name is the key in lower case.
 func ChangeName(key string) string {
-	lower := strings.ToLower(strings.ReplaceAll(key, "İ", "i̇"))
 	return strings.Map(func(r rune) rune {
 		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-' {
 			return r
 		}
 		return '-'
-	}, lower)
+	}, pycompat.Lower(key))
 }

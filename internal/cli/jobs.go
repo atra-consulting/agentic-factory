@@ -9,8 +9,10 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/adapters"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/config"
@@ -104,8 +106,24 @@ func (j *job) effective(raw any) (*strictjson.Object, error) {
 	return cfg, err
 }
 
+// encodable says whether every string is UTF-8. Python cannot write others.
+func encodable(v any) bool {
+	switch t := v.(type) {
+	case string:
+		return utf8.ValidString(t)
+	case []any:
+		return !slices.ContainsFunc(t, func(e any) bool { return !encodable(e) })
+	case *strictjson.Object:
+		return !slices.ContainsFunc(t.Keys, func(k string) bool { return !utf8.ValidString(k) || !encodable(t.Value(k)) })
+	}
+	return true
+}
+
 // writeJSON writes a file in one step.
 func writeJSON(path string, doc any) error {
+	if !encodable(doc) {
+		return crash("cannot write " + filepath.Base(path) + ": a value is not UTF-8")
+	}
 	tmp := filepath.Join(filepath.Dir(path), "."+filepath.Base(path)+".tmp")
 	if err := os.WriteFile(tmp, []byte(strictjson.Dumps(doc, strictjson.Style{Indent: true})+"\n"), 0o666); err != nil {
 		return err
@@ -159,7 +177,7 @@ func (j *job) sources(cfg *strictjson.Object) (snapshot.Sources, error) {
 		return none, err
 	}
 	mirror, err := gitrepo.Open(filepath.Join(j.workdir, "mirror.git"), "https://github.com/"+name+".git",
-		gitrepo.Options{Token: gitToken, PathEnv: j.env["PATH"]})
+		gitrepo.Options{Token: gitToken, PathEnv: j.envOr("PATH", "/bin:/usr/bin")})
 	if err != nil {
 		return none, err
 	}

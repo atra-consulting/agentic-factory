@@ -214,6 +214,7 @@ def small_cases() -> list[dict]:
         out += [{"op": "comment_body", "kind": kind, "fields": fields + extra, "extra": e}
                 for e in ("", "  \n ", " More text.\n\nAnd more. ")]
     out += [{"op": "change_name", "key": k} for k in ("7", "ABC-12", "a b/c", "İ-1")]
+    out += [{"op": "codeowners", "text": "* @İvan @IVAN"}]
     return out
 
 
@@ -243,8 +244,9 @@ class GuardParityTest(unittest.TestCase):
         reasons = {a["ok"]["reason"].split(":")[0] for q, a in zip(requests, answers) if q["op"] == "decide"
                    and "ok" in a}
         outcomes = {a["ok"]["outcome"] for q, a in zip(requests, answers) if q["op"] == "decide" and "ok" in a}
-        self.assertEqual(outcomes, {"run", "move", "ignore", "refuse"})
-        self.assertGreater(len(reasons), 25, sorted(reasons))
+        if "FACTORY_PARITY_SEED" not in os.environ:  # coverage is checked for the fixed seed only
+            self.assertEqual(outcomes, {"run", "move", "ignore", "refuse"})
+            self.assertGreater(len(reasons), 25, sorted(reasons))
 
     def test_small_functions(self):
         self.same(small_cases())

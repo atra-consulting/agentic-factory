@@ -79,6 +79,10 @@ Ticket #38. The guard gives the same decision, reason, marker fields and `guard.
 - Go finds `git` only in absolute `PATH` entries. Python also follows relative ones.
 - `reverify` is ported. `publish`, its caller, is not.
 - The text after "cannot read" in an `in/*.json` error differs: each language words the system error itself.
+- Where Python ends in an uncaught exception, it prints a traceback and Go prints one `factory: ...` line. Both exit 1.
+- Bytes that are not UTF-8 show differently in messages on stderr. Exit codes are the same.
+- `fetch` with an `in/authors.json` that is a symlink loop: Python reads it as missing, Go exits 3.
+- Both programs crash on a login with `_` (GitHub Enterprise Managed Users) when a `group:` role is set.
 
 ## Unicode Versions
 

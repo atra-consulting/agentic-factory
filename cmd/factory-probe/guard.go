@@ -58,6 +58,10 @@ func runCLI(args []string) int {
 		}
 		options.Transport = httpclient.NewTransport(githubToFake{fake})
 	}
+	if options.Transport == nil { // fail closed: a test starter never uses the real network
+		os.Stderr.WriteString("factory-probe cli needs FACTORY_TEST_GITHUB\n")
+		return 1
+	}
 	return cli.Run(args, environ, os.Stdout, os.Stderr, options)
 }
 

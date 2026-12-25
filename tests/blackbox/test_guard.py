@@ -296,6 +296,20 @@ class GuardTest(BlackBoxTest):
             "codeowners": ["1001"], "group:example-org/devs": ["1001"]}})
         self.assertIsNone(self.get("in/guard.json")["input"])  # 1002 holds no role
 
+    def test_odd_environments_fail_closed(self):
+        fake = self.ticket(["intent"], [(1, person(1001), "+", "intent")])
+        with self.subTest("a variable with no name"):
+            result = self.guard(**{"": "x"})
+            self.assertExit(result, 1)
+            self.assertIn("environment refused:  is neither", result.err)
+        with self.subTest("an empty PATH finds no git"):
+            self.assertExit(self.guard(PATH=""), 1)
+        self.assertEqual(fake.seen, [])
+        with self.subTest("a value that is not UTF-8 is not written"):
+            self.assertExit(self.guard(FACTORY_FRAMEWORK="\udcff"), 1)
+            self.assertFalse((self.work / "in" / "guard.json").exists())
+            self.assertEqual(self.outputs(), "")
+
     def test_init_gate(self):
         (self.repo / ".factory" / "assessment.md").unlink()
         self.assertExit(self.guard(), 7)

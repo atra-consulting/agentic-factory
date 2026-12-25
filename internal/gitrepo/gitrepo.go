@@ -54,7 +54,7 @@ func (e *Error) Error() string { return e.Message }
 type Options struct {
 	Token     string
 	AllowFile bool
-	PathEnv   string // PATH of the Git process; also where `git` is looked up
+	PathEnv   string // PATH of the Git process; also where `git` is looked up. Empty finds nothing.
 }
 
 // Repo is the mirror.
@@ -91,9 +91,6 @@ func Open(path, remote string, o Options) (*Repo, error) {
 	home := filepath.Join(filepath.Dir(path), "."+filepath.Base(path)+"-home")
 	if err := os.MkdirAll(home, 0o777); err != nil {
 		return nil, err
-	}
-	if o.PathEnv == "" {
-		o.PathEnv = "/bin:/usr/bin"
 	}
 	program, err := lookGit(o.PathEnv)
 	if err != nil {

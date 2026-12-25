@@ -1,6 +1,6 @@
 """Test-only starter for the Python program: `launch_py.py <factory.pyz> args...`.
 
-With `FACTORY_TEST_GITHUB` set, calls to api.github.com go to that local fake.
+Calls to api.github.com go to the local fake in `FACTORY_TEST_GITHUB`, which must be set.
 The shipped program has no such switch: the redirect lives only here.
 """
 
@@ -18,23 +18,25 @@ def main() -> int:
 
     from factory import cli, http
 
-    if fake:
-        import urllib.error
-        import urllib.request
-        # As the real transport: no proxies, no redirects.
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), http._NoRedirect())
+    if not fake:  # fail closed: a test starter never uses the real network
+        sys.stderr.write("launch_py.py needs FACTORY_TEST_GITHUB\n")
+        return 1
+    import urllib.error
+    import urllib.request
+    # As the real transport: no proxies, no redirects.
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), http._NoRedirect())
 
-        def send(self, request):
-            if not request.url.startswith(API + "/"):
-                raise OSError("the test starter only knows api.github.com")
-            req = urllib.request.Request(fake + request.url[len(API):], data=request.body,
-                                         method=request.method, headers=dict(request.headers))
-            try:
-                return http._UrllibResponse(opener.open(req, timeout=request.timeout))
-            except urllib.error.HTTPError as exc:
-                return http._UrllibResponse(exc)
+    def send(self, request):
+        if not request.url.startswith(API + "/"):
+            raise OSError("the test starter only knows api.github.com")
+        req = urllib.request.Request(fake + request.url[len(API):], data=request.body,
+                                     method=request.method, headers=dict(request.headers))
+        try:
+            return http._UrllibResponse(opener.open(req, timeout=request.timeout))
+        except urllib.error.HTTPError as exc:
+            return http._UrllibResponse(exc)
 
-        http.UrllibTransport.send = send
+    http.UrllibTransport.send = send
     return cli.main(args)
 
 
