@@ -1,0 +1,2755 @@
+{
+ "clean spec": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "clean plan": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "clean build": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "clean empty build": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "spec writes a plan file": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "spec_plan_scope",
+     "detail": "openspec/changes/7/design.md: not a spec file"
+    }
+   ]
+  }
+ },
+ "spec touches code": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "spec_plan_scope",
+     "detail": "src/app.py: outside the change folder of 7"
+    }
+   ]
+  }
+ },
+ "spec misses a file": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "spec_plan_scope",
+     "detail": "required file proposal.md is missing"
+    }
+   ]
+  }
+ },
+ "spec with no file": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "spec_plan_scope",
+     "detail": "required file proposal.md is missing"
+    }
+   ]
+  }
+ },
+ "other change and archive": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "spec_plan_scope",
+     "detail": "openspec/changes/8/proposal.md: outside the change folder of 7"
+    },
+    {
+     "check": "spec_plan_scope",
+     "detail": "openspec/changes/archive/proposal.md: outside the change folder of 7"
+    }
+   ]
+  }
+ },
+ "odd file name": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "spec_plan_scope",
+     "detail": "openspec/changes/7/specs/a b.md: file name outside [a-z0-9._/-]"
+    }
+   ]
+  }
+ },
+ "protected": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "'src/\uff30ackage.json': path changes under NFKC"
+    },
+    {
+     "check": "protected_paths",
+     "detail": ".github/w.yml: protected path"
+    },
+    {
+     "check": "protected_paths",
+     "detail": "src/.claude/settings.json: harness config"
+    },
+    {
+     "check": "protected_paths",
+     "detail": "src/.env: protected path"
+    },
+    {
+     "check": "protected_paths",
+     "detail": "src/GEM\u0130NI.md: harness config"
+    },
+    {
+     "check": "protected_paths",
+     "detail": "src/Makefile: protected path"
+    },
+    {
+     "check": "protected_paths",
+     "detail": "src/\uff30ackage.json: protected path"
+    },
+    {
+     "check": "protected_paths",
+     "detail": "tests/claude.md: harness config"
+    },
+    {
+     "check": "build_scope",
+     "detail": ".github/w.yml: outside build_paths"
+    },
+    {
+     "check": "build_scope",
+     "detail": "docs/x.md: outside build_paths"
+    }
+   ]
+  }
+ },
+ "approved docs stay": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "build_scope",
+     "detail": "openspec/changes/7/proposal.md: approved intent, spec and plan files stay as approved (7.4)"
+    }
+   ]
+  }
+ },
+ "tasks checked off": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "tasks reworded": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "build_scope",
+     "detail": "openspec/changes/7/tasks.md: approved intent, spec and plan files stay as approved (7.4)"
+    }
+   ]
+  }
+ },
+ "tasks unchecked": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "build_scope",
+     "detail": "openspec/changes/7/tasks.md: approved intent, spec and plan files stay as approved (7.4)"
+    }
+   ]
+  }
+ },
+ "tasks line added": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "build_scope",
+     "detail": "openspec/changes/7/tasks.md: approved intent, spec and plan files stay as approved (7.4)"
+    }
+   ]
+  }
+ },
+ "binary": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "src/a.bin: binary change"
+    }
+   ]
+  }
+ },
+ "symlink": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "src/link: symlink"
+    }
+   ]
+  }
+ },
+ "executable": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "src/app.py: new executable bit"
+    }
+   ]
+  }
+ },
+ "new executable": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "src/x.sh: new executable bit"
+    }
+   ]
+  }
+ },
+ "deleted": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "spaces and empty": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "quoted path": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: quoted path in 'diff --git \"a/src/a\\\\tb.py\" \"b/src/a\\\\tb.py\"': unusual characters are refused"
+    }
+   ]
+  }
+ },
+ "unicode path": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "'src/\ufb01.py': path changes under NFKC"
+    }
+   ]
+  }
+ },
+ "unsafe path": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "src/../x: unsafe path"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "path with invisible": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "invisible_characters",
+     "detail": "'src/a\\u200bb.py': path holds U+200B"
+    }
+   ]
+  }
+ },
+ "submodule": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "src/sub: submodule"
+    }
+   ]
+  }
+ },
+ "odd mode": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "src/x: mode 100600"
+    }
+   ]
+  }
+ },
+ "does not apply": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "too large": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "size",
+     "detail": "patch is 918 bytes; the cap is 100"
+    }
+   ]
+  }
+ },
+ "patch not utf8": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: the patch is not UTF-8"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "patch no newline": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: the patch does not end with a newline"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "patch garbage": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: line 1: expected a diff header"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "patch two paths": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: diff header names two paths: 'diff --git a/x b/y'"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "patch short header": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: bad diff header 'diff --git a'"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "patch odd header line": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: x: unexpected header line 'rename from x'"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "patch no mode": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: x: no mode for a changed file"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "patch no content": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: x: a change with no content"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "patch twice": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: x: changed twice"
+    }
+   ]
+  }
+ },
+ "patch bad index": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: x: index line does not fit the change"
+    }
+   ]
+  }
+ },
+ "patch wrong file line": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: x: file lines do not match the header"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "patch no hunk": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: x: no hunk"
+    }
+   ]
+  }
+ },
+ "patch bad hunk header": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: x: bad hunk header"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "patch hunk ends early": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: x: hunk ends early"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "patch hunk too long": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: x: hunk counts do not match"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "patch bad hunk line": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: x: bad hunk line"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "patch empty hunk": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: line 6: expected a diff header"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "rendered 0": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): HTML comment"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: raw HTML"
+    }
+   ]
+  }
+ },
+ "rendered 1": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): raw HTML"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: raw HTML"
+    }
+   ]
+  }
+ },
+ "rendered 2": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): raw HTML"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: raw HTML"
+    }
+   ]
+  }
+ },
+ "rendered 3": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): raw HTML"
+    }
+   ]
+  }
+ },
+ "rendered 4": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): raw HTML"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: raw HTML"
+    }
+   ]
+  }
+ },
+ "rendered 5": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: raw HTML"
+    }
+   ]
+  }
+ },
+ "rendered 6": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): raw HTML"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: raw HTML"
+    }
+   ]
+  }
+ },
+ "rendered 7": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): raw HTML"
+    }
+   ]
+  }
+ },
+ "rendered 8": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "rendered 9": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): raw HTML"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: raw HTML"
+    }
+   ]
+  }
+ },
+ "rendered 10": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: raw HTML"
+    }
+   ]
+  }
+ },
+ "rendered 11": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: raw HTML"
+    }
+   ]
+  }
+ },
+ "rendered 12": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: raw HTML"
+    }
+   ]
+  }
+ },
+ "rendered 13": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: raw HTML"
+    }
+   ]
+  }
+ },
+ "rendered 14": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): HTML entity reference"
+    }
+   ]
+  }
+ },
+ "rendered 15": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): HTML entity reference"
+    }
+   ]
+  }
+ },
+ "rendered 16": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    }
+   ]
+  }
+ },
+ "rendered 17": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    }
+   ]
+  }
+ },
+ "rendered 18": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "rendered 19": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    }
+   ]
+  }
+ },
+ "rendered 20": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    }
+   ]
+  }
+ },
+ "rendered 21": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "rendered 22": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "rendered 23": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    }
+   ]
+  }
+ },
+ "rendered 24": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "rendered 25": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    }
+   ]
+  }
+ },
+ "rendered 26": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    }
+   ]
+  }
+ },
+ "rendered 27": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    }
+   ]
+  }
+ },
+ "rendered 28": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    }
+   ]
+  }
+ },
+ "rendered 29": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "rendered 30": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    }
+   ]
+  }
+ },
+ "rendered 31": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    }
+   ]
+  }
+ },
+ "rendered 32": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    }
+   ]
+  }
+ },
+ "rendered 33": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    }
+   ]
+  }
+ },
+ "rendered 34": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    }
+   ]
+  }
+ },
+ "rendered 35": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: remote image"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link destination is not a plain path or github.com"
+    }
+   ]
+  }
+ },
+ "rendered 36": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: remote image"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link to another host"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link destination is not a plain path or github.com"
+    }
+   ]
+  }
+ },
+ "rendered 37": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: remote image"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link to another host"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link destination is not a plain path or github.com"
+    }
+   ]
+  }
+ },
+ "rendered 38": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): raw HTML"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: remote image"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link destination is not a plain path or github.com"
+    }
+   ]
+  }
+ },
+ "rendered 39": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "rendered 40": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 3): link to another host"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: remote image"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link destination is not a plain path or github.com"
+    }
+   ]
+  }
+ },
+ "rendered 41": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link to another host"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link destination is not a plain path or github.com"
+    }
+   ]
+  }
+ },
+ "rendered 42": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link to another host"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link destination is not a plain path or github.com"
+    }
+   ]
+  }
+ },
+ "rendered 43": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "rendered 44": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link destination is not a plain path or github.com"
+    }
+   ]
+  }
+ },
+ "rendered 45": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link destination is not a plain path or github.com"
+    }
+   ]
+  }
+ },
+ "rendered 46": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "rendered 47": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link destination is not a plain path or github.com"
+    }
+   ]
+  }
+ },
+ "rendered 48": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): raw HTML"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link destination is not a plain path or github.com"
+    }
+   ]
+  }
+ },
+ "rendered 49": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link destination is not a plain path or github.com"
+    }
+   ]
+  }
+ },
+ "rendered 50": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "invisible_characters",
+     "detail": "openspec/changes/7/proposal.md (added line 1): U+001C"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link to another host"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link destination is not a plain path or github.com"
+    }
+   ]
+  }
+ },
+ "rendered 51": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    },
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link reference definition"
+    }
+   ]
+  }
+ },
+ "rendered 52": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link reference definition"
+    }
+   ]
+  }
+ },
+ "rendered 53": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: link reference definition"
+    }
+   ]
+  }
+ },
+ "rendered split tag": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: raw HTML"
+    }
+   ]
+  }
+ },
+ "rendered bare CR": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md: raw HTML"
+    }
+   ]
+  }
+ },
+ "rendered test md": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "secret 0": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "secret_scan",
+     "detail": "src/a.py (added line 1): looks like a secret"
+    }
+   ]
+  }
+ },
+ "secret 1": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "secret_scan",
+     "detail": "src/a.py (added line 1): looks like a secret"
+    }
+   ]
+  }
+ },
+ "secret 2": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "secret_scan",
+     "detail": "src/a.py (added line 1): looks like a secret"
+    }
+   ]
+  }
+ },
+ "secret 3": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "secret_scan",
+     "detail": "src/a.py (added line 1): looks like a secret"
+    }
+   ]
+  }
+ },
+ "secret 4": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "secret_scan",
+     "detail": "src/a.py (added line 1): looks like a secret"
+    }
+   ]
+  }
+ },
+ "secret 5": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "secret_scan",
+     "detail": "src/a.py (added line 1): looks like a secret"
+    }
+   ]
+  }
+ },
+ "secret 6": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "secret_scan",
+     "detail": "src/a.py (added line 1): looks like a secret"
+    }
+   ]
+  }
+ },
+ "secret 7": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "secret_scan",
+     "detail": "src/a.py (added line 1): looks like a secret"
+    }
+   ]
+  }
+ },
+ "secret 8": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "secret_scan",
+     "detail": "src/a.py (added line 1): looks like a secret"
+    }
+   ]
+  }
+ },
+ "secret 9": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "secret_scan",
+     "detail": "src/a.py (added line 1): looks like a secret"
+    }
+   ]
+  }
+ },
+ "secret 10": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "secret_scan",
+     "detail": "src/a.py (added line 1): looks like a secret"
+    }
+   ]
+  }
+ },
+ "secret 11": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "secret_scan",
+     "detail": "src/a.py (added line 1): looks like a secret"
+    }
+   ]
+  }
+ },
+ "secret 12": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "line 0": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "invisible_characters",
+     "detail": "src/a.py (added line 1): U+200B"
+    }
+   ]
+  }
+ },
+ "line 1": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "line 2": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "invisible_characters",
+     "detail": "src/a.py (added line 1): U+E000"
+    }
+   ]
+  }
+ },
+ "line 3": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "invisible_characters",
+     "detail": "src/a.py (added line 1): U+0085"
+    }
+   ]
+  }
+ },
+ "line 4": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "marker_forgery",
+     "detail": "src/a.py (added line 1): starts like a factory marker"
+    }
+   ]
+  }
+ },
+ "line 5": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "marker_forgery",
+     "detail": "src/a.py (added line 1): starts like a factory marker"
+    }
+   ]
+  }
+ },
+ "line 6": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "invisible_characters",
+     "detail": "src/a.py (added line 1): U+001C"
+    },
+    {
+     "check": "marker_forgery",
+     "detail": "src/a.py (added line 1): starts like a factory marker"
+    }
+   ]
+  }
+ },
+ "line 7": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "posted 0": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "posted_text",
+     "detail": "posted text holds a link"
+    }
+   ]
+  }
+ },
+ "posted 1": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "posted_text",
+     "detail": "posted text holds a link"
+    }
+   ]
+  }
+ },
+ "posted 2": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "posted_text",
+     "detail": "posted text holds a link"
+    }
+   ]
+  }
+ },
+ "posted 3": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "posted_text",
+     "detail": "posted text holds a link"
+    }
+   ]
+  }
+ },
+ "posted 4": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "posted_text",
+     "detail": "posted text holds a link"
+    }
+   ]
+  }
+ },
+ "posted 5": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "posted 6": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "posted_text",
+     "detail": "posted text holds a code fence"
+    }
+   ]
+  }
+ },
+ "posted 7": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "posted_text",
+     "detail": "posted text holds a code fence"
+    }
+   ]
+  }
+ },
+ "posted 8": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "posted_text",
+     "detail": "posted text holds HTML"
+    }
+   ]
+  }
+ },
+ "posted 9": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "posted_text",
+     "detail": "posted text holds HTML"
+    }
+   ]
+  }
+ },
+ "posted 10": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "posted 11": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "posted_text",
+     "detail": "posted text holds HTML"
+    }
+   ]
+  }
+ },
+ "posted 12": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "posted_text",
+     "detail": "posted text holds HTML"
+    }
+   ]
+  }
+ },
+ "posted 13": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "posted_text",
+     "detail": "posted text holds HTML"
+    }
+   ]
+  }
+ },
+ "posted 14": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "posted_text",
+     "detail": "posted text holds a link definition"
+    }
+   ]
+  }
+ },
+ "posted 15": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "posted 16": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "marker_forgery",
+     "detail": "posted text starts a line like a factory marker"
+    }
+   ]
+  }
+ },
+ "posted 17": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "marker_forgery",
+     "detail": "posted text starts a line like a factory marker"
+    }
+   ]
+  }
+ },
+ "posted 18": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "marker_forgery",
+     "detail": "posted text starts a line like a factory marker"
+    }
+   ]
+  }
+ },
+ "posted 19": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "secret_scan",
+     "detail": "posted text looks like it holds a secret"
+    }
+   ]
+  }
+ },
+ "posted 20": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "invisible_characters",
+     "detail": "posted text: U+202E"
+    }
+   ]
+  }
+ },
+ "posted 21": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "invisible_characters",
+     "detail": "posted text: U+00AD"
+    }
+   ]
+  }
+ },
+ "posted 22": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "invisible_characters",
+     "detail": "posted text: U+0007"
+    }
+   ]
+  }
+ },
+ "posted 23": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "invisible_characters",
+     "detail": "posted text: U+2028"
+    }
+   ]
+  }
+ },
+ "posted 24": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "posted assumptions": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "posted_text",
+     "detail": "posted text holds a link"
+    }
+   ]
+  }
+ },
+ "posted too long": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "size",
+     "detail": "posted text is 64 characters; the cap is 50"
+    }
+   ]
+  }
+ },
+ "copies a base file": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "posted_text",
+     "detail": "posted text copies code from src/a.py"
+    }
+   ]
+  }
+ },
+ "copies the ticket": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "questions": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "questions with a patch": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "spec_plan_scope",
+     "detail": "a questions result must come with an empty patch"
+    }
+   ]
+  }
+ },
+ "too many questions": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "result_schema",
+     "detail": "7 questions; the cap is 5"
+    }
+   ]
+  }
+ },
+ "eagerness never": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "result_schema",
+     "detail": "the build phase asks no questions (eagerness never)"
+    }
+   ]
+  }
+ },
+ "no blocks": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "result_schema",
+     "detail": "questions[0].blocks: required when eagerness is `blockers`"
+    }
+   ]
+  }
+ },
+ "result missing": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "result_schema",
+     "detail": "unreadable: unknown field"
+    },
+    {
+     "check": "result_schema",
+     "detail": "version: required field is missing"
+    },
+    {
+     "check": "result_schema",
+     "detail": "kind: required field is missing"
+    }
+   ]
+  }
+ },
+ "result unreadable": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "result_schema",
+     "detail": "unreadable: unknown field"
+    },
+    {
+     "check": "result_schema",
+     "detail": "version: required field is missing"
+    },
+    {
+     "check": "result_schema",
+     "detail": "kind: required field is missing"
+    }
+   ]
+  }
+ },
+ "result wrong kind": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "result_schema",
+     "detail": "kind plan is not allowed in the spec phase"
+    }
+   ]
+  }
+ },
+ "result other change": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "result_schema",
+     "detail": "change differs from the guard's change name"
+    }
+   ]
+  }
+ },
+ "harness missing": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "events",
+     "detail": "out/harness.json is missing or has no calls"
+    }
+   ]
+  }
+ },
+ "harness unreadable": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "events",
+     "detail": "out/harness.json is missing or has no calls"
+    }
+   ]
+  }
+ },
+ "harness no calls": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "events",
+     "detail": "out/harness.json is missing or has no calls"
+    }
+   ]
+  }
+ },
+ "harness turns": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "caps",
+     "detail": "call 1: 51 turns; the cap is 50"
+    },
+    {
+     "check": "events",
+     "detail": "call 2: unknown record format"
+    },
+    {
+     "check": "events",
+     "detail": "call 3: unknown record format"
+    }
+   ]
+  }
+ },
+ "harness tools": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "forbidden_flags",
+     "detail": "out/harness.json tools differ from the config's tool list"
+    }
+   ]
+  }
+ },
+ "intent ready": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "intent not ready, no call": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "intent ready, no call": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "events",
+     "detail": "a ready verdict with no model call"
+    }
+   ]
+  }
+ },
+ "intent failed call": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "events",
+     "detail": "a ready verdict from a failed call"
+    }
+   ]
+  }
+ },
+ "intent odd call": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "events",
+     "detail": "unknown call record format"
+    }
+   ]
+  }
+ },
+ "intent two calls": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "events",
+     "detail": "out/harness.json is missing or holds more than one call"
+    }
+   ]
+  }
+ },
+ "intent with tools": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "forbidden_flags",
+     "detail": "the intent review runs read-only with no tools"
+    },
+    {
+     "check": "spec_plan_scope",
+     "detail": "an intent run writes no file: the core copies the section"
+    }
+   ]
+  }
+ },
+ "intent questions never": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "result_schema",
+     "detail": "the intent phase asks no questions (eagerness never)"
+    }
+   ]
+  }
+ },
+ "key pattern": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "key_pattern",
+     "detail": "key '7' does not match key_pattern"
+    }
+   ]
+  }
+ },
+ "other ref": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "ref",
+     "detail": "run ref topic is not the default branch"
+    }
+   ]
+  }
+ },
+ "kill switch": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "kill_switch",
+     "detail": "enabled is false"
+    }
+   ]
+  }
+ },
+ "ticket changed": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "ticket_hash",
+     "detail": "in/ticket.json does not match the hash in in/guard.json"
+    }
+   ]
+  }
+ },
+ "test command 0": {
+  "exit": 7,
+  "stderr": "factory: init is not complete; run `factory init`: .factory/config.json fails the schema (1 problem(s); run `factory config validate`)\n"
+ },
+ "test command 1": {
+  "exit": 7,
+  "stderr": "factory: init is not complete; run `factory init`: .factory/config.json fails the schema (1 problem(s); run `factory config validate`)\n"
+ },
+ "test command 2": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "test_command",
+     "detail": "test_command holds shell metacharacters"
+    }
+   ]
+  }
+ },
+ "test command 3": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "test_command",
+     "detail": "test_command holds shell metacharacters"
+    }
+   ]
+  }
+ },
+ "test command 4": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "test_command",
+     "detail": "test_command uses a wrapper or inline code"
+    }
+   ]
+  }
+ },
+ "test command 5": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "test_command",
+     "detail": "test_command uses a wrapper or inline code"
+    }
+   ]
+  }
+ },
+ "test command 6": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "test_command",
+     "detail": "test_command uses a wrapper or inline code"
+    }
+   ]
+  }
+ },
+ "test command 7": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "test_command",
+     "detail": "test_command uses a wrapper or inline code"
+    }
+   ]
+  }
+ },
+ "test command 8": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "test_command",
+     "detail": "test_command uses a wrapper or inline code"
+    }
+   ]
+  }
+ },
+ "test command 9": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "settings dangerous.json": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "harness_config_scan",
+     "detail": ".claude/settings.json: loosens permissions"
+    }
+   ]
+  }
+ },
+ "settings bypass-mode.json": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "harness_config_scan",
+     "detail": ".claude/settings.json: loosens permissions"
+    }
+   ]
+  }
+ },
+ "settings accept.json": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "harness_config_scan",
+     "detail": ".claude/settings.json: loosens permissions"
+    }
+   ]
+  }
+ },
+ "settings escaped.json": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "harness_config_scan",
+     "detail": ".claude/settings.json: loosens permissions"
+    }
+   ]
+  }
+ },
+ "settings key.json": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "harness_config_scan",
+     "detail": ".claude/settings.json: loosens permissions"
+    }
+   ]
+  }
+ },
+ "settings fold.json": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "harness_config_scan",
+     "detail": ".claude/settings.json: loosens permissions"
+    }
+   ]
+  }
+ },
+ "settings fine.json": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "settings nan.json": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "settings dup-safe.json": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "settings dup-bad.json": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "harness_config_scan",
+     "detail": ".claude/settings.json: loosens permissions"
+    }
+   ]
+  }
+ },
+ "settings surrogate.json": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "settings broken.json": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "harness_config_scan",
+     "detail": ".claude/settings.json: loosens permissions"
+    }
+   ]
+  }
+ },
+ "settings bom.json": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "harness_config_scan",
+     "detail": ".claude/settings.json: loosens permissions"
+    }
+   ]
+  }
+ },
+ "settings not-utf8.json": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "harness_config_scan",
+     "detail": ".claude/settings.json: loosens permissions"
+    }
+   ]
+  }
+ },
+ "settings list.json": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "harness_config_scan",
+     "detail": ".claude/settings.json: loosens permissions"
+    }
+   ]
+  }
+ },
+ "settings local, nested, other case": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "harness_config_scan",
+     "detail": "a/.Claude/Settings.Local.JSON: loosens permissions"
+    }
+   ]
+  }
+ },
+ "settings link": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "harness_config_scan",
+     "detail": ".claude/settings.json: harness settings that are a link or too large to read"
+    }
+   ]
+  }
+ },
+ "settings too large": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "harness_config_scan",
+     "detail": ".claude/settings.json: harness settings that are a link or too large to read"
+    }
+   ]
+  }
+ }
+}

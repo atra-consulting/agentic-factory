@@ -30,11 +30,12 @@ def person(uid: int) -> dict:
 
 
 def at(minute: int) -> str:
-    return f"2026-12-01T09:{minute:02d}:00Z"
+    return f"2026-12-01T{9 + minute // 60:02d}:{minute % 60:02d}:00Z"
 
 
-@unittest.skipUnless(shutil.which("git"), "git is not installed")
-class GuardTest(BlackBoxTest):
+class GuardFixture(BlackBoxTest):
+    """A fake GitHub and a local Git remote. `test_publish.py` uses it too."""
+
     def setUp(self):
         super().setUp()
         self.project(slice_config())
@@ -86,7 +87,7 @@ class GuardTest(BlackBoxTest):
     def ticket(self, labels: list[str], events: list[tuple], comments: list[tuple] = (), *, branch: str | None = None,
                state: str = "OPEN"):
         """events: (minute, actor, "+"/"-", state). comments: (minute, user, body)."""
-        fake = self.github()
+        fake = self.fake or self.github()  # a second call changes the ticket
         fake.serve("graphql issue", {"data": {"repository": {"issue": {
             "id": "I_1", "number": 7, "title": TITLE, "body": BODY, "state": state, "createdAt": at(0),
             "updatedAt": at(0), "lastEditedAt": None, "author": self.graphql_actor(person(1001)),
@@ -143,7 +144,26 @@ class GuardTest(BlackBoxTest):
         return [f"{s.route.split()[0]} {s.route.split('/issues/7/')[1]}" for s in self.fake.seen
                 if s.route.split()[0] in ("POST", "DELETE") and "/issues/7/" in s.route]
 
-    # --- tests -----------------------------------------------------------------------
+    def gated_history(self):
+        def bot(kind, extra):
+            return (f"[AI] text\n\nFACTORY v1 kind={kind} key=7 phase={'spec' if kind == 'gate2' else 'intent'} "
+                    f"run=r1 runkey=0123456789abcdef {extra}\n")
+
+        content = hashlib.sha256(INTENT_TEXT).hexdigest()
+        files = hashlib.sha256(f"{INTENT_PATH}\t100644\t{content}\n".encode()).hexdigest()
+        events = [(1, person(1001), "+", "intent"), (4, BOT, "-", "intent"), (4, BOT, "+", "intent_review"),
+                  (6, person(1001), "-", "intent_review"), (6, person(1001), "+", "spec")]
+        comments = [(2, BOT, bot("gate1", f"actor=1001 tickethash={TICKET_HASH}")),
+                    (3, BOT, bot("intent", f"commit={self.intent} base={self.base} framework=openspec change=7 "
+                                           f"hash={files} assumes=- source=drafted"))]
+        return events, comments
+
+    def tarball(self, fake, data: bytes):
+        fake.serve(f"GET {REPO}/tarball/{self.intent}", data)
+
+
+@unittest.skipUnless(shutil.which("git"), "git is not installed")
+class GuardTest(GuardFixture):
 
     def test_gate1_starts_an_intent_run(self):
         fake = self.ticket(["intent"], [(1, person(1001), "+", "intent")])
@@ -183,23 +203,6 @@ class GuardTest(BlackBoxTest):
         self.assertIn("extraHeader", env)
         for name in ("FACTORY_", "GITHUB_"):
             self.assertNotIn(name, env)  # Git gets an environment of its own
-
-    def gated_history(self):
-        def bot(kind, extra):
-            return (f"[AI] text\n\nFACTORY v1 kind={kind} key=7 phase={'spec' if kind == 'gate2' else 'intent'} "
-                    f"run=r1 runkey=0123456789abcdef {extra}\n")
-
-        content = hashlib.sha256(INTENT_TEXT).hexdigest()
-        files = hashlib.sha256(f"{INTENT_PATH}\t100644\t{content}\n".encode()).hexdigest()
-        events = [(1, person(1001), "+", "intent"), (4, BOT, "-", "intent"), (4, BOT, "+", "intent_review"),
-                  (6, person(1001), "-", "intent_review"), (6, person(1001), "+", "spec")]
-        comments = [(2, BOT, bot("gate1", f"actor=1001 tickethash={TICKET_HASH}")),
-                    (3, BOT, bot("intent", f"commit={self.intent} base={self.base} framework=openspec change=7 "
-                                           f"hash={files} assumes=- source=drafted"))]
-        return events, comments
-
-    def tarball(self, fake, data: bytes):
-        fake.serve(f"GET {REPO}/tarball/{self.intent}", data)
 
     def test_gate2_exports_the_approved_commit(self):
         events, comments = self.gated_history()
@@ -298,7 +301,7 @@ class GuardTest(BlackBoxTest):
         self.assertEqual(fake.seen, [])
 
     def test_tracker_error_is_a_transport_error(self):
-        fake = self.github()
+        fake = self.fake or self.github()  # a second call changes the ticket
         fake.serve("graphql issue", {"message": "Not Found"}, 404)
         result = self.guard()
         self.assertExit(result, 5)
