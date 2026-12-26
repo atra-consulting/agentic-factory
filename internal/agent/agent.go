@@ -307,12 +307,19 @@ func (r *run) files(outdir string, ticket, comments *object, phase, change strin
 			break
 		}
 	}
-	patch, err := git.Patch(tree)
-	if err != nil {
-		return err
+	// ADR-0045: before Git reads the tree again. A refused run has no patch.
+	var patch []byte
+	refused := export.CheckNoGit(dir)
+	if refused == nil {
+		if patch, err = git.Patch(tree); err != nil {
+			return err
+		}
 	}
 	if err := writeJSON(filepath.Join(outdir, "harness.json"), r.harnessDoc(got, mode[0], plan, calls)); err != nil {
 		return err
+	}
+	if refused != nil {
+		return refused
 	}
 	if err := write(filepath.Join(outdir, "patch"), patch); err != nil {
 		return err

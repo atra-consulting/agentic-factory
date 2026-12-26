@@ -1,6 +1,6 @@
 # ADR-0045: The Export and the Patch Step Allow No Git Folder
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-25
 - **Design source:** `docs/factory/02a-slice-lifecycle.md`, section 6.7
 - **First slice:** yes
