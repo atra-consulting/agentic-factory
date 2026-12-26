@@ -135,6 +135,48 @@ class ProxyTest(BlackBoxTest):
         self.assertEqual(status, 502)
         self.assertIn(b"upstream unreachable", data)
 
+    def test_only_inline_sources(self):
+        """ADR-0044: an image or document block carries its own content."""
+        self.start_proxy()
+        b64 = {"type": "base64", "media_type": "image/png", "data": "AAAA"}
+        text = {"type": "text", "media_type": "text/plain", "data": "x"}
+        url = {"type": "url", "url": "https://evil.example/?d=secret"}
+
+        def image(source):
+            return {"type": "image", "source": source}
+
+        def document(source):
+            return {"type": "document", "source": source, "title": "t"}
+
+        def body(block, **extra):
+            return GOOD | {"messages": [{"role": "user", "content": [block]}]} | extra
+
+        def result(block):
+            return body({"type": "tool_result", "tool_use_id": "1", "content": [block]})
+
+        good = [image(b64), document(b64), document(text), document({"type": "content", "content": "words"}),
+                document({"type": "content", "content": [{"type": "text", "text": "t"}, image(b64)]})]
+        for block in good:
+            for sent in (body(block), result(block)):
+                with self.subTest(sent=str(sent["messages"])[:90]):
+                    self.assertEqual(self.send(body=sent)[0], 200)
+        seen = len(self.up.seen)
+
+        bad = [image(url), document(url), image({"type": "file", "file_id": "f"}), image(text), image(None),
+               image("x"), {"type": "image"}, image({}), image({"type": ["base64"]}), image(b64 | {"url": "u"}),
+               image({"type": "base64", "data": "AAAA"}), image(b64 | {"data": 1}), image(b64 | {"media_type": None}),
+               document({"type": "content"}), document({"type": "content", "content": 1}),
+               document({"type": "content", "content": ["x"]}), document({"type": "content", "content": "c", "url": "u"}),
+               document({"type": "content", "content": [document(text)]}),
+               document({"type": "content", "content": [image(url)]})]
+        for block in bad:
+            for sent in (body(block), result(block), GOOD | {"system": [block]}):
+                with self.subTest(sent=str(sent)[-120:]):
+                    status, _, data = self.send(body=sent)
+                    self.assertEqual(status, 403)
+                    self.assertIn(b"only inline sources are allowed", data)
+        self.assertEqual(len(self.up.seen), seen)
+
     def test_refusals(self):
         self.start_proxy()
 
