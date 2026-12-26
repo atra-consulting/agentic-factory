@@ -1,6 +1,6 @@
 # ADR-0044: The Proxy Forwards Only Inline Sources
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-25
 - **Design source:** `docs/factory/02b-slice-runtime.md`, section 12.5
 - **First slice:** yes

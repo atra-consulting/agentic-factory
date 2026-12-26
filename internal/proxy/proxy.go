@@ -114,6 +114,49 @@ func extra(o *object, allowed []string) (string, bool) {
 	return out[0], true
 }
 
+// inline says that the content of an image or document block is in the request
+// itself (ADR-0044): no address to fetch and no file to read.
+func inline(block *object, kind, where string) *refused {
+	deny := no(403, where+".source: only inline sources are allowed")
+	source, ok := block.Value("source").(*object)
+	if !ok {
+		return deny
+	}
+	sourceType, _ := source.Value("type").(string)
+	if kind == "document" && sourceType == "content" {
+		content, has := source.Get("content")
+		if _, more := extra(source, []string{"type", "content"}); more || !has {
+			return deny
+		}
+		if _, ok := content.(string); ok {
+			return nil
+		}
+		list, ok := content.([]any)
+		if !ok {
+			return deny
+		}
+		for _, e := range list {
+			inner, ok := e.(*object)
+			if !ok || (inner.Value("type") != "text" && inner.Value("type") != "image") {
+				return deny
+			}
+		}
+		return blocks(content, where+".source.content")
+	}
+	if sourceType != "base64" && (kind != "document" || sourceType != "text") {
+		return deny
+	}
+	if _, more := extra(source, []string{"type", "media_type", "data"}); more {
+		return deny
+	}
+	for _, key := range []string{"media_type", "data"} {
+		if _, ok := source.Value(key).(string); !ok {
+			return deny
+		}
+	}
+	return nil
+}
+
 func blocks(content any, where string) *refused {
 	if _, ok := content.(string); ok {
 		return nil
@@ -132,6 +175,11 @@ func blocks(content any, where string) *refused {
 		name, _ := kind.(string)
 		if !isObject || !slices.Contains(blockTypes, name) {
 			return no(403, at+": block type "+repr(kind)+" is not allowed")
+		}
+		if name == "image" || name == "document" {
+			if r := inline(block, name, at); r != nil {
+				return r
+			}
 		}
 		if inner, has := block.Get("content"); name == "tool_result" && has {
 			if r := blocks(inner, at+".content"); r != nil {
