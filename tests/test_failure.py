@@ -81,6 +81,18 @@ class FailureJobTest(unittest.TestCase):
         _, tr, _ = self.call("guard=0,fetch=0,agent=")
         self.assertEqual(self.posted(tr)[0].get("reason"), "crash")
 
+    def test_no_failed_code_with_a_run_key_is_a_crash(self):  # ADR-0047
+        for exits in ("guard=0", "guard=0,fetch=0,agent=0,check=-,test=-,publish=-",
+                      "guard=0,fetch=0,agent=0,check=0,test=0,publish=0"):
+            with self.subTest(exits):
+                code, tr, err = self.call(exits)
+                self.assertEqual(code, Exit.OK)
+                self.assertIn("posted stop (crash)", err)
+
+    def test_an_ignored_trigger_stays_silent(self):
+        _, _, err = self.call("guard=10,fetch=-")
+        self.assertIn("nothing to post", err)
+
     def test_silent_codes(self):
         for exits in ("guard=2", "guard=0,fetch=0,agent=0,check=0,test=-,publish=2", "guard=7", "guard=10",
                       "guard=0,fetch=7"):

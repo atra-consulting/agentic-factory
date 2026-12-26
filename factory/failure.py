@@ -12,7 +12,7 @@ A terminal stop adds the label first and moves from any state (ADR-0041).
 
 Exit table (11.4): 2 (refused, the refusing step posted `stop`) and 7 (init
 incomplete) post nothing. 3, 4, 5 and crashes post `stop` and move to
-stopped. 6 posts `stop` with `test_failed` and moves to `build_failed`.
+stopped. A run key with no code but 0 is a crash too (ADR-0047). 6 posts `stop` with `test_failed` and moves to `build_failed`.
 Nothing is posted when this run already has a result marker (ADR-0042): one
 with the run key, posted after the `start` marker of FACTORY_RUN. A result
 with an unfinished move is finished by the next guard run (7.6). Without that
@@ -98,7 +98,12 @@ def run(cfg_raw: Any, repo, environ: Mapping[str, str], make_tracker: Callable[[
 
     key, runkey, phase = environ.get("FACTORY_KEY", ""), environ.get("FACTORY_RUNKEY", ""), environ.get("FACTORY_PHASE", "")
     trackers.check_key(cfg, key)
-    code = first_failure(parse_exits(environ.get("FACTORY_EXITS", "")))
+    exits = parse_exits(environ.get("FACTORY_EXITS", ""))
+    code = first_failure(exits)
+    # This job runs only after a failure (`if: failure()`). With a run key and no
+    # code that says why, a step failed outside the factory (ADR-0047).
+    if code is None and runkey and 10 not in exits.values():
+        code = Exit.CRASH
     if code is None or code in SILENT:
         log(f"nothing to post (exit {code})")
         return Exit.OK

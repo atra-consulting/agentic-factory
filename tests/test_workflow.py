@@ -35,12 +35,19 @@ class RenderTest(unittest.TestCase):
                            ("step_minutes", "0")):
             with self.subTest(key=key, value=value), self.assertRaises(ValueError):
                 name = "factory-events.yml" if key in ("label_prefix", "default_branch") else "factory.yml"
-                self.assertIn("{{" + key + "}}", workflow.template(name))
+                self.assertIn("{{" + key.replace("step_", "job_") + "}}", workflow.template(name))
                 workflow.render(name, VALUES | {key: value})
 
     def test_missing_value_refused(self):
         with self.assertRaises(ValueError):
             workflow.render("factory.yml", {k: v for k, v in VALUES.items() if k != "core_sha256"})
+
+    def test_job_limits_and_the_failure_condition(self):  # ADR-0047
+        jobs = workflow._jobs(workflow.render("factory.yml", VALUES).splitlines())
+        for job, body in jobs.items():
+            self.assertIn("    timeout-minutes: 25", body, job)
+        # The failure job records a crash when no job says why. It must run on failures only.
+        self.assertIn("    if: ${{ failure() }}", jobs["failure"])
 
     def test_structure(self):
         text = workflow.render("factory.yml", VALUES)

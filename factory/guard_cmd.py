@@ -71,16 +71,20 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
     decision = guard.decide(snap)
     log(f"{decision.outcome}: {decision.reason}")
 
+    runs = decision.outcome == "run" and decision.guard_file is not None
+    if runs:  # before any post and the download: the failure job needs the run key (ADR-0047)
+        _outputs(environ, proceed="true", phase=decision.guard_file["phase"], runkey=decision.guard_file["runkey"],
+                 run_value=run_id)
+
     effects.apply_actions(src.tracker, trackers.ref(cfg, key), cfg, decision.actions)
 
-    if decision.outcome == "run" and decision.guard_file is not None:
+    if runs:
         doc = dict(decision.guard_file)
         _write_json(indir / "guard.json", doc)
         _write_json(indir / "authors.json", snapshot.authors_doc(dict(snap.group_members)))
         commit = input_commit(doc)
         if commit and doc["phase"] not in ("refine", "intent"):  # 6.1: no code export for those
             src.host.download_tarball(commit, indir / "base.tar")
-        _outputs(environ, proceed="true", phase=doc["phase"], runkey=doc["runkey"], run_value=run_id)
     else:
         _outputs(environ, proceed="false", phase=decision.phase or "", runkey="", run_value="")
     return decision.exit_code

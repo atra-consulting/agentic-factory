@@ -1,6 +1,7 @@
 # The factory workflow (11.4). Written by `factory init`; reviewed through a PR.
 # Rules: the core is pinned by sha256, images by digest, actions by commit SHA.
 # Inputs reach run: steps only through env:. Never an expression inside run:.
+# Each job limit is step_minutes plus 5, so the factory's own limit ends first (ADR-0047).
 name: factory
 
 on:
@@ -20,7 +21,7 @@ jobs:
   guard:
     runs-on: ubuntu-24.04
     environment: factory-guard
-    timeout-minutes: {{step_minutes}}
+    timeout-minutes: {{job_minutes}}
     permissions: { contents: read }
     outputs:
       proceed: ${{ steps.run.outputs.proceed }}
@@ -59,7 +60,7 @@ jobs:
     if: needs.guard.outputs.proceed == 'true'
     runs-on: ubuntu-24.04
     environment: factory-fetch
-    timeout-minutes: {{step_minutes}}
+    timeout-minutes: {{job_minutes}}
     permissions: { contents: read }
     outputs:
       exit: ${{ steps.run.outputs.exit }}
@@ -90,7 +91,7 @@ jobs:
     needs: [guard, fetch]
     runs-on: ubuntu-24.04
     environment: factory-agent
-    timeout-minutes: {{step_minutes}}
+    timeout-minutes: {{job_minutes}}
     permissions: { contents: read }
     outputs:
       exit: ${{ steps.run.outputs.exit }}
@@ -141,7 +142,7 @@ jobs:
   check:
     needs: [guard, fetch, agent]
     runs-on: ubuntu-24.04
-    timeout-minutes: {{step_minutes}}
+    timeout-minutes: {{job_minutes}}
     permissions: { contents: read }
     outputs:
       exit: ${{ steps.run.outputs.exit }}
@@ -175,7 +176,7 @@ jobs:
     needs: [guard, check]
     if: needs.guard.outputs.phase == 'build' || needs.guard.outputs.phase == 'test'
     runs-on: ubuntu-24.04
-    timeout-minutes: {{step_minutes}}
+    timeout-minutes: {{job_minutes}}
     permissions: { contents: read }
     outputs:
       exit: ${{ steps.run.outputs.exit }}
@@ -214,7 +215,7 @@ jobs:
     if: ${{ !failure() && !cancelled() && needs.guard.outputs.proceed == 'true' }}
     runs-on: ubuntu-24.04
     environment: factory-publish
-    timeout-minutes: {{step_minutes}}
+    timeout-minutes: {{job_minutes}}
     permissions: { contents: read }
     outputs:
       exit: ${{ steps.run.outputs.exit }}
@@ -249,7 +250,7 @@ jobs:
     if: ${{ failure() }}
     runs-on: ubuntu-24.04
     environment: factory-failure
-    timeout-minutes: {{step_minutes}}
+    timeout-minutes: {{job_minutes}}
     permissions: { contents: read }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

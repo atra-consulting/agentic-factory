@@ -15,11 +15,13 @@ Publish copies the section; the model never writes it.
 
 from __future__ import annotations
 
+import math
 import os
 import re
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
@@ -122,7 +124,7 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
         if got != cfg["harness"]["version"]:
             log(f"warning: Claude Code {got} differs from the pinned {cfg['harness']['version']}")
         schema = prompt.result_schema(phase, caps["max_question_chars"])
-        timeout = int(caps["step_minutes"]) * 60
+        deadline = time.monotonic() + int(caps["step_minutes"]) * 60  # all calls share it (ADR-0047)
         calls = []
         last = None
         for i, template in enumerate(templates):
@@ -133,7 +135,10 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
                 text += prompt.RESULT_INSTRUCTION.replace("{done}", done)
             cmd = claude_code.build_command(plan, cfg["harness"]["model"], schema if final else None,
                                             _flags(cfg))
-            last = harness_run(cmd, text, str(export), env, timeout)
+            left = math.ceil(deadline - time.monotonic())
+            if left <= 0:
+                raise _fail(Exit.CRASH, "the harness ran past the step time limit")
+            last = harness_run(cmd, text, str(export), env, left)
             calls.append(last.record())
             log(f"harness call {i + 1}/{len(templates)}: exit {last.exit_code}, "
                 f"{last.turns} turns, {len(last.denials)} denials")
