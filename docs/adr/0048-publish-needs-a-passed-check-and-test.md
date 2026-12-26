@@ -4,7 +4,7 @@
 - **Date:** 2026-12-26
 - **Design source:** `docs/factory/03-reference.md`, section 11.4
 - **First slice:** yes
-- **Changes:** [ADR-0047](0047-a-crashed-run-always-records-a-stop.md): records a stop for one job timeout it lists as not covered.
+- **Changes:** [ADR-0047](0047-a-crashed-run-always-records-a-stop.md): records a stop for one job timeout it lists as not covered. [ADR-0021](0021-cloud-runs-on-the-hosts-native-runner.md): the failure job also runs after a job timeout.
 - **Approved by:** Karsten Silz, 2026-12-26
 
 ## Context
