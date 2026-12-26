@@ -46,6 +46,14 @@ class RenderTest(unittest.TestCase):
         jobs = workflow._jobs(workflow.render("factory.yml", VALUES).splitlines())
         for job, body in jobs.items():
             self.assertIn("    timeout-minutes: 25", body, job)
+        # The guard writes `proceed` before it can fail, so these conditions keep later jobs off.
+        self.assertIn("    if: needs.guard.outputs.proceed == 'true'", jobs["fetch"])
+        self.assertIn("    if: needs.guard.outputs.phase == 'build' || needs.guard.outputs.phase == 'test'",
+                      jobs["test"])
+        self.assertIn("    if: ${{ !failure() && !cancelled() && needs.guard.outputs.proceed == 'true' }}",
+                      jobs["publish"])
+        for job in ("agent", "check"):
+            self.assertFalse([line for line in jobs[job] if line.startswith("    if:")], job)
         # The failure job records a crash when no job says why. It must run on failures only.
         self.assertIn("    if: ${{ failure() }}", jobs["failure"])
 
