@@ -4,6 +4,7 @@
 - **Date:** 2026-12-25
 - **Design source:** `docs/factory/03-reference.md`, section 11.4; section 8.8
 - **First slice:** yes
+- **Changed by:** [ADR-0047](0047-a-crashed-run-always-records-a-stop.md): records a crash in two cases listed as not covered.
 - **Approved by:** Karsten Silz, 2026-12-25
 
 ## Context
