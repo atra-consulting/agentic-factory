@@ -95,7 +95,7 @@ Ticket #40. Both programs give the same verdict, markers, writes and exit codes 
 - `run-tests` in Go starts the first executable file of that name on `PATH`. Python tries the next entry when the start fails. A NUL in `test_command` gives 6 in Go and 1 in Python.
 - The words after `cannot start <program>:` in `out/test.log` differ.
 - Both programs print agent text, such as an unknown key of `out/result.json`, to the log without escaping control characters.
-- ADR-0049 (proposed) lists three gaps in the patch checks that both programs have.
+- ADR-0049 (approved, not built) lists three gaps in the patch checks that both programs have.
 
 ## Agent and Model Proxy
 

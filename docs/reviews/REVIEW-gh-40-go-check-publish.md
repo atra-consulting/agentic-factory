@@ -17,7 +17,7 @@ One review round by `parity-reviewer` (opus) and `security-reviewer` (opus) on `
 
 ## Remaining Issues
 
-- **CRITICAL, in Python too:** TAB or CR in a patch path lets a patch change a protected file. See ADR-0049 (Proposed).
+- **CRITICAL, in Python too:** TAB or CR in a patch path lets a patch change a protected file. See ADR-0049 (approved, not built).
 - **WARNING, in Python too:** `old mode` on an added file adds an executable file. See ADR-0049.
 - **WARNING, in Python too:** an empty `build` patch gets the success status with no test run. See ADR-0049.
 - **WARNING, in Python:** a relative `--workdir` refuses every non-empty patch.
@@ -26,4 +26,4 @@ One review round by `parity-reviewer` (opus) and `security-reviewer` (opus) on `
 
 ## Next Steps
 
-- A person reviews ADR-0049. Build it before the pilot (#6, #7).
+- Build ADR-0049 before the pilot (#6, #7).
