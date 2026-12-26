@@ -7,8 +7,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/exits"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
@@ -46,21 +46,46 @@ func NewGit(gitdir, worktree, home, pathEnv string) (*Git, error) {
 		"GIT_CONFIG_GLOBAL=" + os.DevNull, "LC_ALL=C"}}, nil
 }
 
-func (g *Git) run(args ...string) ([]byte, error) {
-	full := append([]string{"-c", "core.hooksPath=" + os.DevNull, "-c", "core.autocrlf=false", "-c",
-		"core.fsmonitor=false", "-c", "core.excludesFile=" + os.DevNull, "-c", "core.quotepath=false"}, args...)
-	command := exec.CommandContext(context.Background(), g.program, full...)
-	command.Dir, command.Env = g.worktree, g.env
-	var stdout, stderr bytes.Buffer
-	command.Stdout, command.Stderr = &stdout, &stderr
-	if err := command.Run(); err != nil {
-		text := stderr.String()
-		if !utf8.ValidString(text) {
-			text = strings.ToValidUTF8(text, "\ufffd")
-		}
-		return nil, exits.Fail(exits.Crash, "git %s failed: %s", args[0], pycompat.Truncate(pycompat.Strip(text), 300))
+// exec runs Git with the -c settings and args.
+func (g *Git) exec(settings, args []string) (stdout []byte, stderr string, err error) {
+	var full []string
+	for _, setting := range settings {
+		full = append(full, "-c", setting)
 	}
-	return stdout.Bytes(), nil
+	command := exec.CommandContext(context.Background(), g.program, append(full, args...)...)
+	command.Dir, command.Env = g.worktree, g.env
+	var out, errOut bytes.Buffer
+	command.Stdout, command.Stderr = &out, &errOut
+	err = command.Run()
+	return out.Bytes(), pycompat.Truncate(pycompat.Strip(strings.ToValidUTF8(errOut.String(), "\ufffd")), 300), err
+}
+
+var applySettings = []string{"core.hooksPath=" + os.DevNull, "core.autocrlf=false"}
+
+func (g *Git) run(args ...string) ([]byte, error) {
+	stdout, stderr, err := g.exec(append(slices.Clone(applySettings), "core.fsmonitor=false",
+		"core.excludesFile="+os.DevNull, "core.quotepath=false"), args)
+	if err != nil {
+		return nil, exits.Fail(exits.Crash, "git %s failed: %s", args[0], stderr)
+	}
+	return stdout, nil
+}
+
+// Apply applies the patch to the worktree and the index; with check it only
+// tries. It returns Git's reason, or "" on success.
+func (g *Git) Apply(patchPath string, check bool) string {
+	args := []string{"apply", "--index", "--whitespace=nowarn", patchPath}
+	if check {
+		args = slices.Insert(args, 1, "--check")
+	}
+	_, stderr, err := g.exec(applySettings, args)
+	if err == nil {
+		return ""
+	}
+	if stderr == "" {
+		return err.Error()
+	}
+	return stderr
 }
 
 // Baseline records the export and returns its tree.

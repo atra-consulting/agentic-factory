@@ -67,8 +67,9 @@ func CommentBody(kind string, fields []markers.Field, extra string) (string, err
 
 // SetState moves to target: other factory labels are removed first, then the
 // target is added. So a concurrent guard sees no factory label, never two.
-// No move removes a stop (ADR-0041); only a person does.
-func SetState(tracker trackers.Tracker, key string, cfg *strictjson.Object, target string) error {
+// No move removes a stop (ADR-0041); only a person does. With expectFrom, the
+// move is refused unless the current state is one of those.
+func SetState(tracker trackers.Tracker, key string, cfg *strictjson.Object, target string, expectFrom ...string) error {
 	states := roles.Section(cfg, "tracker", "states")
 	labels := factoryLabels(cfg)
 	targetLabel := roles.Text(states, target)
@@ -88,6 +89,18 @@ func SetState(tracker trackers.Tracker, key string, cfg *strictjson.Object, targ
 	if target != "stopped" && slices.Contains(current, roles.Text(states, "stopped")) {
 		return &trackers.ExitError{Code: trackers.ExitRefused, Message: "the ticket is stopped; no move to " + target}
 	}
+	if len(expectFrom) > 0 {
+		var found []string
+		for _, label := range current {
+			found = append(found, stateOf(states, label))
+		}
+		slices.Sort(found)
+		found = slices.Compact(found)
+		if len(found) != 1 || !slices.Contains(expectFrom, found[0]) {
+			return &trackers.ExitError{Code: trackers.ExitRefused,
+				Message: "the ticket is in " + list(found) + ", not in " + list(expectFrom)}
+		}
+	}
 	for _, label := range current {
 		if label != targetLabel {
 			if _, err := tracker.RemoveLabel(key, label); err != nil {
@@ -101,6 +114,26 @@ func SetState(tracker trackers.Tracker, key string, cfg *strictjson.Object, targ
 		}
 	}
 	return nil
+}
+
+// stateOf is the state a label stands for. The last one wins, as in Python.
+func stateOf(states *strictjson.Object, label string) string {
+	found := ""
+	for _, state := range states.Keys {
+		if states.Value(state) == label {
+			found = state
+		}
+	}
+	return found
+}
+
+// list is Python's text of a list of strings.
+func list(items []string) string {
+	out := make([]string, len(items))
+	for i, item := range items {
+		out[i] = pycompat.Repr(item)
+	}
+	return "[" + strings.Join(out, ", ") + "]"
 }
 
 func factoryLabels(cfg *strictjson.Object) []string {

@@ -265,3 +265,17 @@ func FormatFields(s string) ([]Field, error) {
 	}
 	return out, nil
 }
+
+// ShlexJoin is shlex.join: one shell-quoted line.
+func ShlexJoin(argv []string) string {
+	const safe = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_@%+=:,./-"
+	out := make([]string, len(argv))
+	for i, a := range argv {
+		if a != "" && strings.Trim(a, safe) == "" {
+			out[i] = a
+		} else {
+			out[i] = "'" + strings.ReplaceAll(a, "'", `'"'"'`) + "'"
+		}
+	}
+	return strings.Join(out, " ")
+}

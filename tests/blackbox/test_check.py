@@ -343,7 +343,7 @@ class CheckTest(CheckFixture):
         result = self.check(guard={"phase": "deploy"})
         self.assertExit(result, 1)
         self.assertIn("in/guard.json: ", result.err)
-        result = self.check(phase="test", guard={"spec": "2" * 40, "plan": "3" * 40, "approver": "1003"})
+        result = self.check(phase="test", guard={"spec": "2" * 40, "plan": "3" * 40})
         self.assertExit(result, 1)
         self.assertIn("the test phase is not built yet", result.err)
 
