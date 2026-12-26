@@ -192,7 +192,7 @@ def run(cmd: Sequence[str], prompt: str, cwd: str, env: Mapping[str, str], timeo
         proc = runner(list(cmd), input=prompt.encode("utf-8"), capture_output=True, cwd=cwd, env=dict(env),
                       timeout=timeout_s, check=False)
     except subprocess.TimeoutExpired:
-        raise FactoryExit(Exit.CRASH, f"the harness ran longer than {timeout_s} s") from None
+        raise FactoryExit(Exit.CRASH, "the harness ran past the step time limit") from None
     except OSError as exc:
         raise FactoryExit(Exit.CRASH, f"cannot start the harness: {exc.strerror}") from None
     return parse_output(proc.returncode, proc.stdout)

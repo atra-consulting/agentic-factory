@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/claudecode"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/config"
@@ -281,7 +282,8 @@ func (r *run) files(outdir string, ticket, comments *object, phase, change strin
 		return err
 	}
 	schema := prompt.ResultSchema(phase, number(caps, "max_question_chars"))
-	timeout := number(caps, "step_minutes") * 60
+	// All harness calls of the step share one budget (ADR-0047).
+	deadline := time.Now().Add(time.Duration(number(caps, "step_minutes")) * time.Minute)
 	calls := []any{}
 	var last claudecode.Run
 	for i, t := range templates {
@@ -297,7 +299,11 @@ func (r *run) files(outdir string, ticket, comments *object, phase, change strin
 		if err != nil {
 			return err
 		}
-		if last, err = claudecode.Call(cmd, input, dir, env, timeout); err != nil {
+		left := int((time.Until(deadline) + time.Second - 1) / time.Second) // rounded up
+		if left <= 0 {
+			return exits.Fail(exits.Crash, "the harness ran past the step time limit")
+		}
+		if last, err = claudecode.Call(cmd, input, dir, env, left); err != nil {
 			return err
 		}
 		calls = append(calls, last.Record())
