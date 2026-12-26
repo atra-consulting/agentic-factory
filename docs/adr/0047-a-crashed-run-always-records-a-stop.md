@@ -5,6 +5,7 @@
 - **Design source:** `docs/factory/03-reference.md`, section 11.4
 - **First slice:** yes
 - **Changes:** [ADR-0042](0042-the-failure-job-counts-only-results-of-its-own-run.md): closes two of the cases it lists as not covered.
+- **Changed by:** [ADR-0048](0048-publish-needs-a-passed-check-and-test.md): records a stop for a job timeout, listed as not covered.
 - **Approved by:** Karsten Silz, 2026-12-26
 
 ## Context
