@@ -25,12 +25,23 @@ We forward a block's content only when it is in the request itself.
 ## Consequences
 
 - The model API gets no address to fetch through these blocks.
-- The harness cannot send an image or a PDF by URL or file ID. We expect Claude Code to send base64 for files it reads. **Not verified.** The builder checks a real run, or the pinned version's requests, before this ADR becomes `Accepted`.
+- The harness cannot send an image or a PDF by URL or file ID. Claude Code sends base64 for files it reads (checked below).
 - A new source type in the model API is refused until we add it.
 - This does not close the model endpoint as a channel. Other fields stay, such as `anthropic-beta`.
 - Rejected: a list of allowed URL hosts. The path and query would still carry data.
 
+## Check of Claude Code
+
+Checked on 2026-12-26 with Claude Code 2.1.348, 2.1.356 and 2.1.358 and the adapter's main flags, against a local fake model server.
+
+- The files: a small and a large PNG, a short PDF, three pages of a long PDF, a notebook with an image, and a text file.
+- Every `image` and `document` block had a `base64` source with `type`, `media_type` and `data` only. The blocks had the keys `type` and `source` only.
+- All requests went to `/v1/messages`. None used the files API.
+- An image URL in the prompt did not become a block.
+
+Not checked: the tested version 2.1.353 itself. It lies between the checked versions.
+
 ## Open Questions
 
-- Should `anthropic-beta` also be limited to the names the harness needs? The automated review suggested it. It is not part of this decision.
+- Should `anthropic-beta` also be limited to the names the harness needs? The automated review suggested it. The check above saw six or seven names, which differ by version. It is not part of this decision.
 - Should the other keys of each block type be limited too? Not part of this decision.

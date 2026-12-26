@@ -26,9 +26,22 @@ We give the failure job the run key early, and we trust that it only runs after 
 - Both cases in issue #76 end in a `stop` and the stopped label. A Gate 1 reset recovers.
 - If posting `start` itself fails, the failure job tries to post a stop without a `start`. That is wanted: the run crashed.
 - The failure job now depends on its workflow condition, `if: failure()`. A changed template that runs it always would stop good runs. A template test must check the condition.
-- **Not verified:** GitHub keeps the outputs that a step wrote before it failed. The builder checks this on a runner before this ADR becomes `Accepted`.
+- GitHub keeps the outputs that a step wrote before it failed (checked below).
 - The Go port of the failure job (#40) follows this rule.
 - **Not covered:** a canceled run. `failure()` is false then.
+- **Not covered:** a job that reaches its `timeout-minutes`. GitHub marks it `cancelled`, so the failure job does not run. The harness and the job both use `caps.step_minutes`, and the job clock starts first. So a hung agent ends this way.
+
+## Check on a Runner
+
+Checked on 2026-12-26 with a temporary workflow on `ubuntu-24.04`. In each case a step wrote an output, then ended as follows.
+
+| End | Job result | Output kept | `if: failure()` job ran |
+|---|---|---|---|
+| `exit 1` | failure | yes | yes |
+| Shell killed | failure | yes | yes |
+| Step timeout | failure | yes | yes |
+| A later step fails | failure | yes | yes |
+| Job timeout | cancelled | yes | no |
 
 ## Open Questions
 
