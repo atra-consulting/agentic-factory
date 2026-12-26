@@ -112,7 +112,7 @@ Ticket #39. Both programs give the same patch, result, harness record, command a
 - The proxy listens on IPv4, as Python does.
 - `claude` and `git` are found only in absolute `PATH` entries.
 - The texts after `body is not strict JSON:`, `upstream unreachable:`, `cannot start the harness:` and `in/base.tar:` (library errors) differ.
-- The adapter refuses the flags it ships and the keys of `forbidden_flags`, not the flags listed under them. That is how the Python core reads it; both need a fix.
+- The adapter refuses the flags it ships and those of `forbidden_flags.claude-code`. Both programs do (GH-83).
 - Upstream is fixed in the release program. Only the test probe replaces it, as for GitHub.
 
 ## Unicode Versions
