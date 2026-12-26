@@ -306,8 +306,8 @@ jobs:
   agent:   { needs: fetch }                                                 # factory-agent; proxy egress only
   check:   { needs: agent }                                                 # no secrets
   test:    { needs: check, if: "needs.guard.outputs.phase == 'build' || needs.guard.outputs.phase == 'test'" }     # no secrets, no egress
-  publish: { needs: [check, test], if: "!failure() && !cancelled() && needs.guard.outputs.proceed == 'true'" }  # factory-publish
-  failure: { needs: [guard, fetch, agent, check, test, publish], if: "failure()" }  # factory-failure; factory publish --failure
+  publish: { needs: [check, test], if: "!cancelled() && proceed && check succeeded && (test succeeded, or skipped in a phase without tests)" }  # factory-publish
+  failure: { needs: [guard, fetch, agent, check, test, publish], if: "failure() || (!cancelled() && a needed job was cancelled)" }  # factory-failure; factory publish --failure
 ```
 
 | Need | GitHub Actions | Bitbucket Pipelines | GitLab CI |
@@ -315,7 +315,7 @@ jobs:
 | Start with key and hints | `workflow_dispatch` inputs [S-7492] | custom pipeline with variables [S-7112] | trigger with token and ref [S-7499]; variables not in records |
 | Separate jobs per step | jobs | steps, up to 100 [S-7119]; isolation per step not in records | not in records |
 | Skip on `proceed=false` | `needs`, `if:` | not in records | not in records |
-| Failure job | `if: failure()` | not in records | not in records |
+| Failure job | `if: failure()`, or a job timeout (ADR-0048) | not in records | not in records |
 | Secret per step | environments (OQ 39) | deployment environments [S-7114] | protected variables (OQ 39) |
 | Artifacts between jobs | Actions artifacts; size limits not in records (OQ 44) | step artifacts; not in records | job artifacts; not in records |
 

@@ -212,7 +212,10 @@ jobs:
 
   publish:
     needs: [guard, fetch, agent, check, test]
-    if: ${{ !failure() && !cancelled() && needs.guard.outputs.proceed == 'true' }}
+    if: >-
+      ${{ !cancelled() && needs.guard.outputs.proceed == 'true' && needs.check.result == 'success' &&
+      (needs.test.result == 'success' || (needs.test.result == 'skipped' &&
+      needs.guard.outputs.phase != 'build' && needs.guard.outputs.phase != 'test')) }}
     runs-on: ubuntu-24.04
     environment: factory-publish
     timeout-minutes: {{job_minutes}}
@@ -247,7 +250,7 @@ jobs:
 
   failure:
     needs: [guard, fetch, agent, check, test, publish]
-    if: ${{ failure() }}
+    if: ${{ failure() || (!cancelled() && contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-24.04
     environment: factory-failure
     timeout-minutes: {{job_minutes}}

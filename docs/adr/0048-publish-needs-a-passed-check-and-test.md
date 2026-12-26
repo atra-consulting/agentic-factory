@@ -1,11 +1,11 @@
 # ADR-0048: Publish Runs Only After a Passed Check and Test
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-26
-- **Design source:** `docs/factory/02b-slice-runtime.md`, section 11.4
+- **Design source:** `docs/factory/03-reference.md`, section 11.4
 - **First slice:** yes
 - **Changes:** [ADR-0047](0047-a-crashed-run-always-records-a-stop.md): records a stop for one job timeout it lists as not covered.
-- **Approved by:** not yet
+- **Approved by:** Karsten Silz, 2026-12-26
 
 ## Context
 

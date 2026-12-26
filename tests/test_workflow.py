@@ -50,12 +50,22 @@ class RenderTest(unittest.TestCase):
         self.assertIn("    if: needs.guard.outputs.proceed == 'true'", jobs["fetch"])
         self.assertIn("    if: needs.guard.outputs.phase == 'build' || needs.guard.outputs.phase == 'test'",
                       jobs["test"])
-        self.assertIn("    if: ${{ !failure() && !cancelled() && needs.guard.outputs.proceed == 'true' }}",
-                      jobs["publish"])
         for job in ("agent", "check"):
             self.assertFalse([line for line in jobs[job] if line.startswith("    if:")], job)
-        # The failure job records a crash when no job says why. It must run on failures only.
-        self.assertIn("    if: ${{ failure() }}", jobs["failure"])
+        # publish names the results it needs: a timed-out job is `cancelled`, not `failure` (ADR-0048).
+        start = jobs["publish"].index("    if: >-")
+        self.assertEqual(" ".join(line.strip() for line in jobs["publish"][start + 1:start + 4]),
+                         "${{ !cancelled() && needs.guard.outputs.proceed == 'true' && "
+                         "needs.check.result == 'success' && (needs.test.result == 'success' || "
+                         "(needs.test.result == 'skipped' && needs.guard.outputs.phase != 'build' && "
+                         "needs.guard.outputs.phase != 'test')) }}")
+        # Every phase that runs tests must be named in the publish condition.
+        tested = re.findall(r"phase == '(\w+)'", "\n".join(jobs["test"]))
+        excluded = re.findall(r"phase != '(\w+)'", "\n".join(jobs["publish"]))
+        self.assertEqual(tested, excluded)
+        # The failure job records a crash when no job says why: after a failure or a job timeout.
+        self.assertIn("    if: ${{ failure() || (!cancelled() && contains(needs.*.result, 'cancelled')) }}",
+                      jobs["failure"])
 
     def test_structure(self):
         text = workflow.render("factory.yml", VALUES)

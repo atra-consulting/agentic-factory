@@ -100,7 +100,7 @@ def run(cfg_raw: Any, repo, environ: Mapping[str, str], make_tracker: Callable[[
     trackers.check_key(cfg, key)
     exits = parse_exits(environ.get("FACTORY_EXITS", ""))
     code = first_failure(exits)
-    # This job runs only after a failure (`if: failure()`). With a run key and no
+    # This job runs only after a failure or a job timeout (ADR-0048). With a run key and no
     # code that says why, a step failed outside the factory (ADR-0047).
     if code is None and runkey and 10 not in exits.values():
         code = Exit.CRASH
