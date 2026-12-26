@@ -59,7 +59,9 @@ def _lines_outside_code(body: str):
 # The only images a copied section may hold (ADR-0046). Exact forms, so no URL
 # is ever parsed: a GitHub attachment or a plain relative path in Markdown, and
 # the `<img>` tag GitHub writes for a pasted image.
-_ALT = r'[^\[\]\\<>"&\n]*'
+# No backtick and no `$`: a code or math span binds before the brackets, so
+# `![a`](x) `](URL)` would be an image of URL.
+_ALT = r'[^\[\]\\<>"&`$\n]*'
 _ID = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
 _ATTACHMENT = rf"https://github\.com/user-attachments/assets/{_ID}"
 _PATH = r"[A-Za-z0-9._~#-][A-Za-z0-9._~/#-]*"  # no leading `/`

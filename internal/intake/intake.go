@@ -19,7 +19,8 @@ const (
 	space  = `[\t-\r\x1c-\x20\x{85}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}]`
 	letter = `a-zA-Z\x{130}\x{131}\x{17f}\x{212a}`
 
-	alt        = `[^\[\]\\<>"&\n]*`
+	// No backtick and no `$`: a code or math span binds before the brackets.
+	alt        = "[^\\[\\]\\\\<>\"&`$\\n]*"
 	hex4       = `[0-9a-fA-F]{4}`
 	attachment = `https://github\.com/user-attachments/assets/` + hex4 + hex4 + `-` + hex4 + `-` + hex4 + `-` +
 		hex4 + `-` + hex4 + hex4 + hex4
