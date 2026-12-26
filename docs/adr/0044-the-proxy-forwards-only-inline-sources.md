@@ -4,7 +4,7 @@
 - **Date:** 2026-12-25
 - **Design source:** `docs/factory/02b-slice-runtime.md`, section 12.5
 - **First slice:** yes
-- **Approved by:** not yet
+- **Approved by:** Karsten Silz, 2026-12-26
 
 ## Context
 

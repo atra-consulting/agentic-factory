@@ -5,7 +5,7 @@
 - **Design source:** `docs/factory/03-reference.md`, section 11.4
 - **First slice:** yes
 - **Changes:** [ADR-0042](0042-the-failure-job-counts-only-results-of-its-own-run.md): closes two of the cases it lists as not covered.
-- **Approved by:** not yet
+- **Approved by:** Karsten Silz, 2026-12-26
 
 ## Context
 

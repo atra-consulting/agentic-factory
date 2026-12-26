@@ -4,7 +4,7 @@
 - **Date:** 2026-12-25
 - **Design source:** `docs/factory/02a-slice-lifecycle.md`, section 6.7
 - **First slice:** yes
-- **Approved by:** not yet
+- **Approved by:** Karsten Silz, 2026-12-26
 
 ## Context
 
