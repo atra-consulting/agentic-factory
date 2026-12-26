@@ -15,16 +15,18 @@ Publish copies the section; the model never writes it.
 
 from __future__ import annotations
 
+import math
 import os
 import re
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
 from factory import config, dod, envcheck, intake, jsonio, prompt, runfiles
-from factory.export import Git, unpack
+from factory.export import Git, check_no_git, unpack
 from factory.exits import Exit, FactoryExit
 from factory.harness import claude_code
 
@@ -122,7 +124,7 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
         if got != cfg["harness"]["version"]:
             log(f"warning: Claude Code {got} differs from the pinned {cfg['harness']['version']}")
         schema = prompt.result_schema(phase, caps["max_question_chars"])
-        timeout = int(caps["step_minutes"]) * 60
+        deadline = time.monotonic() + int(caps["step_minutes"]) * 60  # all calls share it (ADR-0047)
         calls = []
         last = None
         for i, template in enumerate(templates):
@@ -132,19 +134,29 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
                 done = {"spec": "spec", "plan": "plan", "build": "build"}[phase]
                 text += prompt.RESULT_INSTRUCTION.replace("{done}", done)
             cmd = claude_code.build_command(plan, cfg["harness"]["model"], schema if final else None,
-                                            cfg.get("forbidden_flags", ()))
-            last = harness_run(cmd, text, str(export), env, timeout)
+                                            _flags(cfg))
+            left = math.ceil(deadline - time.monotonic())
+            if left <= 0:
+                raise _fail(Exit.CRASH, "the harness ran past the step time limit")
+            last = harness_run(cmd, text, str(export), env, left)
             calls.append(last.record())
             log(f"harness call {i + 1}/{len(templates)}: exit {last.exit_code}, "
                 f"{last.turns} turns, {len(last.denials)} denials")
             if last.is_error and not final:
                 break
-        patch = git.patch(tree)
+        try:
+            check_no_git(export)  # ADR-0045: before Git reads the tree again
+        except FactoryExit as exc:
+            refused, patch = exc, None
+        else:
+            refused, patch = None, git.patch(tree)
 
         harness_doc = {"version": 1, "harness": "claude-code", "harness_version": got,
                        "tested_version": claude_code.TESTED_VERSION, "mode": mode,
                        "tools": list(plan.allowed), "dropped_tools": list(plan.dropped), "calls": calls}
         _write(outdir / "harness.json", jsonio.dumps(harness_doc).encode("utf-8"))
+        if refused is not None:
+            raise refused
         _write(outdir / "patch", patch)
         if last is None or last.is_error:
             raise _fail(Exit.CHECK_FAILED, "the harness call failed")
@@ -153,6 +165,11 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
     return Exit.OK
+
+
+def _flags(cfg: dict) -> list:
+    """The flags the project forbids for the running harness."""
+    return cfg.get("forbidden_flags", {}).get("claude-code", [])
 
 
 def _run_intent(cfg: dict, repo: Path, workdir: Path, environ: Mapping[str, str], ticket: dict, block_cfg: dict,
@@ -188,7 +205,7 @@ def _run_intent(cfg: dict, repo: Path, workdir: Path, environ: Mapping[str, str]
                 log(f"warning: Claude Code {got} differs from the pinned {cfg['harness']['version']}")
             plan = claude_code.map_tools((), "", "read_only", EGRESS_CLOSED)
             schema = prompt.assess_schema(cfg["caps"]["max_question_chars"])
-            cmd = claude_code.build_command(plan, cfg["harness"]["model"], schema, cfg.get("forbidden_flags", ()))
+            cmd = claude_code.build_command(plan, cfg["harness"]["model"], schema, _flags(cfg))
             run = harness_run(cmd, prompt.intent_review_prompt(section, dod_text), str(cwd), env,
                               int(cfg["caps"]["step_minutes"]) * 60)
             calls.append(run.record())

@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/claudecode"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/config"
@@ -78,9 +79,16 @@ func number(o *object, key string) int {
 	return 0
 }
 
-// flags are the names that the adapter refuses besides the shipped ones. As in
-// Python, they are the keys of `forbidden_flags`.
-func (r *run) flags() []string { return section(r.cfg, "forbidden_flags").Keys }
+// flags are the flags the project forbids for the running harness.
+func (r *run) flags() []string {
+	var out []string
+	list, _ := section(r.cfg, "forbidden_flags").Value("claude-code").([]any)
+	for _, flag := range list {
+		name, _ := flag.(string) // the config check allows strings only
+		out = append(out, name)
+	}
+	return out
+}
 
 func (r *run) harnessEnv(home string) (map[string]string, string, error) {
 	env, err := claudecode.BuildEnv(envcheck.ChildEnv(r.Env), home, r.token, r.modelURL,
@@ -274,7 +282,8 @@ func (r *run) files(outdir string, ticket, comments *object, phase, change strin
 		return err
 	}
 	schema := prompt.ResultSchema(phase, number(caps, "max_question_chars"))
-	timeout := number(caps, "step_minutes") * 60
+	// All harness calls of the step share one budget (ADR-0047).
+	deadline := time.Now().Add(time.Duration(number(caps, "step_minutes")) * time.Minute)
 	calls := []any{}
 	var last claudecode.Run
 	for i, t := range templates {
@@ -290,7 +299,11 @@ func (r *run) files(outdir string, ticket, comments *object, phase, change strin
 		if err != nil {
 			return err
 		}
-		if last, err = claudecode.Call(cmd, input, dir, env, timeout); err != nil {
+		left := int((time.Until(deadline) + time.Second - 1) / time.Second) // rounded up
+		if left <= 0 {
+			return exits.Fail(exits.Crash, "the harness ran past the step time limit")
+		}
+		if last, err = claudecode.Call(cmd, input, dir, env, left); err != nil {
 			return err
 		}
 		calls = append(calls, last.Record())
@@ -300,12 +313,19 @@ func (r *run) files(outdir string, ticket, comments *object, phase, change strin
 			break
 		}
 	}
-	patch, err := git.Patch(tree)
-	if err != nil {
-		return err
+	// ADR-0045: before Git reads the tree again. A refused run has no patch.
+	var patch []byte
+	refused := export.CheckNoGit(dir)
+	if refused == nil {
+		if patch, err = git.Patch(tree); err != nil {
+			return err
+		}
 	}
 	if err := writeJSON(filepath.Join(outdir, "harness.json"), r.harnessDoc(got, mode[0], plan, calls)); err != nil {
 		return err
+	}
+	if refused != nil {
+		return refused
 	}
 	if err := write(filepath.Join(outdir, "patch"), patch); err != nil {
 		return err

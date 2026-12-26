@@ -326,6 +326,30 @@ class AgentStepTest(unittest.TestCase):
             code = exc.code
         return code, err.getvalue()
 
+    def test_all_harness_calls_share_one_time_budget(self):  # ADR-0047
+        budget = shipped.CAP_DEFAULTS["step_minutes"] * 60
+        self.write_in("spec")
+        clock, given = [1000.0], []
+        fake = self.fake_harness({"kind": "spec", "assumptions": []})
+
+        def slow(seconds):
+            def run(cmd, text, cwd, env, timeout):
+                given.append(timeout)
+                clock[0] += seconds
+                return fake(cmd, text, cwd, env, timeout)
+            return run
+
+        # Each shipped phase has one prompt. A framework may have more.
+        block = shipped.SHIPPED_FRAMEWORK_BLOCKS["openspec"]
+        with mock.patch.dict(block, {"spec_prompts": block["spec_prompts"] * 3}), \
+                mock.patch.object(agent.time, "monotonic", lambda: clock[0]):
+            code, log = self.go(slow(100))
+            self.assertEqual(code, Exit.OK, log)
+            self.assertEqual(given, [budget, budget - 100, budget - 200])
+            given.clear()
+            code, _ = self.go(slow(budget))
+        self.assertEqual((code, given), (Exit.CRASH, [budget]))
+
     def test_spec_run_writes_patch_and_result(self):
         self.write_in("spec")
 

@@ -1,0 +1,188 @@
+{
+ "version": 2,
+ "batch_key": "GH-80-GH-83-GH-81-GH-82-GH-76",
+ "status": "completed",
+ "integration_branch": "batch/gh-80-to-gh-76",
+ "original_branch": "main",
+ "tracker_base_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory",
+ "special_instructions": null,
+ "test_command": "scripts/check.sh",
+ "workflow_scope": "full",
+ "unattended_mode": true,
+ "profiling_enabled": true,
+ "profile_parent_path": null,
+ "audience": "technical",
+ "audience_source": "global",
+ "git_identity": "ksilz@outlook.com",
+ "specs_phase_complete": true,
+ "plans_phase_complete": true,
+ "current_ticket_index": 5,
+ "unattended_log": [
+  {
+   "step": "2.3",
+   "checkpoint": "Tracker URL required",
+   "choice": "Use the GitHub repo URL",
+   "reason": "CLAUDE.md names no tracker; the tickets are GitHub issues",
+   "ticket_id": null,
+   "timestamp": "2026-12-26T08:21:34Z"
+  },
+  {
+   "step": "7.2",
+   "checkpoint": "PRD scope",
+   "choice": "No PRDs",
+   "reason": "ADR-0044 to 0047 are the specifications; GH-83 is a small bug fix",
+   "ticket_id": null,
+   "timestamp": "2026-12-26T08:21:34Z"
+  },
+  {
+   "step": "9.1",
+   "checkpoint": "Test command",
+   "choice": "scripts/check.sh",
+   "reason": "AGENTS.md names it",
+   "ticket_id": null,
+   "timestamp": "2026-12-26T08:21:34Z"
+  },
+  {
+   "step": "10.2",
+   "checkpoint": "Approve plans and scope",
+   "choice": "Approve and implement all",
+   "reason": "unattended default; the ADRs were approved before the run",
+   "ticket_id": null,
+   "timestamp": "2026-12-26T08:21:34Z"
+  },
+  {
+   "step": "11.3",
+   "checkpoint": "ADR for forbidden_flags",
+   "choice": "No ADR",
+   "reason": "a fix toward the design and the config schema",
+   "ticket_id": "GH-83",
+   "timestamp": "2026-12-26T08:21:34Z"
+  },
+  {
+   "step": "11.4",
+   "checkpoint": "Test dispatch",
+   "choice": "Run inline",
+   "reason": "one script; output cut to the result lines",
+   "ticket_id": null,
+   "timestamp": "2026-12-26T08:21:34Z"
+  },
+  {
+   "step": "11.6",
+   "checkpoint": "Review dispatch",
+   "choice": "One round, project reviewers called directly; bpf-review not run",
+   "reason": "the two project reviewers cover the change",
+   "ticket_id": null,
+   "timestamp": "2026-12-26T09:12:29Z"
+  },
+  {
+   "step": "11.6",
+   "checkpoint": "Fixes after review",
+   "choice": "Test them, no second review round",
+   "reason": "each fix only makes a rule stricter",
+   "ticket_id": null,
+   "timestamp": "2026-12-26T09:12:29Z"
+  },
+  {
+   "step": "11.6",
+   "checkpoint": "Stricter image rule than ADR-0046",
+   "choice": "Refuse a backtick and a dollar sign in alt text",
+   "reason": "a critical bypass; noted in the ADR for a person to confirm",
+   "ticket_id": "GH-82",
+   "timestamp": "2026-12-26T09:12:29Z"
+  }
+ ],
+ "reference_files_read": [
+  "bpf-plan-and-do-batch.md",
+  "bpf-plan-and-do-unattended.md"
+ ],
+ "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-80-GH-83-GH-81-GH-82-GH-76-20261226T082134Z.json",
+ "blocker": null,
+ "tickets": [
+  {
+   "ticket_id": "GH-80",
+   "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/80",
+   "status": "completed",
+   "branch_name": "gh-80-proxy-inline-sources",
+   "pr_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/pull/86",
+   "pr_merged": true,
+   "blocker": null,
+   "task_key": null,
+   "prd_file": null,
+   "prd_skipped": true,
+   "plan_file": "docs/plans/PLAN-GH-80.md",
+   "runners_run": []
+  },
+  {
+   "ticket_id": "GH-83",
+   "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/83",
+   "status": "completed",
+   "branch_name": "gh-83-forbidden-flags",
+   "pr_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/pull/87",
+   "pr_merged": true,
+   "blocker": null,
+   "task_key": null,
+   "prd_file": null,
+   "prd_skipped": true,
+   "plan_file": "docs/plans/PLAN-GH-83.md",
+   "runners_run": []
+  },
+  {
+   "ticket_id": "GH-81",
+   "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/81",
+   "status": "completed",
+   "branch_name": "gh-81-no-git-folder",
+   "pr_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/pull/88",
+   "pr_merged": true,
+   "blocker": null,
+   "task_key": null,
+   "prd_file": null,
+   "prd_skipped": true,
+   "plan_file": "docs/plans/PLAN-GH-81.md",
+   "runners_run": []
+  },
+  {
+   "ticket_id": "GH-82",
+   "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/82",
+   "status": "completed",
+   "branch_name": "gh-82-safe-images",
+   "pr_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/pull/89",
+   "pr_merged": true,
+   "blocker": null,
+   "task_key": null,
+   "prd_file": null,
+   "prd_skipped": true,
+   "plan_file": "docs/plans/PLAN-GH-82.md",
+   "runners_run": []
+  },
+  {
+   "ticket_id": "GH-76",
+   "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/76",
+   "status": "completed",
+   "branch_name": "gh-76-crash-stop",
+   "pr_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/pull/90",
+   "pr_merged": true,
+   "blocker": null,
+   "task_key": null,
+   "prd_file": null,
+   "prd_skipped": true,
+   "plan_file": "docs/plans/PLAN-GH-76.md",
+   "runners_run": []
+  }
+ ],
+ "agents_available": true,
+ "planner_agents": [],
+ "writer_agents": [],
+ "coding_agents": [],
+ "review_agents": [
+  "parity-reviewer",
+  "security-reviewer"
+ ],
+ "test_runner_agents": [],
+ "youtrack_available": false,
+ "youtrack_mcp": null,
+ "youtrack_on_start": null,
+ "youtrack_on_resolve": null,
+ "started": "2026-12-26T08:19:54Z",
+ "updated": "2026-12-26T09:12:29Z",
+ "summary_file": "/Users/karsten/workspaces/claude/SUMMARY-GH-80-GH-83-GH-81-GH-82-GH-76.md"
+}

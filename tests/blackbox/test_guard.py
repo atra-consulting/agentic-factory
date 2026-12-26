@@ -333,7 +333,15 @@ class GuardTest(BlackBoxTest):
         with self.subTest("a value that is not UTF-8 is not written"):
             self.assertExit(self.guard(FACTORY_FRAMEWORK="\udcff"), 1)
             self.assertFalse((self.work / "in" / "guard.json").exists())
-            self.assertEqual(self.outputs(), "")
+            # The run key is out already, so the failure job can record the crash (ADR-0047).
+            self.assertRegex(self.outputs(), r"\Aproceed=true\nphase=intent\nrunkey=[0-9a-f]{16}\nrun_value=77-1\n\Z")
+
+    def test_a_failed_start_post_still_gives_the_run_key(self):  # ADR-0047
+        fake = self.ticket(["intent"], [(1, person(1001), "+", "intent")])
+        fake.serve("POST /repos/example-org/example-repo/issues/7/comments", {"message": "boom"}, 500)
+        result = self.guard()
+        self.assertExit(result, 5)
+        self.assertIn("runkey=", self.outputs())
 
     def test_init_gate(self):
         (self.repo / ".factory" / "assessment.md").unlink()

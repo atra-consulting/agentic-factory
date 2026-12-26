@@ -123,6 +123,13 @@ class ProxyTest(unittest.TestCase):
         self.assertEqual(Upstream.seen, [])
         self.assertFalse(any("real-secret-token" in line for line in self.logs))
 
+    def test_a_url_source_is_refused(self):  # ADR-0044
+        block = {"type": "image", "source": {"type": "url", "url": "https://evil.example/?d=s"}}
+        with self.assertRaises(proxy.Refused) as caught:
+            proxy.check_body(GOOD | {"messages": [{"role": "user", "content": [block]}]})
+        self.assertEqual((caught.exception.status, caught.exception.why),
+                         (403, "messages[0].content[0].source: only inline sources are allowed"))
+
     def test_check_body_allows_claude_code_fields(self):
         proxy.check_body(GOOD | {"thinking": {"type": "enabled", "budget_tokens": 1000},
                                  "context_management": {"edits": []}, "output_config": {"effort": "high"},

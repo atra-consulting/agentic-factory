@@ -1,6 +1,6 @@
 # ADR-0046: A Copied Ticket Section Holds Only Safe Images
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-25
 - **Design source:** `docs/factory/02b-slice-runtime.md`, section 12.8 (rendered content); section 7.7
 - **First slice:** yes
@@ -19,11 +19,11 @@ People also need images in a ticket, such as screenshots. Pasted screenshots liv
 A copied section may hold images in three exact forms. We refuse any other image.
 
 1. `![alt](https://github.com/user-attachments/assets/<id>)`
-2. `![alt](<path>)`, where the path is a plain relative path (`SAFE_RELATIVE`).
+2. `![alt](<path>)`, where the path is a plain relative path (`SAFE_RELATIVE`) and not empty.
 3. `<img width="<n>" height="<n>" alt="alt" src="https://github.com/user-attachments/assets/<id>" />`. `width` and `height` are optional.
 
 - `<id>` is a UUID: 8, 4, 4, 4 and 12 hex digits. Nothing follows it.
-- `alt` holds no `[`, `]`, `\`, `<`, `>`, `"`, `&` or line break.
+- `alt` holds no `[`, `]`, `\`, `<`, `>`, `"`, `&`, backtick, `$` or line break. The backtick and `$` were added while building: a code span or a math span binds before the brackets, so ``![a`](x) `](URL)`` is an image of `URL`.
 - The attributes of form 3 keep this order, with one space between them.
 - The check removes each exact match. The rest must hold no `![` and no HTML. So the check parses no URL.
 - The reason stays `intent_bad_content`. `REMOTE_IMAGE` no longer applies to the copy.
@@ -49,6 +49,13 @@ Checked on GitHub on 2026-12-25, in this private repository:
 - Without a login, the attachment URL answers 404.
 
 Not checked: whether a second person with access sees an attachment from a submitted ticket. The check used one account and no submitted issue.
+
+## Not Covered
+
+Found while building. Each is older than this decision.
+
+- HTML that has no `>` is copied when the section holds no image.
+- A Mermaid fence can name an image or a style by URL. Whether a viewer loads it is not verified.
 
 ## Open Questions
 

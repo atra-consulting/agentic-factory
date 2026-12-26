@@ -238,12 +238,19 @@ func (j *job) guard() (int, error) {
 		return 0, err
 	}
 	fmt.Fprintf(j.stderr, "factory guard: %s: %s\n", decision.Outcome, decision.Reason)
+	doc := decision.GuardFile
+	runs := decision.Outcome == "run" && doc != nil
+	if runs { // before any post and the download: the failure job needs the run key (ADR-0047)
+		if err := j.outputs([2]string{"proceed", "true"}, [2]string{"phase", roles.Text(doc, "phase")},
+			[2]string{"runkey", roles.Text(doc, "runkey")}, [2]string{"run_value", run.ID}); err != nil {
+			return 0, err
+		}
+	}
 	if err := effects.Apply(src.Tracker, key, cfg, decision.Actions); err != nil {
 		return 0, err
 	}
 
-	doc := decision.GuardFile
-	if decision.Outcome != "run" || doc == nil {
+	if !runs {
 		err := j.outputs([2]string{"proceed", "false"}, [2]string{"phase", decision.Phase}, [2]string{"runkey", ""}, [2]string{"run_value", ""})
 		return decision.ExitCode, err
 	}
@@ -260,9 +267,7 @@ func (j *job) guard() (int, error) {
 			return 0, err
 		}
 	}
-	err = j.outputs([2]string{"proceed", "true"}, [2]string{"phase", phase}, [2]string{"runkey", roles.Text(doc, "runkey")},
-		[2]string{"run_value", run.ID})
-	return decision.ExitCode, err
+	return decision.ExitCode, nil
 }
 
 // authors reads `in/authors.json`. Missing means no members.

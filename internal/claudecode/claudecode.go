@@ -332,7 +332,7 @@ func Version(env map[string]string) string {
 func Call(cmd []string, prompt, dir string, env map[string]string, seconds int) (Run, error) {
 	out, code, err := start(cmd, prompt, dir, env, time.Duration(seconds)*time.Second)
 	if errors.Is(err, context.DeadlineExceeded) {
-		return Run{}, exits.Fail(exits.Crash, "the harness ran longer than %d s", seconds)
+		return Run{}, exits.Fail(exits.Crash, "the harness ran past the step time limit")
 	}
 	if err != nil {
 		return Run{}, exits.Fail(exits.Crash, "cannot start the harness: %s", err)

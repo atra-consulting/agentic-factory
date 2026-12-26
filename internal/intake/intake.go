@@ -18,6 +18,13 @@ import (
 const (
 	space  = `[\t-\r\x1c-\x20\x{85}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}]`
 	letter = `a-zA-Z\x{130}\x{131}\x{17f}\x{212a}`
+
+	// No backtick and no `$`: a code or math span binds before the brackets.
+	alt        = "[^\\[\\]\\\\<>\"&`$\\n]*"
+	hex4       = `[0-9a-fA-F]{4}`
+	attachment = `https://github\.com/user-attachments/assets/` + hex4 + hex4 + `-` + hex4 + `-` + hex4 + `-` +
+		hex4 + `-` + hex4 + hex4 + hex4
+	plainPath = `[A-Za-z0-9._~#-][A-Za-z0-9._~/#-]*` // no leading `/`
 )
 
 var (
@@ -26,8 +33,12 @@ var (
 	htmlBlock = regexp.MustCompile(`\A {0,3}<`)
 	linkDef   = regexp.MustCompile(`\[[^\]]*\]:`)
 	rawHTML   = regexp.MustCompile(`<` + space + `*/?` + space + `*[` + letter + `!?][^>]*>`)
-	remote    = regexp.MustCompile(`!\[[^\]]*\]\(` + space + `*<?` + space + `*(//|\\\\|[` + letter + `][` +
-		letter + `0-9+.-]*:)`)
+	tagOpen   = regexp.MustCompile(`<[` + letter + `/!?]`)
+	// The only images a copied section may hold (ADR-0046). Exact forms, so no
+	// URL is ever parsed: a GitHub attachment or a plain relative path in
+	// Markdown, and the `<img>` tag GitHub writes for a pasted image.
+	safeImage = regexp.MustCompile(`!\[` + alt + `\]\((?:` + attachment + `|` + plainPath + `)\)` +
+		`|<img(?: width="[0-9]+")?(?: height="[0-9]+")? alt="` + alt + `" src="` + attachment + `" />`)
 )
 
 var texts = map[string]string{
@@ -35,7 +46,7 @@ var texts = map[string]string{
 	"two_intent_sections": "The ticket has more than one section headed {heading}.",
 	"empty_intent":        "The {heading} section is empty.",
 	"intent_too_long":     "The {heading} section is longer than {cap} characters.",
-	"intent_bad_content": "The {heading} section holds HTML, a link definition, a remote image, invisible " +
+	"intent_bad_content": "The {heading} section holds HTML, a link definition, an image in another form, invisible " +
 		"characters or a marker-like line.",
 	"intent_dod_failed": "The intent fails a line of .factory/dod/intent.md.",
 	"model_no_answer":   "The intent review gave no clear answer.",
@@ -86,6 +97,16 @@ func badChar(text string) bool {
 	return false
 }
 
+// badMarkup says whether text holds HTML, a comment or an image that is not in
+// one of the allowed forms.
+func badMarkup(section string) bool {
+	rest := safeImage.ReplaceAllLiteralString(section, "")
+	// A removed tag may have held the `>` that made other text a tag. So next
+	// to an image, no text may even open one.
+	return rawHTML.MatchString(rest) || strings.Contains(rest, "<!--") || strings.Contains(rest, "![") ||
+		rest != section && tagOpen.MatchString(rest)
+}
+
 // Extract returns the section, or a reason ID.
 func Extract(body, heading string, limit int) (section, reason string) {
 	lines := strings.Split(strings.ReplaceAll(strings.ReplaceAll(body, "\r\n", "\n"), "\r", "\n"), "\n")
@@ -123,8 +144,7 @@ func Extract(body, heading string, limit int) (section, reason string) {
 	if utf8.RuneCountInString(section) > limit {
 		return "", "intent_too_long"
 	}
-	bad := rawHTML.MatchString(section) || strings.Contains(section, "<!--") || linkDef.MatchString(section) ||
-		remote.MatchString(section) || badChar(section)
+	bad := badMarkup(section) || linkDef.MatchString(section) || badChar(section)
 	for _, line := range strings.Split(section, "\n") {
 		bad = bad || markers.StartsLikeMarker(line) || strings.HasPrefix(pycompat.LStrip(line), "[AI]")
 	}

@@ -1,6 +1,6 @@
 # ADR-0047: A Run That Crashes After the Guard Decided Records a Stop
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-25
 - **Design source:** `docs/factory/03-reference.md`, section 11.4
 - **First slice:** yes

@@ -9,7 +9,8 @@ re-serialized body it checked, never the raw bytes, and streams the answer.
 Refused: any other path or method; any credential but the placeholder; a
 missing, bad or oversized Content-Length; duplicate JSON keys; top-level
 fields outside the allowlist (`mcp_servers`, `container`, ...); server-side
-tools (any tool with a `type` but `custom`); server-tool content blocks.
+tools (any tool with a `type` but `custom`); server-tool content blocks;
+an image or document block whose source is not in the request (ADR-0044).
 """
 
 from __future__ import annotations
@@ -53,6 +54,32 @@ def _no_dup(pairs):
     return out
 
 
+def _inline(block: dict, where: str) -> None:
+    """The content of an image or document block is in the request itself
+    (ADR-0044). The model API gets no address to fetch and no file to read."""
+    refused = Refused(403, f"{where}.source: only inline sources are allowed")
+    source = block.get("source")
+    if not isinstance(source, dict):
+        raise refused
+    kind = source.get("type")
+    if block["type"] == "document" and kind == "content":
+        if set(source) != {"type", "content"}:
+            raise refused
+        content = source["content"]
+        if isinstance(content, str):
+            return
+        if not isinstance(content, list) or \
+                any(not isinstance(b, dict) or b.get("type") not in ("text", "image") for b in content):
+            raise refused
+        _blocks(content, f"{where}.source.content")
+        return
+    if kind != "base64" and not (block["type"] == "document" and kind == "text"):
+        raise refused
+    if set(source) != {"type", "media_type", "data"} or \
+            not all(isinstance(source[k], str) for k in ("media_type", "data")):
+        raise refused
+
+
 def _blocks(content: Any, where: str) -> None:
     if isinstance(content, str):
         return
@@ -62,6 +89,8 @@ def _blocks(content: Any, where: str) -> None:
         if not isinstance(block, dict) or block.get("type") not in BLOCK_TYPES:
             kind = block.get("type") if isinstance(block, dict) else type(block).__name__
             raise Refused(403, f"{where}[{i}]: block type {kind!r} is not allowed")
+        if block["type"] in ("image", "document"):
+            _inline(block, f"{where}[{i}]")
         if block["type"] == "tool_result" and "content" in block:
             _blocks(block["content"], f"{where}[{i}].content")
 

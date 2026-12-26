@@ -28,6 +28,7 @@ VALUES = {
     "default_branch": re.compile(r"[A-Za-z0-9._/-]{1,100}"),
     "label_prefix": re.compile(r"[A-Za-z0-9 ._:/-]{1,40}"),
     "step_minutes": re.compile(r"[1-9][0-9]{0,2}"),
+    "job_minutes": re.compile(r"[1-9][0-9]{0,3}"),  # derived: step_minutes plus JOB_MARGIN
 }
 # Which job runs which step, for the secrets rule.
 JOB_STEP = {"guard": "guard", "fetch": "fetch", "agent": "agent", "check": "check", "test": "test",
@@ -38,6 +39,11 @@ def template(name: str) -> str:
     return (resources.files("factory") / "templates" / TEMPLATES[name]).read_text(encoding="utf-8")
 
 
+# A job runs this much longer than the factory's own limit. A job that reaches
+# its limit is `cancelled`, and the failure job does not run (ADR-0047).
+JOB_MARGIN = 5
+
+
 def render(name: str, values: Mapping[str, str]) -> str:
     """Fill a template. Every value must match its strict pattern: values
     land inside shell single quotes and YAML, so no quotes, no newlines."""
@@ -46,6 +52,11 @@ def render(name: str, values: Mapping[str, str]) -> str:
     unknown = wanted - set(VALUES)
     if unknown:
         raise ValueError(f"template {name} names unknown values {sorted(unknown)}")
+    if "job_minutes" in wanted:
+        step = values.get("step_minutes")
+        if not isinstance(step, str) or not VALUES["step_minutes"].fullmatch(step):
+            raise ValueError(f"step_minutes: {step!r} is not a valid value")
+        values = {**values, "job_minutes": str(int(step) + JOB_MARGIN)}
     for key in sorted(wanted):
         value = values.get(key)
         if not isinstance(value, str) or not VALUES[key].fullmatch(value):
