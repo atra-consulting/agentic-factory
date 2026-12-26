@@ -169,6 +169,19 @@ class AgentTest(BlackBoxTest):
         result = json.loads(self.raw("result.json"))
         self.assertEqual((result["kind"], "change" in result, len(result["questions"])), ("questions", False, 1))
 
+    def test_a_flag_the_project_forbids_stops_the_run(self):
+        for harness, code in (("claude-code", 1), ("codex", 0)):
+            with self.subTest(harness):
+                self.project(slice_config() | {"forbidden_flags": {harness: ["--no-session-persistence"]}})
+                self.inputs()
+                self.tar()
+                self.plan(answer({"kind": "spec", "assumptions": []}))
+                result = self.agent()
+                self.assertExit(result, code)
+                if code:
+                    self.assertIn("forbidden flag --no-session-persistence in the command", result.err)
+                    self.assertEqual(self.calls(), [])
+
     def test_harness_failures(self):
         self.tar()
         for stdout, more, code, why in [
