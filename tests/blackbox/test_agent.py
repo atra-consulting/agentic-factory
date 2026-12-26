@@ -308,6 +308,23 @@ class AgentTest(BlackBoxTest):
                 self.assertIn("export: Git folder ", result.err)
                 self.assertEqual(sorted(p.name for p in (self.work / "out").iterdir()), ["harness.json"])
 
+    def test_a_replaced_or_unreadable_export_means_no_patch(self):  # ADR-0045
+        self.tar()
+        for name, child, why in (
+            ("link", 'd="$PWD"; cd ..; mv "$d" moved; mkdir -p moved/sub/.git; ln -s moved "$d"', "not a folder"),
+            ("file", 'd="$PWD"; cd ..; mv "$d" moved; echo x > "$d"', "not a folder"),
+            ("locked", "mkdir locked; chmod 000 locked", "cannot read a folder"),
+        ):
+            if name == "locked" and os.geteuid() == 0:
+                continue  # root reads every folder
+            with self.subTest(name):
+                self.inputs()
+                self.plan(answer({"kind": "spec", "assumptions": []}), child=child)
+                result = self.agent()
+                self.assertExit(result, 3)
+                self.assertIn(f"export: {why}\n", result.err)
+                self.assertFalse((self.work / "out" / "patch").exists())
+
     def test_the_other_git_files_are_allowed(self):
         self.inputs()
         self.tar({".gitignore": ("*.log\n", 0o644), ".gitattributes": ("* text\n", 0o644),

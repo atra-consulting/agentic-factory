@@ -74,10 +74,14 @@ func isGitName(part string) bool {
 
 // CheckNoGit refuses a Git entry anywhere below root. A folder it cannot read fails.
 func CheckNoGit(root string) error {
+	// Git follows a link here, and the walk must search what Git reads.
+	if info, err := os.Lstat(root); err != nil || !info.IsDir() {
+		return exits.Fail(exits.CheckFailed, "export: not a folder")
+	}
 	var hits []string
 	err := filepath.WalkDir(root, func(name string, _ fs.DirEntry, err error) error {
 		if err != nil {
-			return exits.Fail(exits.CheckFailed, "export: cannot read a folder: %s", err)
+			return exits.Fail(exits.CheckFailed, "export: cannot read a folder")
 		}
 		if name != root && isGitName(filepath.Base(name)) {
 			rel, err := filepath.Rel(root, name)

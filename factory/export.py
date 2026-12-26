@@ -36,7 +36,11 @@ def is_git_name(part: str) -> bool:
 def check_no_git(root: Path) -> None:
     """Refuse a Git entry anywhere below `root`. A folder we cannot read fails."""
     def stop(exc: OSError) -> None:
-        raise _fail(Exit.CHECK_FAILED, f"export: cannot read a folder: {exc.strerror}") from None
+        raise _fail(Exit.CHECK_FAILED, "export: cannot read a folder") from None
+
+    # Git follows a link here, and the walk must search what Git reads.
+    if root.is_symlink() or not root.is_dir():
+        raise _fail(Exit.CHECK_FAILED, "export: not a folder")
 
     hits = []
     for folder, dirs, files in os.walk(root, onerror=stop):  # does not follow links
