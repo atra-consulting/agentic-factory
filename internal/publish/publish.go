@@ -266,11 +266,7 @@ func (p *publication) verify(patch []byte) error {
 			if err != nil {
 				return err
 			}
-			abs, err := filepath.Abs(filepath.Join(p.Workdir, "out", "patch"))
-			if err != nil {
-				return err
-			}
-			in.ApplyError = git.Apply(abs, true)
+			in.ApplyError = git.Apply(filepath.Join(p.Workdir, "out", "patch"), true)
 		}
 		var err error
 		if in.BaseFiles, in.BaseSkipped, err = checks.ReadBase(base); err != nil {

@@ -32,7 +32,7 @@ func ReadFiles(tarPath string) (files []File, skipped []string, err error) {
 	source := &counter{r: file}
 	reader := tar.NewReader(source)
 	at, total := map[string]int{}, int64(0)
-	for count := 0; ; count++ {
+	for {
 		header, err := reader.Next()
 		if errors.Is(err, io.EOF) {
 			if source.n == 0 {
@@ -44,14 +44,21 @@ func ReadFiles(tarPath string) (files []File, skipped []string, err error) {
 		if err != nil {
 			return nil, nil, err
 		}
-		if count > maxFiles {
-			return nil, nil, errors.New("too many entries")
+		if header.Typeflag == tar.TypeXGlobalHeader {
+			// Python applies these records to every entry. GitHub sends the
+			// commit as a comment, and nothing else.
+			for key := range header.PAXRecords {
+				if key != "comment" {
+					return nil, nil, errors.New("global header " + key)
+				}
+			}
+			continue
 		}
 		p := parts(header.Name)
 		if strings.HasPrefix(header.Name, "/") { // PurePosixPath counts the root
 			p = append([]string{"/"}, p...)
 		}
-		if header.Typeflag == tar.TypeXGlobalHeader || header.Typeflag == tar.TypeDir || len(p) < 2 {
+		if header.Typeflag == tar.TypeDir || len(p) < 2 {
 			continue
 		}
 		name := strings.Join(p[1:], "/")
@@ -61,7 +68,7 @@ func ReadFiles(tarPath string) (files []File, skipped []string, err error) {
 			skipped = append(skipped, name)
 			continue
 		}
-		if total += header.Size; total > maxBytes/4 {
+		if total += header.Size; total > maxBytes {
 			return nil, nil, errors.New("too large")
 		}
 		data, err := io.ReadAll(reader)

@@ -201,6 +201,9 @@ def cases() -> dict:
     add("too many questions", result=questions(*[question(i) for i in range(1, 8)]))
     add("eagerness never", phase="build", result=questions(question(1)), patch=b"")
     add("no blocks", result=questions(question(1, blocks=None)))
+    # The Kelvin sign is a letter under IGNORECASE. A long run of `a:` stays fast.
+    add("kelvin scheme", patch=adds(SPEC | {f"{CH}/proposal.md": "see \u212a://evil.example/x\n"}))
+    add("many schemes", patch=adds(SPEC | {f"{CH}/proposal.md": "a: " * 100_000 + "\n"}))
     add("result missing", result=None, patch=adds(SPEC))
     add("result unreadable", result=b"{", patch=adds(SPEC))
     add("result wrong kind", result={"version": 1, "kind": "plan", "change": "7"}, patch=adds(SPEC))

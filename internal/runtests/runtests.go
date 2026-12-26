@@ -206,7 +206,8 @@ func (r Run) Do() (int, error) {
 		return 0, err
 	}
 	logPath := filepath.Join(outdir, "test.log")
-	if err := os.Remove(logPath); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	// Unlink, not Remove: a folder in its place fails.
+	if err := syscall.Unlink(logPath); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return 0, err
 	}
 	env := childEnv(r.Env)
@@ -238,10 +239,7 @@ func (r Run) Do() (int, error) {
 	if phase := roles.Text(doc.(*strictjson.Object), "phase"); phase != "build" && phase != "test" {
 		return 0, exits.Fail(exits.Crash, "run-tests runs for build and test, not %s", phase)
 	}
-	patchPath, err := filepath.Abs(filepath.Join(outdir, "patch"))
-	if err != nil {
-		return 0, err
-	}
+	patchPath := filepath.Join(outdir, "patch") // relative: fails as Python does
 	info, err := os.Stat(patchPath)
 	if err != nil || !info.Mode().IsRegular() {
 		return 0, exits.Fail(exits.CheckFailed, "out/patch is missing")

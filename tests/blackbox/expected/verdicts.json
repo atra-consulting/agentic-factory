@@ -2140,6 +2140,27 @@
    ]
   }
  },
+ "kelvin scheme": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "rendered_content",
+     "detail": "openspec/changes/7/proposal.md (added line 1): link to another host"
+    }
+   ]
+  }
+ },
+ "many schemes": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
  "result missing": {
   "exit": 3,
   "verdict": {

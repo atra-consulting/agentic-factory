@@ -175,7 +175,7 @@ func (x *evaluation) harness() {
 			continue
 		}
 		if limit := x.cap("max_turns"); whole && turns > limit {
-			x.fail("caps", "call "+strconv.Itoa(i+1)+": "+pycompat.Truncate(text(call.Value("turns")), 100)+
+			x.fail("caps", "call "+strconv.Itoa(i+1)+": "+text(call.Value("turns"))+
 				" turns; the cap is "+strconv.FormatInt(limit, 10))
 		}
 	}
@@ -751,11 +751,9 @@ func applyError(base, patchPath, parent, pathEnv string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	abs, err := filepath.Abs(patchPath)
-	if err != nil {
-		return "", err
-	}
-	return git.Apply(abs, true), nil
+	// Git runs in the export, so a relative path does not open. Python does the
+	// same (docs/notes/go-port-choices.md).
+	return git.Apply(patchPath, true), nil
 }
 
 // ReadBase reads the base export for the rows. A broken tar fails the check,

@@ -18,6 +18,8 @@ func TestSchemes(t *testing.T) {
 		"-http://x":          nil,
 		"Key:value":          nil,
 		"a:b:/c":             {2},
+		"\u212a://x":         {0},
+		"K://x":              {0},
 	} {
 		if got := schemes(text); !slices.Equal(got, want) {
 			t.Errorf("%q: got %v, want %v", text, got, want)

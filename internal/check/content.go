@@ -75,7 +75,8 @@ func isSecret(text string, tokens []string) bool {
 
 // The classes of `scheme:`, as the lookbehind and the scheme of ANY_SCHEME.
 func isLetter(r rune) bool {
-	return r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r == 'İ' || r == 'ı' || r == 'ſ' || r == 'K'
+	// The last one is the Kelvin sign, not the letter K.
+	return r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r == 'İ' || r == 'ı' || r == 'ſ' || r == '\u212a'
 }
 
 func isSchemeRune(r rune) bool {
@@ -118,7 +119,7 @@ func schemes(text string) []int {
 		}
 		after := pycompat.LStrip(text[run[1]+1:])
 		if strings.HasPrefix(after, "/") || strings.HasPrefix(after, `\`) ||
-			scriptSchemes.MatchString(text[:run[1]+1]) {
+			scriptSchemes.MatchString(text[run[0]:run[1]+1]) {
 			out = append(out, run[0])
 		}
 	}
