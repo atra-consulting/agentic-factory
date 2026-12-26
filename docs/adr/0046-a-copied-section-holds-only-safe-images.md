@@ -1,6 +1,6 @@
 # ADR-0046: A Copied Ticket Section Holds Only Safe Images
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-25
 - **Design source:** `docs/factory/02b-slice-runtime.md`, section 12.8 (rendered content); section 7.7
 - **First slice:** yes

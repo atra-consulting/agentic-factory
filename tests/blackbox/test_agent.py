@@ -225,6 +225,29 @@ class AgentTest(BlackBoxTest):
             self.assertExit(self.agent(), 0)
             self.assertEqual(json.loads(self.raw("result.json"))["reason_ids"], ["model_no_answer"])
 
+    def test_the_images_a_copied_section_may_hold(self):  # ADR-0046
+        url = "https://github.com/user-attachments/assets/428ba68f-e5a6-4f06-bcf4-6fa33ec12a08"
+        img = f'<img width="240" height="80" alt="image" src="{url}" />'
+        good = [img, f'<img alt="" src="{url}" />', f'<img height="1" alt="a b!" src="{url}" />', f"![shot]({url})",
+                "![d](diagram.png)", "![](img/a-b_1.png#top)", f"Before {img}\nand ![x](../y.png) after a < 2."]
+        bad = ["![x](https://evil.example/p.png)", "![x](//evil.example/p.png)", "![x](/p.png)", "![x]()",
+               "![a [b]](https://evil.example/p.png)", "![a\\]](https://evil.example/p.png)",
+               "![x](https&#58;//evil.example/p.png)", "![x](<p.png>)", "![x](p.png \"t\")", "![x][r]", "![x]",
+               "![![a](b.png)](https://evil.example/p.png)", "`![` literal", f"![x]({url}?a=1)", f"![x]({url}/more)",
+               f"![x]({url[:-1]})", img.replace("github.com", "evil.example"), img.replace(" />", ">"),
+               img.replace(" />", ' onerror="x" />'), img.replace('alt="image"', 'alt="a>b"'),
+               img.replace('width="240"', 'width="50%"'), img.upper(), f"<source src=//evil.example/x\n{img}",
+               f"<div\n![x](y.png)", f"<{img}script>"]
+        # The project default: the test config's `one-sentence` rule would refuse any added image.
+        (self.repo / ".factory" / "dod" / "intent.md").write_text("- [auto] file-exists intent.md\n")
+        self.tar()
+        self.plan(answer({"verdict": "ready", "reasons": [], "questions": []}))
+        for section, reasons in [(s, []) for s in good] + [(s, ["intent_bad_content"]) for s in bad]:
+            with self.subTest(section):
+                self.inputs(phase="intent", body=f"## Intent\nOps need a health endpoint.\n\n{section}\n")
+                self.assertExit(self.agent(), 0)
+                self.assertEqual(json.loads(self.raw("result.json")).get("reason_ids", []), reasons)
+
     def test_intent_section_rules_need_no_model(self):
         for body, reason in [
             ("no heading", "no_intent_section"), ("```\n## Intent\n```\n", "no_intent_section"),

@@ -53,5 +53,5 @@ All ADRs except 0001 and 0027 are `Proposed`: nothing has run live yet. Since AD
 | [0043](0043-reject-two-regex-forms-the-engines-read-differently.md) | Reject Two More Regex Forms That the Engines Read Differently | Accepted | yes |
 | [0044](0044-the-proxy-forwards-only-inline-sources.md) | The Proxy Forwards Only Inline Sources | Accepted | yes |
 | [0045](0045-the-export-and-the-patch-hold-no-git-folder.md) | The Export and the Patch Step Allow No Git Folder | Accepted | yes |
-| [0046](0046-a-copied-section-holds-only-safe-images.md) | A Copied Ticket Section Holds Only Safe Images | Proposed | yes |
+| [0046](0046-a-copied-section-holds-only-safe-images.md) | A Copied Ticket Section Holds Only Safe Images | Accepted | yes |
 | [0047](0047-a-crashed-run-always-records-a-stop.md) | A Run That Crashes After the Guard Decided Records a Stop | Proposed | yes |
