@@ -1,0 +1,207 @@
+{
+ "meta": {
+  "schema_version": "1.3",
+  "skill": "bpf-plan-and-do",
+  "skill_version": "1.22.0",
+  "command": "/bpf-plan-and-do",
+  "mode": "batch",
+  "task_key": "GH-80-GH-83-GH-81-GH-82-GH-76",
+  "branch": "batch/gh-80-to-gh-76",
+  "repo": "https://github.com/atra-consulting/ksilz-atra-agent-factory",
+  "repo_source": "remote",
+  "started_at": "2026-12-26T08:21:34Z",
+  "ended_at": "2026-12-26T09:12:29Z",
+  "audience": "technical",
+  "audience_source": "global",
+  "git_user": "ksilz@outlook.com",
+  "git_user_source": "user.email",
+  "unattended": true,
+  "parent_profile": null
+ },
+ "reads": [],
+ "dispatches": [
+  {
+   "step": "11.6",
+   "slice": "GH-80",
+   "agent": "security-reviewer",
+   "model": "opus",
+   "subagent_tokens": 51853,
+   "duration_s": 131,
+   "verdict": null,
+   "attempt": 1,
+   "escalated_from": null
+  },
+  {
+   "step": "11.6",
+   "slice": "GH-80",
+   "agent": "parity-reviewer",
+   "model": "sonnet",
+   "subagent_tokens": 55277,
+   "duration_s": 353,
+   "verdict": null,
+   "attempt": 1,
+   "escalated_from": null
+  },
+  {
+   "step": "11.6",
+   "slice": "GH-83",
+   "agent": "security-reviewer",
+   "model": "opus",
+   "subagent_tokens": 34015,
+   "duration_s": 31,
+   "verdict": null,
+   "attempt": 1,
+   "escalated_from": null
+  },
+  {
+   "step": "11.6",
+   "slice": "GH-83",
+   "agent": "parity-reviewer",
+   "model": "sonnet",
+   "subagent_tokens": 56595,
+   "duration_s": 133,
+   "verdict": null,
+   "attempt": 1,
+   "escalated_from": null
+  },
+  {
+   "step": "11.6",
+   "slice": "GH-81",
+   "agent": "security-reviewer",
+   "model": "opus",
+   "subagent_tokens": 70865,
+   "duration_s": 244,
+   "verdict": null,
+   "attempt": 1,
+   "escalated_from": null
+  },
+  {
+   "step": "11.6",
+   "slice": "GH-81",
+   "agent": "parity-reviewer",
+   "model": "sonnet",
+   "subagent_tokens": 62765,
+   "duration_s": 140,
+   "verdict": null,
+   "attempt": 1,
+   "escalated_from": null
+  },
+  {
+   "step": "11.6",
+   "slice": "GH-82",
+   "agent": "security-reviewer",
+   "model": "opus",
+   "subagent_tokens": 35470,
+   "duration_s": 88,
+   "verdict": null,
+   "attempt": 1,
+   "escalated_from": null
+  },
+  {
+   "step": "11.6",
+   "slice": "GH-82",
+   "agent": "parity-reviewer",
+   "model": "sonnet",
+   "subagent_tokens": 38369,
+   "duration_s": 66,
+   "verdict": null,
+   "attempt": 1,
+   "escalated_from": null
+  },
+  {
+   "step": "11.6",
+   "slice": "GH-76",
+   "agent": "security-reviewer",
+   "model": "opus",
+   "subagent_tokens": 67014,
+   "duration_s": 82,
+   "verdict": null,
+   "attempt": 1,
+   "escalated_from": null
+  },
+  {
+   "step": "11.6",
+   "slice": "GH-76",
+   "agent": "parity-reviewer",
+   "model": "sonnet",
+   "subagent_tokens": 65055,
+   "duration_s": 355,
+   "verdict": null,
+   "attempt": 1,
+   "escalated_from": null
+  }
+ ],
+ "checkpoints": [],
+ "steps": [],
+ "tests": [
+  {
+   "step": "11.4",
+   "kind": "full",
+   "command": "scripts/check.sh",
+   "runner_agent": null,
+   "verdict": "PASS",
+   "duration_s": null
+  }
+ ],
+ "review": null,
+ "tickets": [
+  {
+   "ticket_id": "GH-80",
+   "outcome": "completed",
+   "totals": {
+    "dispatches": 2,
+    "subagent_tokens": 107130,
+    "checkpoints": 0,
+    "blocked": false
+   }
+  },
+  {
+   "ticket_id": "GH-83",
+   "outcome": "completed",
+   "totals": {
+    "dispatches": 2,
+    "subagent_tokens": 90610,
+    "checkpoints": 0,
+    "blocked": false
+   }
+  },
+  {
+   "ticket_id": "GH-81",
+   "outcome": "completed",
+   "totals": {
+    "dispatches": 2,
+    "subagent_tokens": 133630,
+    "checkpoints": 0,
+    "blocked": false
+   }
+  },
+  {
+   "ticket_id": "GH-82",
+   "outcome": "completed",
+   "totals": {
+    "dispatches": 2,
+    "subagent_tokens": 73839,
+    "checkpoints": 0,
+    "blocked": false
+   }
+  },
+  {
+   "ticket_id": "GH-76",
+   "outcome": "completed",
+   "totals": {
+    "dispatches": 2,
+    "subagent_tokens": 132069,
+    "checkpoints": 0,
+    "blocked": false
+   }
+  }
+ ],
+ "children": [],
+ "totals": {
+  "dispatches": 10,
+  "subagent_tokens": 537278,
+  "checkpoints": 0,
+  "wall_clock_s": 3156,
+  "blocked": false
+ }
+}
