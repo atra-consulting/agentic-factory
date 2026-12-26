@@ -376,7 +376,7 @@ func (r *run) intent(outdir string, ticket *object) error {
 		r.Log("intent section: " + reason)
 		result = blocked([]any{intake.ReasonText(reason, heading, limit)}, reason)
 	} else {
-		done, failed, err := autoLines(r.Repo, part, text(r.block, "intent_file"))
+		done, failed, err := IntentAutoLines(r.Repo, part, text(r.block, "intent_file"))
 		if err != nil {
 			return err
 		}
@@ -449,9 +449,9 @@ func (r *run) review(part, done string) (*object, string, []any, error) {
 		[]any{call.Record()}, nil
 }
 
-// autoLines is the intent DoD file from the default-branch checkout, and its
+// IntentAutoLines is the intent DoD file from the default-branch checkout, and its
 // failed `[auto]` lines.
-func autoLines(repo, part, intentFile string) (string, []string, error) {
+func IntentAutoLines(repo, part, intentFile string) (string, []string, error) {
 	raw, err := os.ReadFile(filepath.Join(repo, ".factory", "dod", "intent.md"))
 	if err == nil {
 		text := universalNewlines(string(raw))

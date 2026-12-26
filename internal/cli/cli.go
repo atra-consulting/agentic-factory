@@ -1,6 +1,7 @@
 // Package cli is the command line of the Go core (ADR-0035). The Python core is
 // the reference. So far ported: `config show`, `config validate`, `guard`,
-// `fetch`, `agent`, `proxy` and the init gate of the commands that are not built.
+// `fetch`, `agent`, `proxy`, `check`, `run-tests`, `publish`, `publish
+// --failure` and the init gate of the commands that are not built.
 package cli
 
 import (
@@ -60,6 +61,10 @@ func Run(args, environ []string, stdout, stderr io.Writer, o Options) int {
 		code, err = j.guard()
 	case "fetch":
 		code, err = j.fetch()
+	case "check":
+		code, err = j.check()
+	case "run-tests":
+		code, err = j.runTests(p.has("trial"))
 	case "agent":
 		code, err = j.agent()
 	case "proxy":
@@ -68,23 +73,21 @@ func Run(args, environ []string, stdout, stderr io.Writer, o Options) int {
 			listen = "0.0.0.0:8080"
 		}
 		code, err = j.proxy(listen)
+	case "publish":
+		switch {
+		case p.has("failure"):
+			code, err = j.failureJob()
+		case p.has("local"):
+			code, err = j.later("publish --local")
+		default:
+			code, err = j.publish()
+		}
 	case "config validate":
 		code, err = configValidate(repo, p.has("json"), stdout)
 	case "config show":
 		code, err = configShow(repo, p.has("effective"), p.has("json"), stdout, stderr)
 	default:
-		if name == "publish" && p.has("local") {
-			name += " --local"
-		}
-		if notBuilt[name] {
-			if missing := config.InitProblems(repo); len(missing) > 0 {
-				// 11.4: exit 7 writes one log line.
-				fmt.Fprintln(stderr, "factory: init is not complete; run `factory init`: "+strings.Join(missing, "; "))
-				return exitInitIncomplete
-			}
-		}
-		fmt.Fprintf(stderr, "factory %s: not built yet in Go\n", name)
-		return exitCrash
+		code, err = j.later(name)
 	}
 	if err != nil {
 		var message string
@@ -92,4 +95,17 @@ func Run(args, environ []string, stdout, stderr io.Writer, o Options) int {
 		fmt.Fprintln(stderr, "factory: "+message)
 	}
 	return code
+}
+
+// later answers for a command that is not built.
+func (j *job) later(name string) (int, error) {
+	if notBuilt[name] {
+		if missing := config.InitProblems(j.repo); len(missing) > 0 {
+			// 11.4: exit 7 writes one log line.
+			fmt.Fprintln(j.stderr, "factory: init is not complete; run `factory init`: "+strings.Join(missing, "; "))
+			return exitInitIncomplete, nil
+		}
+	}
+	fmt.Fprintf(j.stderr, "factory %s: not built yet in Go\n", name)
+	return exitCrash, nil
 }

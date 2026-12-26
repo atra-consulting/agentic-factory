@@ -819,7 +819,7 @@ func (x *context) verifyChain(phase string, doc *found, allowOwnOutput bool) (*p
 		}
 		var bad []string
 		for _, p := range commit.Added {
-			own, err := fileOfKind(block, change, kind, p)
+			own, err := FileOfKind(block, change, kind, p)
 			if err != nil {
 				return nil, err
 			}
@@ -849,7 +849,7 @@ func (x *context) ownOutputHead(phase string, doc *found) bool {
 	return ok && slices.Equal(commit.Parents, []string{doc.f("commit")})
 }
 
-func fileOfKind(block *strictjson.Object, change, kind, path string) (bool, error) {
+func FileOfKind(block *strictjson.Object, change, kind, path string) (bool, error) {
 	re, bad := pattern.Compile(roles.Text(block, "spec_change_re"), true)
 	if bad != "" {
 		return false, errors.New("spec_change_re: " + bad)

@@ -92,9 +92,10 @@ func Copy(v any) any {
 }
 
 type parser struct {
-	s     string
-	i     int
-	depth int
+	s       string
+	i       int
+	depth   int
+	lenient bool // as Python json.loads
 }
 
 func syntax(msg string) error { return errors.New("not valid JSON: " + msg) }
@@ -137,6 +138,10 @@ func (p *parser) value() (any, error) {
 	}
 	for _, name := range []string{"NaN", "Infinity", "-Infinity"} {
 		if strings.HasPrefix(rest, name) {
+			if p.lenient {
+				p.i += len(name)
+				return math.NaN(), nil
+			}
 			return nil, errors.New(name + " is not allowed")
 		}
 	}
@@ -192,7 +197,7 @@ func (p *parser) number() (any, error) {
 		return n, nil
 	}
 	f, err := strconv.ParseFloat(text, 64)
-	if math.IsInf(f, 0) || (err != nil && !errors.Is(err, strconv.ErrRange)) {
+	if !p.lenient && math.IsInf(f, 0) || (err != nil && !errors.Is(err, strconv.ErrRange)) {
 		return nil, errors.New("number " + pycompat.Truncate(text, 20) + " is out of range")
 	}
 	return f, nil
@@ -339,7 +344,7 @@ func (p *parser) object() (any, error) {
 		if p.i < len(p.s) && p.s[p.i] == '}' {
 			p.i++
 			// Python reports a duplicate when the object is complete.
-			if found {
+			if found && !p.lenient {
 				return nil, errors.New("duplicate key " + pycompat.Repr(duplicate))
 			}
 			return out, nil
@@ -401,6 +406,23 @@ func Parse(text string) (any, error) {
 	}
 	if err := checkStrings(v, 0); err != nil {
 		return nil, err
+	}
+	return v, nil
+}
+
+// ParseLenient reads one value as Python's json.loads does: NaN, Infinity,
+// duplicate keys (the last one counts) and lone surrogates pass. Only for
+// files that are data and that a rule must still read.
+func ParseLenient(text string) (any, error) {
+	p := &parser{s: text, lenient: true}
+	p.space()
+	v, err := p.value()
+	if err != nil {
+		return nil, err
+	}
+	p.space()
+	if p.i < len(p.s) {
+		return nil, p.errorAt(p.i, "Extra data")
 	}
 	return v, nil
 }

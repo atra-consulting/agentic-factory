@@ -49,6 +49,7 @@ var (
 	PrefixRefusedStems   = list("PREFIX_REFUSED_STEMS")
 	PromptPlaceholders   = list("PROMPT_PLACEHOLDERS")
 	RunnerVars           = list("GITHUB_RUNNER_VARS") // from factory/envcheck.py
+	CoreHarnessPaths     = list("CORE_HARNESS_PATHS")
 )
 
 func object(name string) *strictjson.Object { return data.Value(name).(*strictjson.Object) }

@@ -78,12 +78,24 @@ Ticket #38. The guard gives the same decision, reason, marker fields and `guard.
 - Git redirects to a local bare repository through a `git` script on `PATH`. No program needs a test switch for it.
 - `tests/blackbox/test_guard_parity.py` records what the Python unit tests ask `decide`, `reverify` and `fetch.build`, and replays it on Go. It adds random ticket histories. So Go has no second copy of those tests. When Python goes (ADR-0035), save the recorded cases as Go test data first.
 - Go finds `git` only in absolute `PATH` entries. Python also follows relative ones.
-- `reverify` is ported. `publish`, its caller, is not.
 - The text after "cannot read" in an `in/*.json` error differs: each language words the system error itself.
 - Where Python ends in an uncaught exception, it prints a traceback and Go prints one `factory: ...` line. Both exit 1.
 - Bytes that are not UTF-8 show differently in messages on stderr. Exit codes are the same.
 - `fetch` with an `in/authors.json` that is a symlink loop: Python reads it as missing, Go exits 3.
 - Both programs crash on a login with `_` (GitHub Enterprise Managed Users) when a `group:` role is set.
+
+## Check, Test, Publish and Failure
+
+Ticket #40. Both programs give the same verdict, markers, writes and exit codes on the cases in `tests/blackbox/`. The check matchers that need look-behind or look-ahead are hand-written or rewritten for RE2.
+
+- A relative `--workdir` with a non-empty patch fails in both programs: Git runs in the export and cannot open `out/patch`. The workflows pass absolute paths. Fix both together.
+- Go refuses with exit 3 where Python passes: a damaged entry in `in/base.tar` that Python skips.
+- Go exits 0 where Python crashes: `.claude/settings.json` nested 500 levels or more. Go still reads every level.
+- Go refuses (2 or 3) where Python crashes (1): a bad `in/base.tar` with an empty patch in `publish`, a hunk count of thousands of digits, and a bad key in `in/guard.json`.
+- `run-tests` in Go starts the first executable file of that name on `PATH`. Python tries the next entry when the start fails. A NUL in `test_command` gives 6 in Go and 1 in Python.
+- The words after `cannot start <program>:` in `out/test.log` differ.
+- Both programs print agent text, such as an unknown key of `out/result.json`, to the log without escaping control characters.
+- ADR-0049 (approved, not built) lists three gaps in the patch checks that both programs have.
 
 ## Agent and Model Proxy
 

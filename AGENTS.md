@@ -31,7 +31,7 @@ First slice: GitHub Issues, GitHub, Claude Code and OpenSpec, cloud only. A YouT
 The core is moving from Python 3.12 to Go (ADR-0035, epic #2, tickets #35 to #42 in order).
 
 - **Python in `factory/` is the reference** until Go passes the contract tests. Then it is removed.
-- Go lives in `cmd/factory/` and `internal/` (the command line is `internal/cli`). Ported so far: `--version`, config, markers, file formats, `config show`, `config validate` and the init gate (#36), web requests, both trackers and the GitHub code host (#37), `guard` and `fetch` (#38), `agent` and `proxy` (#39).
+- Go lives in `cmd/factory/` and `internal/` (the command line is `internal/cli`). Ported so far: `--version`, config, markers, file formats, `config show`, `config validate` and the init gate (#36), web requests, both trackers and the GitHub code host (#37), `guard` and `fetch` (#38), `agent` and `proxy` (#39), `check`, `run-tests`, `publish` and `publish --failure` (#40).
 - Port a part only after its outside-in tests in `tests/blackbox/` pass on Python.
 - Add a ported test module to `GO_MODULES` in `scripts/check.sh`.
 - Both programs give the same output, markers, hashes and exit codes. Change behavior in both.

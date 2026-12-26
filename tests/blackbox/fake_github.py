@@ -37,9 +37,12 @@ class FakeGitHub:
                     query = json.loads(body)["query"]
                     route = "graphql comments" if "comments(first" in query else "graphql issue"
                 fake.seen.append(Seen(route, self.headers.get("Authorization"), body))
-                if route not in fake.routes:
+                # A route ending in `*` serves every route with that start.
+                key = route if route in fake.routes else next(
+                    (k for k in fake.routes if k.endswith("*") and route.startswith(k[:-1])), route)
+                if key not in fake.routes:
                     fake.unknown.append(route)
-                status, data, headers = fake.routes.get(route, (404, b'{"message": "Not Found"}', {}))
+                status, data, headers = fake.routes.get(key, (404, b'{"message": "Not Found"}', {}))
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(data)))

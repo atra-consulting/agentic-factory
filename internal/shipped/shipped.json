@@ -406,6 +406,24 @@
   "speckit": ".specify",
   "bmad": "_bmad"
  },
+ "CORE_HARNESS_PATHS": [
+  "(^|/)agents(\\.override)?\\.md$",
+  "(^|/)\\.agents/",
+  "(^|/)claude(\\.local)?\\.md$",
+  "(^|/)gemini\\.md$",
+  "(^|/)\\.claude/",
+  "(^|/)\\.mcp\\.json$",
+  "(^|/)\\.cursor/",
+  "(^|/)\\.cursorrules$",
+  "(^|/)\\.windsurfrules$",
+  "(^|/)\\.codex/",
+  "(^|/)\\.gemini/",
+  "(^|/)opencode\\.json$",
+  "(^|/)\\.opencode/",
+  "(^|/)\\.windsurf/",
+  "(^|/)\\.clinerules",
+  "(^|/)\\.kiro/"
+ ],
  "GITHUB_RUNNER_VARS": [
   "CI",
   "GITHUB_ACTION",
