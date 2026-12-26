@@ -297,6 +297,41 @@ class AgentTest(BlackBoxTest):
         self.assertExit(self.agent(), 1)
         self.assertEqual(self.calls(), [])
 
+    def test_a_git_folder_the_harness_makes_means_no_patch(self):  # ADR-0045
+        self.tar()
+        for name in ("sub/.git/config", ".Git/config", "a/b/git~1"):
+            with self.subTest(name):
+                self.inputs()
+                self.plan(answer({"kind": "spec", "assumptions": []}), files={name: "x\n", "README.md": "new\n"})
+                result = self.agent()
+                self.assertExit(result, 3)
+                self.assertIn("export: Git folder ", result.err)
+                self.assertEqual(sorted(p.name for p in (self.work / "out").iterdir()), ["harness.json"])
+
+    def test_a_replaced_or_unreadable_export_means_no_patch(self):  # ADR-0045
+        self.tar()
+        for name, child, why in (
+            ("link", 'd="$PWD"; cd ..; mv "$d" moved; mkdir -p moved/sub/.git; ln -s moved "$d"', "not a folder"),
+            ("file", 'd="$PWD"; cd ..; mv "$d" moved; echo x > "$d"', "not a folder"),
+            ("locked", "mkdir locked; chmod 000 locked", "cannot read a folder"),
+        ):
+            if name == "locked" and os.geteuid() == 0:
+                continue  # root reads every folder
+            with self.subTest(name):
+                self.inputs()
+                self.plan(answer({"kind": "spec", "assumptions": []}), child=child)
+                result = self.agent()
+                self.assertExit(result, 3)
+                self.assertIn(f"export: {why}\n", result.err)
+                self.assertFalse((self.work / "out" / "patch").exists())
+
+    def test_the_other_git_files_are_allowed(self):
+        self.inputs()
+        self.tar({".gitignore": ("*.log\n", 0o644), ".gitattributes": ("* text\n", 0o644),
+                  ".gitmodules": ("", 0o644), ".github/x.yml": ("x\n", 0o644)})
+        self.plan(answer({"kind": "spec", "assumptions": []}))
+        self.assertExit(self.agent(), 0)
+
     def test_bad_archives_reach_no_model(self):
         def link(name, target, kind=tarfile.SYMTYPE):
             info = tarfile.TarInfo(f"example-org-example-repo-abc1234/{name}")
@@ -320,6 +355,13 @@ class AgentTest(BlackBoxTest):
             "hard link": [link("h", "example-org-example-repo-abc1234/README.md", tarfile.LNKTYPE)],
             "fifo": [entry("example-org-example-repo-abc1234/p", tarfile.FIFOTYPE)],
             "device": [entry("example-org-example-repo-abc1234/d", tarfile.CHRTYPE)],
+            "git folder": [entry("example-org-example-repo-abc1234/sub/.git", tarfile.DIRTYPE)],
+            "git file, other case": [entry("example-org-example-repo-abc1234/.GiT")],
+            "git link": [link(".git", "README.md")],
+            "git on Windows": [entry("example-org-example-repo-abc1234/.git. ./config")],
+            "git short name": [entry("example-org-example-repo-abc1234/GIT~1/config")],
+            "git on macOS": [entry("example-org-example-repo-abc1234/.g\u200cit/config")],
+            "git stream": [entry("example-org-example-repo-abc1234/.git::$INDEX_ALLOCATION/config")],
         }.items():
             with self.subTest(name):
                 self.inputs()

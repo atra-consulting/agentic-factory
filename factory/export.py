@@ -7,6 +7,7 @@ patch apply to a fresh export).
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import tarfile
 from pathlib import Path, PurePosixPath
@@ -19,6 +20,33 @@ MAX_EXPORT_FILES = 200_000
 
 def _fail(code: Exit, message: str) -> FactoryExit:
     return FactoryExit(code, message)
+
+
+# --- Git folders (ADR-0045) --------------------------------------------------------
+
+HFS_IGNORED = re.compile("[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]")
+
+
+def is_git_name(part: str) -> bool:
+    """A name that is `.git` on Linux, macOS or Windows. Git would read its config."""
+    name = HFS_IGNORED.sub("", part).split(":", 1)[0].rstrip(". ")
+    return name.isascii() and name.lower() in (".git", "git~1")
+
+
+def check_no_git(root: Path) -> None:
+    """Refuse a Git entry anywhere below `root`. A folder we cannot read fails."""
+    def stop(exc: OSError) -> None:
+        raise _fail(Exit.CHECK_FAILED, "export: cannot read a folder") from None
+
+    # Git follows a link here, and the walk must search what Git reads.
+    if root.is_symlink() or not root.is_dir():
+        raise _fail(Exit.CHECK_FAILED, "export: not a folder")
+
+    hits = []
+    for folder, dirs, files in os.walk(root, onerror=stop):  # does not follow links
+        hits += [os.path.relpath(os.path.join(folder, n), root) for n in dirs + files if is_git_name(n)]
+    if hits:
+        raise _fail(Exit.CHECK_FAILED, f"export: Git folder {min(hits)!r}")
 
 
 # --- unpack ------------------------------------------------------------------------
@@ -47,6 +75,8 @@ def unpack(tar_path: Path, dest: Path) -> int:
                     raise _fail(Exit.CHECK_FAILED, "in/base.tar: more than one top folder")
                 if len(parts) == 1:
                     continue  # the top folder itself
+                if any(is_git_name(p) for p in parts[1:]):
+                    raise _fail(Exit.CHECK_FAILED, f"in/base.tar: Git folder {m.name!r}")
                 if not (m.isfile() or m.isdir() or m.issym()):
                     raise _fail(Exit.CHECK_FAILED, f"in/base.tar: unsupported entry {m.name!r}")
                 count += 1

@@ -51,6 +51,56 @@ func (c *counter) Read(p []byte) (int, error) {
 	return n, err
 }
 
+// hfsIgnored are the characters HFS+ ignores in a name.
+func hfsIgnored(r rune) bool {
+	return r >= 0x200c && r <= 0x200f || r >= 0x202a && r <= 0x202e || r >= 0x206a && r <= 0x206f || r == 0xfeff
+}
+
+// isGitName says whether a name is `.git` on Linux, macOS or Windows. Git
+// would read its config (ADR-0045). Only ASCII letters change case, as Python.
+func isGitName(part string) bool {
+	name, _, _ := strings.Cut(strings.Map(func(r rune) rune {
+		switch {
+		case hfsIgnored(r):
+			return -1
+		case r >= 'A' && r <= 'Z':
+			return r + 'a' - 'A'
+		}
+		return r
+	}, part), ":")
+	name = strings.TrimRight(name, ". ")
+	return name == ".git" || name == "git~1"
+}
+
+// CheckNoGit refuses a Git entry anywhere below root. A folder it cannot read fails.
+func CheckNoGit(root string) error {
+	// Git follows a link here, and the walk must search what Git reads.
+	if info, err := os.Lstat(root); err != nil || !info.IsDir() {
+		return exits.Fail(exits.CheckFailed, "export: not a folder")
+	}
+	var hits []string
+	err := filepath.WalkDir(root, func(name string, _ fs.DirEntry, err error) error {
+		if err != nil {
+			return exits.Fail(exits.CheckFailed, "export: cannot read a folder")
+		}
+		if name != root && isGitName(filepath.Base(name)) {
+			rel, err := filepath.Rel(root, name)
+			if err != nil {
+				return err
+			}
+			hits = append(hits, rel)
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	if len(hits) > 0 {
+		return exits.Fail(exits.CheckFailed, "export: Git folder %s", pycompat.Repr(slices.Min(hits)))
+	}
+	return nil
+}
+
 // list reads the archive and applies the checks that need no file system.
 func list(file io.Reader) (members []member, count int, err error) {
 	source := &counter{r: file}
@@ -94,6 +144,9 @@ func list(file io.Reader) (members []member, count int, err error) {
 		}
 		if len(p) == 1 {
 			continue
+		}
+		if slices.ContainsFunc(p[1:], isGitName) {
+			return nil, 0, bad("Git folder %s", pycompat.Repr(header.Name))
 		}
 		switch header.Typeflag {
 		case tar.TypeReg, tar.TypeDir, tar.TypeSymlink, tar.TypeCont, tar.TypeGNUSparse:

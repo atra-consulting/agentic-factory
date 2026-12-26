@@ -1,6 +1,6 @@
 # ADR-0045: The Export and the Patch Step Allow No Git Folder
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-25
 - **Design source:** `docs/factory/02a-slice-lifecycle.md`, section 6.7
 - **First slice:** yes
@@ -23,7 +23,8 @@ We refuse every `.git` entry, in the archive and in the worktree.
 
 ## Consequences
 
-- No config from the export or from the harness reaches Git.
+- No config from the export reaches Git.
+- **Not covered**, found while building: a harness that runs shell commands can edit the outside Git folder next to the export. Its config and exclude list then reach Git. A process that outlives the harness can also add a `.git` folder after the check. The check step still refuses the gitlink.
 - A run fails when a harness or a test tool makes a repository inside the export. Today such a run succeeds and silently drops those files.
 - The names go further than Linux needs. A patch may later be checked out on macOS or Windows.
 - Rejected: deleting the `.git` folder before Git runs. It changes the input without saying so.

@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Callable, Mapping
 
 from factory import config, dod, envcheck, intake, jsonio, prompt, runfiles
-from factory.export import Git, unpack
+from factory.export import Git, check_no_git, unpack
 from factory.exits import Exit, FactoryExit
 from factory.harness import claude_code
 
@@ -139,12 +139,19 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
                 f"{last.turns} turns, {len(last.denials)} denials")
             if last.is_error and not final:
                 break
-        patch = git.patch(tree)
+        try:
+            check_no_git(export)  # ADR-0045: before Git reads the tree again
+        except FactoryExit as exc:
+            refused, patch = exc, None
+        else:
+            refused, patch = None, git.patch(tree)
 
         harness_doc = {"version": 1, "harness": "claude-code", "harness_version": got,
                        "tested_version": claude_code.TESTED_VERSION, "mode": mode,
                        "tools": list(plan.allowed), "dropped_tools": list(plan.dropped), "calls": calls}
         _write(outdir / "harness.json", jsonio.dumps(harness_doc).encode("utf-8"))
+        if refused is not None:
+            raise refused
         _write(outdir / "patch", patch)
         if last is None or last.is_error:
             raise _fail(Exit.CHECK_FAILED, "the harness call failed")
