@@ -9,7 +9,7 @@
 
 ## Context
 
-`publish` runs on `!failure() && !cancelled() && needs.guard.outputs.proceed == 'true'`. It asks that no job failed, not that `check` and `test` passed. A job that reaches its time limit is `cancelled`, and `failure()` is then false (ADR-0047, checked on a runner). So a timed-out `test` job may not stop `publish`. `publish` reads no test result, yet it opens the pull request with the status "factory checks and tests passed". This is read from the workflow and the code. It is not yet seen on a runner.
+`publish` runs on `!failure() && !cancelled() && needs.guard.outputs.proceed == 'true'`. It asks that no job failed, not that `check` and `test` passed. A job that reaches its time limit is `cancelled`, and `failure()` is then false (ADR-0047, checked on a runner). So a timed-out `test` job does not stop `publish` (checked below). `publish` reads no test result, yet it opens the pull request with the status "factory checks and tests passed".
 
 ## Decision
 
@@ -46,14 +46,17 @@ Only the workflow template changes. The programs do not.
 
 ## Check on a Runner
 
-Not done. It must be done before approval is acted on, because the second rule depends on it. Run a temporary workflow where a needed job reaches its `timeout-minutes`, then record:
+Checked on 2026-12-26 with a temporary workflow on `ubuntu-24.04`. Stand-in jobs played the factory jobs: one succeeded, one was skipped, and one reached `timeout-minutes: 1`.
 
-- whether a job with the old `publish` condition runs,
-- the value of `needs.<job>.result`,
-- whether `cancelled()` is false, so that the new `failure` condition runs,
-- that a run canceled by a person runs neither job.
+| Condition | A needed job timed out | A person canceled the run |
+|---|---|---|
+| Old `publish`, the timed-out job is `test` | **ran** | did not run |
+| Old `publish`, an earlier job timed out, so the next was skipped | **ran** | did not run |
+| New `publish` | did not run | did not run |
+| Old `failure`, `if: failure()` | did not run | did not run |
+| New `failure` | ran | did not run |
 
-If `cancelled()` turns out true, the old condition is safe, and the `failure` rule needs another form.
+The new `publish` condition also ran when `test` was skipped and `check` succeeded. The timed-out job's result was `cancelled`. The job after it was `skipped`.
 
 ## Open Questions
 
