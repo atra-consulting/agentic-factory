@@ -132,7 +132,7 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
                 done = {"spec": "spec", "plan": "plan", "build": "build"}[phase]
                 text += prompt.RESULT_INSTRUCTION.replace("{done}", done)
             cmd = claude_code.build_command(plan, cfg["harness"]["model"], schema if final else None,
-                                            cfg.get("forbidden_flags", ()))
+                                            _flags(cfg))
             last = harness_run(cmd, text, str(export), env, timeout)
             calls.append(last.record())
             log(f"harness call {i + 1}/{len(templates)}: exit {last.exit_code}, "
@@ -153,6 +153,11 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
     return Exit.OK
+
+
+def _flags(cfg: dict) -> list:
+    """The flags the project forbids for the running harness."""
+    return cfg.get("forbidden_flags", {}).get("claude-code", [])
 
 
 def _run_intent(cfg: dict, repo: Path, workdir: Path, environ: Mapping[str, str], ticket: dict, block_cfg: dict,
@@ -188,7 +193,7 @@ def _run_intent(cfg: dict, repo: Path, workdir: Path, environ: Mapping[str, str]
                 log(f"warning: Claude Code {got} differs from the pinned {cfg['harness']['version']}")
             plan = claude_code.map_tools((), "", "read_only", EGRESS_CLOSED)
             schema = prompt.assess_schema(cfg["caps"]["max_question_chars"])
-            cmd = claude_code.build_command(plan, cfg["harness"]["model"], schema, cfg.get("forbidden_flags", ()))
+            cmd = claude_code.build_command(plan, cfg["harness"]["model"], schema, _flags(cfg))
             run = harness_run(cmd, prompt.intent_review_prompt(section, dod_text), str(cwd), env,
                               int(cfg["caps"]["step_minutes"]) * 60)
             calls.append(run.record())

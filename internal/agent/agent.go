@@ -78,9 +78,16 @@ func number(o *object, key string) int {
 	return 0
 }
 
-// flags are the names that the adapter refuses besides the shipped ones. As in
-// Python, they are the keys of `forbidden_flags`.
-func (r *run) flags() []string { return section(r.cfg, "forbidden_flags").Keys }
+// flags are the flags the project forbids for the running harness.
+func (r *run) flags() []string {
+	var out []string
+	list, _ := section(r.cfg, "forbidden_flags").Value("claude-code").([]any)
+	for _, flag := range list {
+		name, _ := flag.(string) // the config check allows strings only
+		out = append(out, name)
+	}
+	return out
+}
 
 func (r *run) harnessEnv(home string) (map[string]string, string, error) {
 	env, err := claudecode.BuildEnv(envcheck.ChildEnv(r.Env), home, r.token, r.modelURL,
