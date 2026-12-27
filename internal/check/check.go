@@ -262,6 +262,9 @@ func (x *evaluation) result() {
 			x.fail("spec_plan_scope", "a questions result must come with an empty patch")
 		}
 	}
+	if kind == "build" && len(x.Patch) == 0 {
+		x.fail("build_scope", "a build result needs a patch that changes a file")
+	}
 	if change := res.Value("change"); change != nil && change != x.change {
 		x.fail("result_schema", "change differs from the guard's change name")
 	}
@@ -295,6 +298,12 @@ func (x *evaluation) patchShape(changes []patch.FileChange) {
 				}
 				x.fail("patch_validation", ch.Path+": "+kind)
 			}
+		}
+		if ch.Status == "added" && ch.OldMode != "" {
+			x.fail("patch_validation", ch.Path+": an added file has an old mode")
+		}
+		if ch.Status == "deleted" && ch.NewMode != "" {
+			x.fail("patch_validation", ch.Path+": a deleted file has a new mode")
 		}
 		if ch.NewMode == "100755" && ch.OldMode != "100755" {
 			x.fail("patch_validation", ch.Path+": new executable bit")

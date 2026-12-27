@@ -213,6 +213,30 @@ func (r *Repo) Commit(sha string) (guard.Commit, error) {
 	return c, nil
 }
 
+// Change is one file a commit changes: its status letter and both modes.
+type Change struct{ Status, OldMode, NewMode, Path string }
+
+// Changes are the files a one-parent commit changes.
+func (r *Repo) Changes(sha string) ([]Change, error) {
+	if err := checkSHA(sha); err != nil {
+		return nil, err
+	}
+	out, err := r.git("diff-tree", "-r", "-z", "--no-commit-id", "--no-renames", "--raw", sha+"^", sha)
+	if err != nil {
+		return nil, err
+	}
+	var changes []Change
+	parts := strings.Split(string(out), "\x00")
+	for i := 0; i+1 < len(parts); i += 2 {
+		head := strings.Split(strings.TrimPrefix(parts[i], ":"), " ")
+		if len(head) != 5 {
+			return nil, &Error{"diff-tree returned an unknown line"}
+		}
+		changes = append(changes, Change{head[4], head[0], head[1], parts[i+1]})
+	}
+	return changes, nil
+}
+
 // FilesHash is markers.FilesHash over paths at sha. ok is false if any path is
 // not a regular file or has a name the hash cannot hold.
 func (r *Repo) FilesHash(sha string, paths []string) (hash string, ok bool, err error) {

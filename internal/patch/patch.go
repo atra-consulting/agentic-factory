@@ -87,6 +87,10 @@ func pathFromHeader(line string) (string, error) {
 	if rest != "a/"+p+" b/"+p {
 		return "", fail("diff header names two paths: %s", pycompat.Repr(line))
 	}
+	// Git ends a name at a TAB or CR: it would change another file than the one checked (ADR-0049).
+	if strings.ContainsFunc(p, unicode.IsControl) {
+		return "", fail("control character in path %s", pycompat.Repr(p))
+	}
 	return p, nil
 }
 

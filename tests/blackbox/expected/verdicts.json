@@ -23,12 +23,17 @@
    "failures": []
   }
  },
- "clean empty build": {
-  "exit": 0,
+ "empty build": {
+  "exit": 3,
   "verdict": {
    "version": 1,
-   "ok": true,
-   "failures": []
+   "ok": false,
+   "failures": [
+    {
+     "check": "build_scope",
+     "detail": "a build result needs a patch that changes a file"
+    }
+   ]
   }
  },
  "spec writes a plan file": {
@@ -673,6 +678,147 @@
      "detail": "the patch does not apply to a fresh export: "
     }
    ]
+  }
+ },
+ "control tab in path": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: control character in path 'package.json\\t.ok'"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "control cr in path": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: control character in path 'package.json\\r.ok'"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "control vt in path": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: control character in path 'package.json\\x0b.ok'"
+    }
+   ]
+  }
+ },
+ "control del in path": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: control character in path 'package.json\\x7f.ok'"
+    }
+   ]
+  }
+ },
+ "control nel in path": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: control character in path 'package.json\\x85.ok'"
+    }
+   ]
+  }
+ },
+ "added with old mode lines": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "src/x: an added file has an old mode"
+    }
+   ]
+  }
+ },
+ "added with old mode 100644": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "src/x: an added file has an old mode"
+    }
+   ]
+  }
+ },
+ "added with index mode": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "src/x: an added file has an old mode"
+    }
+   ]
+  }
+ },
+ "deleted with new mode": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "src/x: a deleted file has a new mode"
+    }
+   ]
+  }
+ },
+ "empty added file": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "executable stays": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
   }
  },
  "rendered 0": {

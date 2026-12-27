@@ -65,6 +65,7 @@ def raw(path: str, *extra: str, lines=("x",)) -> bytes:
 
 
 NEW = "new file mode 100644"
+SOME = adds({"src/new.py": "x = 1\n"})  # a build needs a patch that changes a file
 RENDERED = [
     "<!-- hidden -->", "<b>bold</b>", "a <script src=x>", "< div >", "</p>", "<?php x", "<!DOCTYPE html>",
     "a < b and b > c", "x <5> y", "<br/>", "> <table", "- <div", "1. <p", "<a\nhref='x'>",
@@ -118,7 +119,7 @@ def cases() -> dict:
     add("clean spec", patch=adds(SPEC))
     add("clean plan", phase="plan", patch=adds({f"{CH}/design.md": "d\n", f"{CH}/tasks.md": "- [ ] a\n"}))
     add("clean build", phase="build", patch=adds({"src/new.py": "x = 1\n"}))
-    add("clean empty build", phase="build", patch=b"")
+    add("empty build", phase="build", patch=b"")
 
     # Scope.
     add("spec writes a plan file", patch=adds(SPEC | {f"{CH}/design.md": "x\n"}))
@@ -170,6 +171,23 @@ def cases() -> dict:
                        ("bad hunk line", raw("x", NEW).replace(b"+x", b"*x")),
                        ("empty hunk", f"{header}\n{NEW}\n--- /dev/null\n+++ b/x\n@@ -0,0 +0,0 @@\nmore\n".encode())):
         add(f"patch {name}", phase="build", patch=data)
+
+    # ADR-0049: read a patch as Git does.
+    for name, char in (("tab", "\t"), ("cr", "\r"), ("vt", "\x0b"), ("del", "\x7f"), ("nel", "\x85")):
+        add(f"control {name} in path", phase="build", patch=raw(f"package.json{char}.ok", NEW))
+    x, header = "x = 1\n", "diff --git a/src/x b/src/x"
+    zero, one = "0" * 40, "1" * 40
+    add("added with old mode lines", phase="build",
+        patch=raw("src/x", "old mode 100755", "new mode 100755", "new file mode 100755"))
+    add("added with old mode 100644", phase="build", patch=raw("src/x", "old mode 100644", NEW))
+    add("added with index mode", phase="build", patch=raw("src/x", NEW, f"index {zero}..{one} 100755"))
+    add("deleted with new mode", phase="build",
+        patch=f"{header}\ndeleted file mode 100644\nnew mode 100644\n--- a/src/x\n+++ /dev/null\n"
+              f"@@ -1 +0,0 @@\n-{x}".encode(), base={"src/x": x})
+    add("empty added file", phase="build", patch=edit(put("src/empty.py", "")))
+    add("executable stays", phase="build",
+        patch=f"{header}\nindex {one}..{one} 100755\n--- a/src/x\n+++ b/src/x\n@@ -1 +1 @@\n-{x}+y\n".encode(),
+        base={"src/x": x})
 
     # Content.
     for i, text in enumerate(RENDERED):
@@ -240,15 +258,15 @@ def cases() -> dict:
     # Test command.
     for i, command in enumerate(("", "   ", "make test; rm x", "make 'a b'", "sh run.sh", "/usr/bin/env make",
                                  "python -c x", "node --eval x", "make test -r", "make test")):
-        add(f"test command {i}", phase="build", patch=b"", cfg={"test_command": command})
+        add(f"test command {i}", phase="build", patch=SOME, cfg={"test_command": command})
 
     # Harness settings in the export.
     for name, text in SETTINGS:
-        add(f"settings {name}", phase="build", patch=b"", base={".claude/settings.json": text})
-    add("settings local, nested, other case", phase="build", patch=b"",
+        add(f"settings {name}", phase="build", patch=SOME, base={".claude/settings.json": text})
+    add("settings local, nested, other case", phase="build", patch=SOME,
         base={"a/.Claude/Settings.Local.JSON": '"dangerously"', "a/claude/settings.json": '"dangerously"'})
-    add("settings link", phase="build", patch=b"", links=((".claude/settings.json", "x"),))
-    add("settings too large", phase="build", patch=b"", base={".claude/settings.json": " " * 1_000_001})
+    add("settings link", phase="build", patch=SOME, links=((".claude/settings.json", "x"),))
+    add("settings too large", phase="build", patch=SOME, base={".claude/settings.json": " " * 1_000_001})
     return out
 
 
@@ -315,13 +333,16 @@ class CheckTest(CheckFixture):
         def failed(name):
             return {f["check"] for f in expected[name]["verdict"]["failures"]}
 
-        for name in ("clean spec", "clean plan", "clean build", "clean empty build", "tasks checked off", "questions",
+        for name in ("clean spec", "clean plan", "clean build", "empty added file", "executable stays", "tasks checked off", "questions",
                      "intent ready", "copies the ticket", "settings fine.json", "settings dup-safe.json"):
             self.assertEqual((name, failed(name)), (name, set()))
         for name, check in (("spec touches code", "protected_paths"), ("tasks reworded", "build_scope"),
                             ("symlink", "patch_validation"), ("secret 0", "secret_scan"),
                             ("rendered 0", "rendered_content"), ("posted 0", "posted_text"),
-                            ("line 0", "invisible_characters"), ("copies a base file", "posted_text"),
+                            ("line 0", "invisible_characters"),
+                            ("empty build", "build_scope"), ("control tab in path", "patch_validation"),
+                            ("control cr in path", "patch_validation"), ("added with old mode lines", "patch_validation"),
+                            ("added with index mode", "patch_validation"), ("deleted with new mode", "patch_validation"), ("copies a base file", "posted_text"),
                             ("patch garbage", "patch_validation"), ("settings bom.json", "harness_config_scan")):
             if name == "spec touches code":
                 check = "spec_plan_scope"

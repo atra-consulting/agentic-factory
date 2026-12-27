@@ -23,6 +23,7 @@ from typing import Any, Callable, Mapping
 from factory import (agent, check, config, effects, envcheck, export, guard, guard_cmd, intake, jsonio, markers,
                      runfiles, snapshot, trackers)
 from factory.exits import Exit, FactoryExit
+from factory.patch import FileChange, parse
 
 REVIEW_STATE = {"spec": "spec_review", "plan": "plan_review", "build": "code_review"}
 STATUS_TEXT = "factory checks and tests passed"  # publish runs only after the test job passed (11.4)
@@ -59,6 +60,17 @@ def items_text(result: dict) -> str:
         lines.append("Assumptions:")
         lines += [f"- {a['id']}: {a['text']}" for a in result["assumptions"]]
     return "\n".join(lines)
+
+
+def commit_differs(changes: list[FileChange], commit: set[tuple[str, str, str, str]]) -> list[str]:
+    """The paths where a commit and the parsed patch differ in change kind or mode (ADR-0049)."""
+    none = "000000"
+    want = set()
+    for ch in changes:
+        old = none if ch.status == "added" else ch.old_mode
+        new = none if ch.status == "deleted" else ch.new_mode
+        want.add((ch.status[0].upper(), str(old), str(new), ch.path))
+    return sorted({row[3] for row in want ^ commit})
 
 
 def _round(snap: guard.Snapshot, phase: str, bot: str) -> int:
@@ -156,6 +168,8 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
     message = f"factory: {phase} for ticket {key}\n\nRun {run_id}, run key {gdoc['runkey']}.\n"
     sha = src.repo.commit_patch(parent, patch, message, at=int(now()))
     commit = src.repo.commit(sha)
+    if differs := commit_differs(parse(patch), src.repo.changes(sha)):
+        raise FactoryExit(Exit.CHECK_FAILED, "the commit does not match the patch: " + ", ".join(differs[:5]))
     fields = dict(base_fields)
     if phase in ("spec", "plan"):
         if commit.changed or not commit.added:

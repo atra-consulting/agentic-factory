@@ -8,6 +8,7 @@ guesses.
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
 HEX40 = r"[0-9a-f]{40}"
@@ -43,6 +44,9 @@ def _path_from_header(line: str) -> str:
     p = rest[2:2 + n // 2]
     if rest != f"a/{p} b/{p}":
         raise PatchError(f"diff header names two paths: {line!r}")
+    # Git ends a name at a TAB or CR: it would change another file than the one checked (ADR-0049).
+    if any(unicodedata.category(c) == "Cc" for c in p):
+        raise PatchError(f"control character in path {p!r}")
     return p
 
 

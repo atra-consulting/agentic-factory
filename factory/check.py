@@ -223,6 +223,8 @@ def _row_result(inp: Inputs, r: Report, phase: str) -> None:
             r.fail("result_schema", f"{len(res['questions'])} questions; the cap is {ph.get('max_questions')}")
         if inp.patch:
             r.fail("spec_plan_scope", "a questions result must come with an empty patch")
+    if res["kind"] == "build" and not inp.patch:
+        r.fail("build_scope", "a build result needs a patch that changes a file")
     if res.get("change") not in (None, inp.guard["change"]):
         r.fail("result_schema", "change differs from the guard's change name")
 
@@ -241,6 +243,10 @@ def _row_patch_shape(inp: Inputs, r: Report, changes: list[FileChange]) -> None:
             if mode is not None and mode not in ALLOWED_MODES:
                 kind = {"120000": "symlink", "160000": "submodule"}.get(mode, f"mode {mode}")
                 r.fail("patch_validation", f"{ch.path}: {kind}")
+        if ch.status == "added" and ch.old_mode is not None:
+            r.fail("patch_validation", f"{ch.path}: an added file has an old mode")
+        if ch.status == "deleted" and ch.new_mode is not None:
+            r.fail("patch_validation", f"{ch.path}: a deleted file has a new mode")
         if ch.new_mode == "100755" and ch.old_mode != "100755":
             r.fail("patch_validation", f"{ch.path}: new executable bit")
     if inp.apply_error:

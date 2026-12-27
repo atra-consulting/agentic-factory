@@ -316,6 +316,69 @@ class PublishTest(test_guard.GuardFixture):
         self.assertNotIn(GIT, result.err)
         self.assertEqual((self.writes_now(), self.head()), ([], head))
 
+    # --- ADR-0049: the commit holds what the parsed patch says -----------------------
+
+    def build_run(self) -> str:
+        """A ticket up to the build run. The build may change `app.py`."""
+        self.project(test_guard.slice_config() | {"build_paths": ["^app\\.py$", "^src/"]})
+        self.intent_run()
+        self.start("78")
+        self.agent({"version": 1, "kind": "spec", "change": "7"},
+                   jobfiles.adds({f"{CH}/.openspec.yaml": "schema: spec-driven\n", f"{CH}/proposal.md": "# P\n"}))
+        self.assertExit(self.publish(), 0)
+        self.person(1001, "plan")
+        self.start("79")
+        self.agent({"version": 1, "kind": "plan", "change": "7"}, jobfiles.adds({f"{CH}/tasks.md": "- [ ] Save\n"}))
+        self.assertExit(self.publish(), 0)
+        self.person(1002, "build")
+        self.assertEqual(self.start("80")["phase"], "build")
+        return self.head()
+
+    def assert_commit_refused(self, patch: bytes) -> None:
+        head = self.build_run()
+        self.agent({"version": 1, "kind": "build"}, patch)
+        self.assertExit(self.factory("--repo", str(self.repo), "check", "--workdir", str(self.work)), 0)
+        result = self.publish()
+        self.assertExit(result, 3)
+        self.assertIn("factory: the commit does not match the patch: app.py\n", result.err)
+        self.assertEqual((self.writes_now(), self.head()), ([], head))
+
+    def app_patch(self, header: str, new: str) -> bytes:
+        return (f"diff --git a/app.py b/app.py\n{header}--- a/app.py\n+++ b/app.py\n@@ -1 +1 @@\n"
+                f"-print('hi')\n+{new}\n").encode()
+
+    def test_a_claimed_executable_mode_is_refused(self):
+        # The check sees 100755 to 100755. Git adds the executable bit to a 100644 file.
+        self.assert_commit_refused(self.app_patch("old mode 100755\nnew mode 100755\n", "print(2)"))
+
+    def test_a_patch_that_changes_nothing_is_refused(self):
+        self.assert_commit_refused(self.app_patch(f"index {'1' * 40}..{'1' * 40} 100644\n", "print('hi')"))
+
+    def test_a_quote_in_a_header_path_is_not_pushed(self):
+        # Without hunks Git takes the shorter name after the quote. The parser keeps the long one.
+        head = self.build_run()
+        self.agent({"version": 1, "kind": "build"},
+                   b'diff --git a/src/t "b/src/t" b/src/t "b/src/t"\nnew file mode 100644\n')
+        result = self.publish()
+        self.assertExit(result, 3)
+        self.assertIn("factory: the commit does not match the patch: src/t", result.err)
+        self.assertEqual((self.writes_now(), self.head()), ([], head))
+
+    def test_an_empty_build_is_refused(self):
+        head = self.build_run()
+        self.agent({"version": 1, "kind": "build"})
+        result = self.publish()
+        self.assertExit(result, 3)
+        self.assertIn("factory publish: check failed: build_scope: a build result needs a patch", result.err)
+        self.assertEqual((self.writes_now(), self.head()), ([], head))
+
+    def test_a_build_that_edits_and_deletes_is_published(self):
+        self.build_run()
+        self.agent({"version": 1, "kind": "build"}, jobfiles.make_patch(
+            lambda root: ((root / "app.py").unlink(), jobfiles.write(root, "src/a b.py", ""),
+                          jobfiles.write(root, "src/new.py", "x\n")), base={"app.py": "print('hi')\n"}))
+        self.assertExit(self.publish(), 0)
+
     def test_missing_outputs(self):
         self.start()
         self.agent(READY)

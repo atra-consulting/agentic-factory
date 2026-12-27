@@ -99,6 +99,19 @@ class GitRepo:
                 (added if status == "A" else changed).append(path)
         return Commit(sha, parents, tuple(added), tuple(changed))
 
+    def changes(self, sha: str) -> set[tuple[str, str, str, str]]:
+        """(status letter, old mode, new mode, path) of each file a one-parent commit changes."""
+        if not SHA.fullmatch(sha):
+            raise ValueError(sha)
+        out = self._git("diff-tree", "-r", "-z", "--no-commit-id", "--no-renames", "--raw",
+                        f"{sha}^", sha).decode("utf-8", "surrogateescape")
+        parts = out.split("\0")
+        rows = set()
+        for head, path in zip(parts[0::2], parts[1::2]):
+            old_mode, new_mode, _, _, status = head.removeprefix(":").split(" ")
+            rows.add((status, old_mode, new_mode, path))
+        return rows
+
     def files_hash(self, sha: str, paths: Sequence[str]) -> str | None:
         """markers.files_hash over `paths` at `sha`. None if any is not a regular file."""
         rows = []

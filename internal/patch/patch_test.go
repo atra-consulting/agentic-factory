@@ -39,3 +39,12 @@ func TestParseRefuses(t *testing.T) {
 		}
 	}
 }
+
+func TestParseRefusesAControlCharacterInAPath(t *testing.T) {
+	for _, c := range []string{"\t", "\r", "\x0b", "\x7f", "\u0085"} {
+		data := "diff --git a/x" + c + "y b/x" + c + "y\nnew file mode 100644\n"
+		if _, err := Parse([]byte(data)); err == nil || !strings.HasPrefix(err.Error(), "control character in path ") {
+			t.Errorf("%q: got %v", c, err)
+		}
+	}
+}
