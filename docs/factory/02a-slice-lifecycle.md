@@ -139,7 +139,7 @@ Full detail in [10](02b-slice-runtime.md#10-sdd-framework-encapsulation). A fram
 - **Choice:** publish takes the base, spec and plan commit SHAs from its own guard re-run, never from a branch name. It re-checks the approval right before the push.
 - **Choice:** before the push, publish checks that the ticket is still in the source state of the run.
 - **Choice: patch format.** `git diff --binary --full-index` against the input commit. Renames and mode changes only inside `build_paths`; new executable bits still fail. Size cap: `caps.max_patch_bytes`.
-- **Choice:** publish validates the parsed patch before it applies it: paths, modes, no symlinks, no binary hunks. It applies with hooks off, `core.symlinks=false` and no textconv. Then it re-runs every check in [12.8](02b-slice-runtime.md#128-deterministic-checks).
+- **Choice:** publish validates the parsed patch before it applies it: paths, modes, no symlinks, no binary hunks. It applies with hooks off, `core.symlinks=false` and no textconv. Then it re-runs every check in [12.8](02b-slice-runtime.md#128-deterministic-checks). Before the push, it compares the paths and modes of its commit with the parsed patch. A difference fails the check.
 - **Choice: publish effect order.** Push the branch with a lease. In build runs, open the PR, or find it by head branch. Post the result marker with the file links. Move the state last. A re-run force-pushes with a lease against the observed head and reuses the PR. A branch or PR without a marker is a hint only.
 
 ## 7. Lifecycle and Gates

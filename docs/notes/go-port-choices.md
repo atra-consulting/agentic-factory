@@ -95,7 +95,8 @@ Ticket #40. Both programs give the same verdict, markers, writes and exit codes 
 - `run-tests` in Go starts the first executable file of that name on `PATH`. Python tries the next entry when the start fails. A NUL in `test_command` gives 6 in Go and 1 in Python.
 - The words after `cannot start <program>:` in `out/test.log` differ.
 - Both programs print agent text, such as an unknown key of `out/result.json`, to the log without escaping control characters.
-- ADR-0049 (approved, not built) lists three gaps in the patch checks that both programs have.
+- ADR-0049 is built in both programs (GH-95). `check` refuses control characters in a path, an old mode on an added file, a new mode on a deleted file and a `build` result with an empty patch. `publish` compares its commit with the parsed patch before the push.
+- Only `publish` catches two cases; `check` passes them. A changed file that claims `old mode 100755` but is `100644`: Git adds the executable bit. A `"` in a `diff --git` path of a change without hunks: Git uses the shorter name, which can be a protected file. `run-tests` applies both before `publish` refuses them. Refusing the `"` in `check` is a new rule and needs an ADR.
 
 ## Agent and Model Proxy
 
