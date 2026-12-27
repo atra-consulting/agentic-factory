@@ -96,7 +96,8 @@ Ticket #40. Both programs give the same verdict, markers, writes and exit codes 
 - The words after `cannot start <program>:` in `out/test.log` differ.
 - Both programs print agent text, such as an unknown key of `out/result.json`, to the log without escaping control characters.
 - ADR-0049 is built in both programs (GH-95). `check` refuses control characters in a path, an old mode on an added file, a new mode on a deleted file and a `build` result with an empty patch. `publish` compares its commit with the parsed patch before the push.
-- Only `publish` catches two cases; `check` passes them. A changed file that claims `old mode 100755` but is `100644`: Git adds the executable bit. A `"` in a `diff --git` path of a change without hunks: Git uses the shorter name, which can be a protected file. `run-tests` applies both before `publish` refuses them. Refusing the `"` in `check` is a new rule and needs an ADR.
+- `check` still passes a changed file that claims `old mode 100755` but is `100644`. `publish` refuses it, after `run-tests` applied it.
+- Open, in both programs (ADR-0050, proposed): a `\ No newline` line inside a hunk joins two added lines after the secret scan, and a hidden hunk changes a file that the content rules did not judge. `publish` pushes both. A `"` in a `diff --git` path is refused only by `publish`. Until ADR-0050 is built, read the diff of each factory pull request before a merge.
 
 ## Agent and Model Proxy
 

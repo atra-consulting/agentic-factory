@@ -2,9 +2,9 @@
   "version": 1,
   "task_key": "GH-95-PATCH-AS-GIT",
   "status": "in_progress",
-  "current_step": "10.1",
+  "current_step": "10.3",
   "started": "2026-12-27T07:46:44Z",
-  "updated": "2026-12-27T08:02:36Z",
+  "updated": "2026-12-27T08:06:54Z",
   "config": {
     "input_mode": "freeform",
     "user_description": "GH-95 Patch checks: read a patch as Git does (ADR-0049)",
@@ -69,7 +69,17 @@
     "blocker": null,
     "critical_findings": [
       {
-        "description": "check passes a \" in a diff --git path on hunkless changes; Git then touches the shorter (possibly protected) path in run-tests. publish refuses it. A check rule needs an ADR.",
+        "description": "A \\ No newline line inside a hunk joins two added lines after the secret scan; publish pushes the result. Predates GH-95. ADR-0050 (proposed).",
+        "file": "factory/patch.py",
+        "found_at_step": "10.1"
+      },
+      {
+        "description": "A hidden hunk (non-ASCII digit or doubled No newline line) rewrites a file no content check judged; publish pushes it. Predates GH-95. ADR-0050 (proposed).",
+        "file": "factory/patch.py",
+        "found_at_step": "10.1"
+      },
+      {
+        "description": "check passes a \" in a diff --git path; publish refuses it. ADR-0050 (proposed).",
         "file": "factory/patch.py",
         "found_at_step": "7.3"
       }
@@ -87,6 +97,18 @@
         "step": "Plan review: security-reviewer",
         "agent": "security-reviewer",
         "model": "sonnet",
+        "verification": "orchestrator read report"
+      },
+      {
+        "step": "Review: parity-reviewer",
+        "agent": "parity-reviewer",
+        "model": "sonnet",
+        "verification": "orchestrator read report"
+      },
+      {
+        "step": "Review: security-reviewer",
+        "agent": "security-reviewer",
+        "model": "opus",
         "verification": "orchestrator read report"
       }
     ],
@@ -127,6 +149,13 @@
       "choice": "Proceed",
       "reason": "ADR-0049 carries Approved by: Karsten Silz, 2026-12-26",
       "timestamp": "2026-12-27T07:48:15Z"
+    },
+    {
+      "step": "10.3",
+      "checkpoint": "Review findings",
+      "choice": "Record; do not build",
+      "reason": "two CRITICAL parser findings predate the branch and need a new check rule: ADR approval (ADR-0036). ADR-0050 written as Proposed",
+      "timestamp": "2026-12-27T08:06:54Z"
     }
   ],
   "completed_steps": [],
