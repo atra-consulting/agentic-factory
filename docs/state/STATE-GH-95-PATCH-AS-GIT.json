@@ -2,9 +2,9 @@
   "version": 1,
   "task_key": "GH-95-PATCH-AS-GIT",
   "status": "in_progress",
-  "current_step": "4.5",
+  "current_step": "10.1",
   "started": "2026-12-27T07:46:44Z",
-  "updated": "2026-12-27T07:46:44Z",
+  "updated": "2026-12-27T08:02:36Z",
   "config": {
     "input_mode": "freeform",
     "user_description": "GH-95 Patch checks: read a patch as Git does (ADR-0049)",
@@ -14,14 +14,19 @@
     "branch_name": "gh-95-patch-as-git",
     "original_branch": "main",
     "docs_folder": "docs",
-    "workflow_scope": null,
+    "workflow_scope": "full",
     "keep_settings": {
       "prd": "always",
       "plan": "always",
       "review": "always",
       "state": "never"
     },
-    "keep_files": null,
+    "keep_files": {
+      "prd": true,
+      "plan": true,
+      "review": true,
+      "state": false
+    },
     "open_md_setting": "always",
     "auto_open_md": true,
     "unattended": true,
@@ -49,22 +54,81 @@
     "youtrack_on_resolve": null
   },
   "artifacts": {
-    "prd_skipped": null,
-    "prd_file": null,
-    "plan_file": null,
+    "prd_skipped": false,
+    "prd_file": "docs/prds/PRD-GH-95-PATCH-AS-GIT.md",
+    "plan_file": "docs/plans/PLAN-GH-95-PATCH-AS-GIT.md",
     "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-95-PATCH-AS-GIT-20261227T074644Z.json",
     "pr_url": null,
-    "last_test_run": null,
+    "last_test_run": {
+      "ran_full": true,
+      "scopes_run": [],
+      "runners_run": []
+    },
     "branch_sync": null,
     "ci": null,
     "blocker": null,
-    "critical_findings": []
+    "critical_findings": [
+      {
+        "description": "check passes a \" in a diff --git path on hunkless changes; Git then touches the shorter (possibly protected) path in run-tests. publish refuses it. A check rule needs an ADR.",
+        "file": "factory/patch.py",
+        "found_at_step": "7.3"
+      }
+    ]
   },
   "delegation": {
-    "assignments": [],
+    "assignments": [
+      {
+        "step": "Plan draft: profile digest",
+        "agent": "general-purpose",
+        "model": "haiku",
+        "verification": "orchestrator read report"
+      },
+      {
+        "step": "Plan review: security-reviewer",
+        "agent": "security-reviewer",
+        "model": "sonnet",
+        "verification": "orchestrator read report"
+      }
+    ],
     "escalations": []
   },
-  "unattended_log": [],
+  "unattended_log": [
+    {
+      "step": "5.1",
+      "checkpoint": "PRD decision",
+      "choice": "Create specifications (PRD) first",
+      "reason": "unattended default",
+      "timestamp": "2026-12-27T07:48:15Z"
+    },
+    {
+      "step": "6.4",
+      "checkpoint": "PRD approval",
+      "choice": "Continue",
+      "reason": "unattended default",
+      "timestamp": "2026-12-27T07:48:15Z"
+    },
+    {
+      "step": "7.5",
+      "checkpoint": "Plan Approval",
+      "choice": "Implement, test, review, create PR, and merge",
+      "reason": "unattended override - always fullest scope",
+      "timestamp": "2026-12-27T07:48:15Z"
+    },
+    {
+      "step": "7.5b",
+      "checkpoint": "File cleanup",
+      "choice": "Keep all",
+      "reason": "config: prd/plan/review keep always; state never",
+      "timestamp": "2026-12-27T07:48:15Z"
+    },
+    {
+      "step": "8.1",
+      "checkpoint": "ADR approval gate",
+      "choice": "Proceed",
+      "reason": "ADR-0049 carries Approved by: Karsten Silz, 2026-12-26",
+      "timestamp": "2026-12-27T07:48:15Z"
+    }
+  ],
   "completed_steps": [],
   "reference_files_read": [
     "bpf-plan-and-do-setup.md",
