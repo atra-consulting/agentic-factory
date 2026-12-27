@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "schema_version": "1.3",
+    "skill": "bpf-plan-and-do",
+    "skill_version": "1.22.0",
+    "command": "/bpf-plan-and-do",
+    "mode": "single",
+    "task_key": "GH-40-GO-CHECK-PUBLISH",
+    "branch": "gh-40-go-check-publish",
+    "repo": "git@github.com:atra-consulting/ksilz-atra-agent-factory.git",
+    "repo_source": "remote",
+    "started_at": "2026-12-26T20:27:10Z",
+    "ended_at": "2026-12-26T21:26:33Z",
+    "audience": "technical",
+    "audience_source": "global",
+    "git_user": "omitted",
+    "git_user_source": "user.email",
+    "unattended": true,
+    "parent_profile": null
+  },
+  "reads": [
+    {
+      "step": "3.3",
+      "file": "bpf-plan-and-do-unattended.md",
+      "lines": 170,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    },
+    {
+      "step": "3.3",
+      "file": "bpf-plan-and-do-setup.md",
+      "lines": 416,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    },
+    {
+      "step": "3.3",
+      "file": "bpf-plan-and-do-audience.md",
+      "lines": 210,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    },
+    {
+      "step": "3.3",
+      "file": "bpf-plan-and-do-profiling.md",
+      "lines": 476,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    },
+    {
+      "step": "3.3",
+      "file": "bpf-plan-and-do-delegation.md",
+      "lines": 250,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    }
+  ],
+  "dispatches": [],
+  "checkpoints": [
+    {
+      "step": "5.1",
+      "name": "Create PRD first / skip",
+      "choice": "Create specifications (PRD) first",
+      "delegate_offered": false,
+      "delegate_taken": false,
+      "wait_s": 0
+    },
+    {
+      "step": "6.4",
+      "name": "Standard Checkpoint (PRD approval)",
+      "choice": "Continue",
+      "delegate_offered": false,
+      "delegate_taken": false,
+      "wait_s": 0
+    },
+    {
+      "step": "7.5",
+      "name": "Plan Approval",
+      "choice": "Implement, test, review, create PR, and merge",
+      "delegate_offered": false,
+      "delegate_taken": false,
+      "wait_s": 0
+    },
+    {
+      "step": "7.5b",
+      "name": "Keep/delete PRD/plan/review/state",
+      "choice": "Keep all",
+      "delegate_offered": false,
+      "delegate_taken": false,
+      "wait_s": 0
+    }
+  ],
+  "steps": [],
+  "tests": [],
+  "review": null,
+  "tickets": [],
+  "children": [],
+  "totals": {
+    "blocked": true
+  }
+}
