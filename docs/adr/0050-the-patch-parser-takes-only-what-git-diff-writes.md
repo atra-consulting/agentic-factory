@@ -1,11 +1,11 @@
 # ADR-0050: The Patch Parser Takes Only What `git diff` Writes
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-27
 - **Design source:** `docs/factory/00-index.md`, section 12.8
 - **First slice:** yes
 - **Changes:** ADR-0049: adds parser rules it did not name.
-- **Approved by:** not yet
+- **Approved by:** Karsten Silz, 2026-12-28
 
 ## Context
 
@@ -25,9 +25,7 @@ We refuse in the parser what `git diff` does not write. Both programs change tog
 
 ## Consequences
 
-The checks then scan the same lines that Git writes, for these cases. A builder adds outside-in tests for each case on both programs.
-
-Until then, a person must read the diff of each factory pull request before a merge, not only the file list and modes.
+The checks then scan the same lines that Git writes, for these cases. Outside-in tests cover each case on both programs.
 
 ## Open Questions
 

@@ -821,6 +821,145 @@
    "failures": []
   }
  },
+ "no newline line inside a hunk": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: src/x: a line without a newline is not the last one"
+    }
+   ]
+  }
+ },
+ "no newline line twice": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: line 8: expected a diff header"
+    }
+   ]
+  }
+ },
+ "no newline line before the first line": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: src/x: bad hunk line"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "no newline line after a context line that is not last": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: src/x: a line without a newline is not the last one"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "no newline line before another hunk": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: src/x: a hunk after the end of the file"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "other digit in hunk header": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: src/x: bad hunk header"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "quote in header path": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: quoted path in 'diff --git a/src/t \"b/src/t\" b/src/t \"b/src/t\"': unusual characters are refused"
+    }
+   ]
+  }
+ },
+ "no newline both sides": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "no newline kept last line": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "no newline new side only": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "no newline old side only": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
  "rendered 0": {
   "exit": 3,
   "verdict": {

@@ -355,13 +355,13 @@ class PublishTest(test_guard.GuardFixture):
         self.assert_commit_refused(self.app_patch(f"index {'1' * 40}..{'1' * 40} 100644\n", "print('hi')"))
 
     def test_a_quote_in_a_header_path_is_not_pushed(self):
-        # Without hunks Git takes the shorter name after the quote. The parser keeps the long one.
+        # Without hunks Git takes the shorter name after the quote. The parser refuses it (ADR-0050).
         head = self.build_run()
         self.agent({"version": 1, "kind": "build"},
                    b'diff --git a/src/t "b/src/t" b/src/t "b/src/t"\nnew file mode 100644\n')
         result = self.publish()
         self.assertExit(result, 3)
-        self.assertIn("factory: the commit does not match the patch: src/t", result.err)
+        self.assertIn("quoted path in ", result.err)
         self.assertEqual((self.writes_now(), self.head()), ([], head))
 
     def test_an_empty_build_is_refused(self):

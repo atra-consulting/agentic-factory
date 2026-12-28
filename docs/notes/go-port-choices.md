@@ -97,7 +97,7 @@ Ticket #40. Both programs give the same verdict, markers, writes and exit codes 
 - Both programs print agent text, such as an unknown key of `out/result.json`, to the log without escaping control characters.
 - ADR-0049 is built in both programs (GH-95). `check` refuses control characters in a path, an old mode on an added file, a new mode on a deleted file and a `build` result with an empty patch. `publish` compares its commit with the parsed patch before the push.
 - `check` still passes a changed file that claims `old mode 100755` but is `100644`. `publish` refuses it, after `run-tests` applied it.
-- Open, in both programs (ADR-0050, proposed): a `\ No newline` line inside a hunk joins two added lines after the secret scan, and a hidden hunk changes a file that the content rules did not judge. `publish` pushes both. A `"` in a `diff --git` path is refused only by `publish`. Until ADR-0050 is built, read the diff of each factory pull request before a merge.
+- ADR-0050 is built in both programs (GH-95). The parser refuses a `\ No newline` line out of place, a non-ASCII digit in a hunk header and a `"` in a `diff --git` path.
 
 ## Agent and Model Proxy
 

@@ -189,6 +189,28 @@ def cases() -> dict:
         patch=f"{header}\nindex {one}..{one} 100755\n--- a/src/x\n+++ b/src/x\n@@ -1 +1 @@\n-{x}+y\n".encode(),
         base={"src/x": x})
 
+    # ADR-0050: the parser takes only what `git diff` writes.
+    end = "\\ No newline at end of file"
+    plus = f"--- /dev/null\n+++ b/src/x\n"
+    new_file = f"{header}\n{NEW}\n{plus}"
+    change = f"{header}\nindex {one}..{one} 100644\n--- a/src/x\n+++ b/src/x\n"
+    for name, data, base in (
+            ("inside a hunk", f"{new_file}@@ -0,0 +1,2 @@\n+a\n{end}\n+b\n", None),
+            ("twice", f"{new_file}@@ -0,0 +1 @@\n+a\n{end}\n{end}\n", None),
+            ("before the first line", f"{new_file}@@ -0,0 +1 @@\n{end}\n+a\n", None),
+            ("after a context line that is not last", f"{change}@@ -1,2 +1,2 @@\n a\n{end}\n-b\n+c\n",
+             {"src/x": "a\nb\n"}),
+            ("before another hunk", f"{change}@@ -1 +1 @@\n-a\n+b\n{end}\n@@ -9 +9 @@\n-i\n+j\n",
+             {"src/x": "a\nb\nc\nd\ne\nf\ng\nh\ni\n"})):
+        add(f"no newline line {name}", phase="build", patch=data.encode(), base=base)
+    add("other digit in hunk header", phase="build", patch=f"{new_file}@@ -0,0 +1,\u0661 @@\n+a\n".encode())
+    add("quote in header path", phase="build",
+        patch=f'diff --git a/src/t "b/src/t" b/src/t "b/src/t"\n{NEW}\n'.encode())
+    for name, before, after in (("both sides", "a", "b"), ("kept last line", "a\nb", "c\nb"),
+                                ("new side only", "a\n", "a"), ("old side only", "a", "a\n")):
+        base = {"src/x": before}
+        add(f"no newline {name}", phase="build", patch=make_patch(put("src/x", after), base=base), base=base)
+
     # Content.
     for i, text in enumerate(RENDERED):
         add(f"rendered {i}", patch=doc(text + "\n"))
@@ -333,7 +355,9 @@ class CheckTest(CheckFixture):
         def failed(name):
             return {f["check"] for f in expected[name]["verdict"]["failures"]}
 
-        for name in ("clean spec", "clean plan", "clean build", "empty added file", "executable stays", "tasks checked off", "questions",
+        for name in ("clean spec", "clean plan", "clean build", "empty added file", "executable stays",
+                     "no newline both sides", "no newline kept last line", "no newline new side only",
+                     "no newline old side only", "tasks checked off", "questions",
                      "intent ready", "copies the ticket", "settings fine.json", "settings dup-safe.json"):
             self.assertEqual((name, failed(name)), (name, set()))
         for name, check in (("spec touches code", "protected_paths"), ("tasks reworded", "build_scope"),
@@ -343,7 +367,11 @@ class CheckTest(CheckFixture):
                             ("empty build", "build_scope"), ("control tab in path", "patch_validation"),
                             ("control cr in path", "patch_validation"), ("added with old mode lines", "patch_validation"),
                             ("added with index mode", "patch_validation"), ("deleted with new mode", "patch_validation"), ("copies a base file", "posted_text"),
-                            ("patch garbage", "patch_validation"), ("settings bom.json", "harness_config_scan")):
+                            ("patch garbage", "patch_validation"),
+                            ("no newline line inside a hunk", "patch_validation"),
+                            ("no newline line twice", "patch_validation"),
+                            ("other digit in hunk header", "patch_validation"),
+                            ("quote in header path", "patch_validation"), ("settings bom.json", "harness_config_scan")):
             if name == "spec touches code":
                 check = "spec_plan_scope"
             self.assertIn(check, failed(name), name)

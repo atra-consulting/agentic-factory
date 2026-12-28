@@ -13,7 +13,9 @@ from dataclasses import dataclass, field
 
 HEX40 = r"[0-9a-f]{40}"
 MODE = r"[0-7]{6}"
-HUNK = re.compile(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@.*")
+# ASCII digits only: Git ends the file section at any other digit (ADR-0050).
+HUNK = re.compile(r"@@ -([0-9]+)(?:,([0-9]+))? \+([0-9]+)(?:,([0-9]+))? @@.*")
+NO_NEWLINE = "\\ No newline at end of file"
 INDEX = re.compile(rf"index ({HEX40})\.\.({HEX40})(?: ({MODE}))?")
 ZERO = "0" * 40
 
@@ -35,7 +37,8 @@ class FileChange:
 
 def _path_from_header(line: str) -> str:
     rest = line[len("diff --git "):]
-    if rest.startswith('"'):
+    # Git reads a `"` as the start of a second, quoted name (ADR-0050).
+    if '"' in rest:
         raise PatchError(f"quoted path in {line!r}: unusual characters are refused")
     # No renames, so `a/<p> b/<p>` holds the same path twice.
     n = len(rest) - len("a/ b/")
@@ -115,7 +118,10 @@ def parse(data: bytes) -> list[FileChange]:
             i += 2
             if i >= len(lines) or not lines[i].startswith("@@ "):
                 raise PatchError(f"{path}: no hunk")
+            ended = False  # a side of the file has had its last line
             while i < len(lines) and lines[i].startswith("@@ "):
+                if ended:
+                    raise PatchError(f"{path}: a hunk after the end of the file")
                 m = HUNK.fullmatch(lines[i])
                 if not m:
                     raise PatchError(f"{path}: bad hunk header")
@@ -136,15 +142,17 @@ def parse(data: bytes) -> list[FileChange]:
                     elif tag == "+":
                         new_n -= 1
                         ch.added.append(rest)
-                    elif body == "\\ No newline at end of file":
-                        pass
                     else:
                         raise PatchError(f"{path}: bad hunk line")
                     if old_n < 0 or new_n < 0:
                         raise PatchError(f"{path}: hunk counts do not match")
                     i += 1
-                while i < len(lines) and lines[i] == "\\ No newline at end of file":
-                    i += 1
+                    # Git joins lines around this mark anywhere else (ADR-0050).
+                    if i < len(lines) and lines[i] == NO_NEWLINE:
+                        if (tag != "+" and old_n) or (tag != "-" and new_n):
+                            raise PatchError(f"{path}: a line without a newline is not the last one")
+                        ended = True
+                        i += 1
         elif ch.status == "modified" and ch.old_mode == ch.new_mode:
             raise PatchError(f"{path}: a change with no content")
         out.append(ch)

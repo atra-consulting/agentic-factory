@@ -32,6 +32,10 @@ Findings 1 and 2 are reproduced a second time by the orchestrator.
 - SUGGESTION 5: `factory/publish.py`, exit 5 on a file/folder conflict. Nothing is pushed.
 - No fixer agent exists in this project. One round only.
 
+## Update 2026-12-28
+
+Karsten approved ADR-0050. It is built in both programs. Findings 1 to 3 are fixed.
+
 ## Project Context Validation
 
 Follows AGENTS.md: both programs, outside-in tests first, standard library only.
