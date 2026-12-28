@@ -341,38 +341,66 @@ class AskTest(InitCase):
         self.assertExit(result, 0)
         self.assertNotIn("\r", result.out)
 
-    def test_an_unreadable_committed_config_reads_as_none(self):  # a gap that Python has
-        big = json.dumps(existing()) + " " * 1_000_000
-        for name, content in (("big", big), ("latin", b'{"a": "\xe9"}')):
-            with self.subTest(name):
-                repos.commit(self.repo, {".factory/config.json": content})
-                result = self.init(tty=repos.answers())
-                self.assertExit(result, 0)
-                self.assertEqual(result.out.count("; ? = not known yet]"), QUESTIONS)
-
-    def test_a_symlinked_committed_config_reads_as_none(self):
+    def test_a_symlinked_committed_config_is_refused(self):
         repos.commit(self.repo, {"real.json": json.dumps(existing())})
         (self.repo / ".factory").mkdir()
         os.symlink("../real.json", self.repo / ".factory" / "config.json")
         repos.commit(self.repo)
-        result = self.init(tty=repos.answers())
-        self.assertRefused(result, 2, "config.json is a symlink; init writes no file through a link")
-        self.assertEqual(result.out.count("; ? = not known yet]"), QUESTIONS)
+        self.assertNoConfigRead("the committed config is a link or not a file")
+
+    def assertNoConfigRead(self, message):
+        """ADR-0053: exit 4, no question, no write."""
+        before = repos.snapshot(self.repo)
+        for args, tty in ((("--scan",), None), ((), repos.answers())):
+            with self.subTest(args=args):
+                result = self.init(*args, tty=tty)
+                self.assertRefused(result, 4, message)
+                self.assertEqual(result.out, "")
+        self.assertEqual(repos.snapshot(self.repo), before)
+        self.assertEqual(self.drafts(), [])
+
+    def test_a_committed_config_that_is_too_large(self):
+        repos.commit(self.repo, {".factory/config.json": json.dumps(existing()) + " " * 1_000_000})
+        self.assertNoConfigRead("the committed config is over 1000000 bytes")
+
+    def test_a_committed_config_that_is_not_utf8(self):
+        repos.commit(self.repo, {".factory/config.json": json.dumps(existing()).encode() + b"\xff"})
+        self.assertNoConfigRead("the committed config is not UTF-8")
+
+    def test_a_factory_folder_that_is_a_file(self):
+        repos.commit(self.repo, {".factory": "x\n"})
+        self.assertNoConfigRead(".factory is not a folder")
+
+    def test_a_config_that_is_a_folder(self):
+        repos.commit(self.repo, {".factory/config.json/x": "x\n"})
+        self.assertNoConfigRead("the committed config is a link or not a file")
+
+    def test_a_config_name_that_macos_reads_as_the_config(self):
+        names = (".Factory/config.json", ".factory/Config.json", ".factory/con\ufb01g.json",
+                 ".factory/config.j\u017fon", ".fac\u200ctory/config.json", ".FACTORY/notes.md/x")
+        for i, name in enumerate(names):
+            with self.subTest(name=ascii(name)):
+                other = self.tmp / f"name{i}"
+                repos.make(other)
+                repos.add_entry(other, name.encode(), json.dumps(existing()).encode())
+                result = self.init("--scan", repo=other)
+                if name == ".FACTORY/notes.md/x":
+                    name = ".FACTORY"
+                self.assertRefused(result, 4, "a committed path differs from .factory/config.json "
+                                              "only in how its name is written")
 
     def test_a_null_config_fails_the_schema(self):
         repos.commit(self.repo, {".factory/config.json": "null"})
         self.assertRefused(self.init("--scan"), 4, "the committed config fails the schema (1 problem(s))")
 
-    def test_duplicate_keys_count_the_last(self):
+    def test_a_config_that_the_strict_reader_refuses(self):
         text = json.dumps(existing())
-        repos.commit(self.repo, {".factory/config.json": '{"version": 99, ' + text[1:]})
-        self.assertExit(self.init("--scan"), 0)
-
-    def test_a_lone_surrogate_crashes(self):
-        repos.commit(self.repo, {".factory/config.json": json.dumps(existing(test_command="make \ud800"))})
-        result = self.init(tty=b"")
-        self.assertExit(result, 1)
-        self.assertEqual(list((self.home / ".factory").glob("drafts/*.json")), [])
+        lone = json.dumps(existing(test_command="make \ud800"))
+        for i, raw in enumerate(('{"version": 99, ' + text[1:], '{"x": NaN, ' + text[1:], lone,
+                                 '{"protected_paths": [], "protected_paths": [], ' + text[1:])):
+            with self.subTest(i):
+                repos.commit(self.repo, {".factory/config.json": raw})
+                self.assertNoConfigRead("the committed config is not JSON")
 
     def test_an_answer_that_is_not_utf8_crashes(self):
         result = self.init(tty=repos.answers((8, "make caf\udce9")))

@@ -4,6 +4,8 @@ import re
 import unicodedata
 from typing import Iterable
 
+from factory.export import HFS_IGNORED
+
 
 def compile_path_regex(pattern: str) -> re.Pattern:
     return re.compile(pattern, re.IGNORECASE)
@@ -11,6 +13,11 @@ def compile_path_regex(pattern: str) -> re.Pattern:
 
 def normalize(path: str) -> str:
     return unicodedata.normalize("NFKC", path)
+
+
+def folded(name: str) -> str:
+    """The name as a filesystem that ignores case may read it (ADR-0053)."""
+    return unicodedata.normalize("NFKC", HFS_IGNORED.sub("", name)).casefold()
 
 
 def matches_any(path: str, patterns: Iterable[re.Pattern]) -> bool:

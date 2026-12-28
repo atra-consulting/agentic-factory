@@ -9,7 +9,6 @@ fails. Exit 0 when all pass, 3 when any fails.
 from __future__ import annotations
 
 import fnmatch
-import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -72,15 +71,11 @@ def codeowners_cover(text: str, path: str) -> bool:
 def checks(repo: Path) -> list[Result]:
     out: list[Result] = []
     with Blobs(repo) as blobs:
-        text = blobs.read_text(config.CONFIG_REL.as_posix())
-        cfg = None
-        if text is None:
+        found, cfg, refusal = blobs.committed_json(config.CONFIG_REL.as_posix())
+        if refusal:
+            out.append(Result(False, "config", refusal.replace("the committed config is not JSON", "not JSON")))
+        elif not found:
             out.append(Result(False, "config", "no committed .factory/config.json"))
-        else:
-            try:
-                cfg = json.loads(text)
-            except ValueError:
-                out.append(Result(False, "config", "not JSON"))
         if cfg is not None:
             report = config.validate(cfg)
             out.append(Result(not report.problems, "config schema",

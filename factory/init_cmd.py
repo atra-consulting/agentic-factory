@@ -293,13 +293,11 @@ def save_draft(repo: Path, home: Path, answered: dict, p: Proposal) -> None:
 
 
 def _existing(blobs: Blobs) -> dict | None:
-    text = blobs.read_text(config.CONFIG_REL.as_posix())
-    if text is None:
+    found, cfg, refusal = blobs.committed_json(config.CONFIG_REL.as_posix())
+    if refusal:
+        raise FactoryExit(Exit.CONFIG_INVALID, refusal)
+    if not found:
         return None
-    try:
-        cfg = json.loads(text)
-    except ValueError:
-        raise FactoryExit(Exit.CONFIG_INVALID, "the committed config is not JSON") from None
     report = config.validate(cfg)
     if report.problems:
         raise FactoryExit(Exit.CONFIG_INVALID, f"the committed config fails the schema ({len(report.problems)} problem(s))")

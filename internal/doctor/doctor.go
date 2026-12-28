@@ -101,16 +101,14 @@ func Checks(repo string, environ map[string]string) ([]Result, error) {
 	var out []Result
 	add := func(ok bool, check, detail string) { out = append(out, Result{ok, check, detail}) }
 
-	text, found, err := blobs.ReadText(config.Rel)
+	found, cfg, refusal, err := blobs.CommittedJSON(config.Rel)
 	if err != nil {
 		return nil, err
 	}
-	var cfg any
-	if !found {
+	if refusal != "" {
+		add(false, "config", strings.Replace(refusal, "the committed config is not JSON", "not JSON", 1))
+	} else if !found {
 		add(false, "config", "no committed .factory/config.json")
-	} else if cfg, err = strictjson.ParseLenient(text); err != nil {
-		cfg = nil
-		add(false, "config", "not JSON")
 	}
 	var nulls []string
 	if cfg != nil {

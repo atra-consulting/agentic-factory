@@ -594,13 +594,12 @@ func (c Command) saveDraft(answered *object, p proposal) (err error) {
 
 // existing is the committed config, or nil.
 func existing(blobs *repoblob.Blobs) (*object, error) {
-	text, found, err := blobs.ReadText(config.Rel)
+	found, cfg, refusal, err := blobs.CommittedJSON(config.Rel)
+	if refusal != "" {
+		return nil, invalid("%s", refusal)
+	}
 	if err != nil || !found {
 		return nil, err
-	}
-	cfg, err := strictjson.ParseLenient(text)
-	if err != nil {
-		return nil, invalid("the committed config is not JSON")
 	}
 	report, err := config.Validate(cfg, "")
 	if err != nil {

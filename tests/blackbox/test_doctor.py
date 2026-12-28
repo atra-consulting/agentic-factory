@@ -134,11 +134,24 @@ class DoctorTest(BlackBoxTest):
         self.ready(cfg)
         self.assertExit(self.doctor(), 1)
 
-    def test_a_lone_surrogate_in_a_printed_key_crashes(self):
+    def test_a_lone_surrogate_in_a_key_is_not_json(self):
         cfg = slice_config()
         cfg["\ud800"] = 1
         self.ready(cfg)
-        self.assertExit(self.doctor(), 1)
+        self.assertEqual(self.rows()["config"], (False, "not JSON"))
+
+    def test_a_committed_config_that_cannot_be_read(self):
+        big = json.dumps(slice_config()) + " " * 1_000_000
+        for name, content, detail in (
+                ("too-large", big, "the committed config is over 1000000 bytes"),
+                ("not-utf8", b"\xff", "the committed config is not UTF-8"),
+                ("twice", '{"version": 1, "version": 1}', "not JSON")):
+            with self.subTest(name):
+                repo = self.tmp / name
+                repos.make(repo, {**repos.HEALTHY, CONFIG: content})
+                result = self.doctor(repo)
+                self.assertExit(result, 3)
+                self.assertIn(f"FAIL  config: {detail}\n", result.out)
 
     def test_a_closed_pipe_is_an_exit_code_not_a_signal(self):
         self.ready()
@@ -149,16 +162,6 @@ class DoctorTest(BlackBoxTest):
         done = subprocess.run(command, cwd=self.tmp, env=env, stdin=subprocess.DEVNULL, stdout=write,
                               stderr=subprocess.PIPE, timeout=60, check=False)
         self.assertIn(done.returncode, (1, 120), done.stderr)  # Python fails at its last flush
-
-    def test_rows_before_a_lone_surrogate_are_printed(self):
-        cfg = slice_config()
-        cfg.update({f"aaa{n}": 1 for n in range(6)})
-        cfg["\ud800"] = None
-        self.ready(cfg)
-        result = self.doctor()
-        self.assertExit(result, 1)
-        self.assertIn("config schema", result.out)
-        self.assertNotIn("init completed", result.out)
 
     def test_shapes_that_crash(self):
         for name, text in (("a list", "[]"), ("a number", "1"), ("tracker text", '{"tracker": "x"}'),

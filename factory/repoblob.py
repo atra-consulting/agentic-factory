@@ -17,8 +17,11 @@ import tempfile
 import threading
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
+from factory import jsonio
 from factory.exits import Exit, FactoryExit
+from factory.paths import folded
 
 HEX40 = re.compile(r"[0-9a-f]{40}")
 MAX_BLOB = 1_000_000
@@ -186,6 +189,32 @@ class Blobs:
             if kind != b"tree":
                 out.append(entry)
         return out
+
+    def committed_json(self, rel: str) -> tuple[bool, Any, str | None]:
+        """(found, value, refusal) of a config file in a folder (ADR-0053).
+        A file that is there and cannot be read safely is refused, never absent."""
+        folder = rel.split("/")[0]
+        for path in self.index:
+            name = folded(path)
+            if name in (folder, rel) and path != name:
+                return False, None, f"a committed path differs from {rel} only in how its name is written"
+        if folder in self.index and self.index[folder].mode != "040000":
+            return False, None, f"{folder} is not a folder"
+        entry = self.index.get(rel)
+        if entry is None:
+            return False, None, None
+        if entry.mode not in ("100644", "100755"):
+            return False, None, "the committed config is a link or not a file"
+        if entry.size > MAX_BLOB:
+            return False, None, f"the committed config is over {MAX_BLOB} bytes"
+        try:
+            text = self._git("cat-file", "blob", entry.sha).decode("utf-8")
+        except UnicodeDecodeError:
+            return False, None, "the committed config is not UTF-8"
+        try:
+            return True, jsonio.loads(text), None
+        except jsonio.StrictJSONError:
+            return False, None, "the committed config is not JSON"
 
     def files(self) -> list[Entry]:
         """Regular files only."""

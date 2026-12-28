@@ -12,6 +12,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -28,6 +29,7 @@ import (
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/exits"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/export"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
 )
 
 // MaxBlob is the largest file that Read gives.
@@ -428,6 +430,40 @@ func (b *Blobs) lsTree() error {
 		}
 	}
 	return nil
+}
+
+// CommittedJSON reads a config file in a folder (ADR-0053). A file that is
+// there and cannot be read safely is refused, never absent.
+func (b *Blobs) CommittedJSON(rel string) (found bool, value any, refusal string, err error) {
+	folder, _, _ := strings.Cut(rel, "/")
+	for path := range b.Index {
+		if name := export.Folded(path); (name == folder || name == rel) && path != name {
+			return false, nil, "a committed path differs from " + rel + " only in how its name is written", nil
+		}
+	}
+	if e, listed := b.Index[folder]; listed && e.Mode != "040000" {
+		return false, nil, folder + " is not a folder", nil
+	}
+	entry, listed := b.Index[rel]
+	switch {
+	case !listed:
+		return false, nil, "", nil
+	case !entry.Regular():
+		return false, nil, "the committed config is a link or not a file", nil
+	case entry.Size > MaxBlob:
+		return false, nil, fmt.Sprintf("the committed config is over %d bytes", MaxBlob), nil
+	}
+	data, err := b.git("cat-file", "blob", entry.SHA)
+	if err != nil {
+		return false, nil, "", err
+	}
+	if !utf8.Valid(data) {
+		return false, nil, "the committed config is not UTF-8", nil
+	}
+	if value, err = strictjson.Parse(string(data)); err != nil {
+		return false, nil, "the committed config is not JSON", nil
+	}
+	return true, value, "", nil
 }
 
 // Files are the regular files.
