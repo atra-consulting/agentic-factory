@@ -137,7 +137,7 @@ Ticket #39. Both programs give the same patch, result, harness record, command a
 | Python 3.13 | 15.1 |
 | Go 1.27, `golang.org/x/text` v0.45.0 | 17.0 |
 
-NFKC, case folding and "is whitespace" can differ for characters added after Python's version. This affects ticket keys, labels and paths only if they use such a new character.
+NFKC, case folding, "is whitespace" and "is printable" (quoted text in messages) can differ for characters added after Python's version. This affects ticket keys, labels and paths only if they use such a new character.
 
 ## Python Core Changes
 

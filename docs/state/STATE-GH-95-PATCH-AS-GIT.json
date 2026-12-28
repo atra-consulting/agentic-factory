@@ -1,10 +1,10 @@
 {
   "version": 1,
   "task_key": "GH-95-PATCH-AS-GIT",
-  "status": "in_progress",
-  "current_step": "10.3",
+  "status": "blocked",
+  "current_step": "13",
   "started": "2026-12-27T07:46:44Z",
-  "updated": "2026-12-27T08:06:54Z",
+  "updated": "2026-12-27T17:09:23Z",
   "config": {
     "input_mode": "freeform",
     "user_description": "GH-95 Patch checks: read a patch as Git does (ADR-0049)",
@@ -66,7 +66,12 @@
     },
     "branch_sync": null,
     "ci": null,
-    "blocker": null,
+    "blocker": {
+      "reason": "push-or-pr-unavailable",
+      "details": "The SSH agent refused to sign commits, and git push got Permission denied (publickey). Six signed commits are local only. Review file, notes edit and run artifacts are staged, not committed. No PR.",
+      "attempted": "Signed commit twice, git push once. No unsigned commit and no HTTPS push with the gh token.",
+      "step": "PC.2"
+    },
     "critical_findings": [
       {
         "description": "A \\ No newline line inside a hunk joins two added lines after the secret scan; publish pushes the result. Predates GH-95. ADR-0050 (proposed).",
@@ -156,6 +161,20 @@
       "choice": "Record; do not build",
       "reason": "two CRITICAL parser findings predate the branch and need a new check rule: ADR approval (ADR-0036). ADR-0050 written as Proposed",
       "timestamp": "2026-12-27T08:06:54Z"
+    },
+    {
+      "step": "12.1",
+      "checkpoint": "Documentation update",
+      "choice": "Not run",
+      "reason": "commits are impossible: SSH signing refused",
+      "timestamp": "2026-12-27T17:09:23Z"
+    },
+    {
+      "step": "PC.2",
+      "checkpoint": "Push/PR/merge",
+      "choice": "BLOCKED",
+      "reason": "push-or-pr-unavailable",
+      "timestamp": "2026-12-27T17:09:23Z"
     }
   ],
   "completed_steps": [],
