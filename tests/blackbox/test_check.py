@@ -149,6 +149,7 @@ def cases() -> dict:
     add("quoted path", phase="build", patch=adds({"src/a\tb.py": "x\n"}))
     add("unicode path", phase="build", patch=adds({"src/caf\u00e9.py": "x\n", "src/\ufb01.py": "x\n"}))
     add("unsafe path", phase="build", patch=raw("src/../x", NEW))
+    add("path out of the repo", phase="build", patch=raw("../x", NEW))
     add("path with invisible", phase="build", patch=raw("src/a\u200bb.py", NEW))
     add("submodule", phase="build", patch=raw("src/sub", "new file mode 160000"))
     add("odd mode", phase="build", patch=raw("src/x", "new file mode 100600"))

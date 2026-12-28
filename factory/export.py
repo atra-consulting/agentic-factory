@@ -159,8 +159,12 @@ def batch_blobs(out: bytes, paths: Sequence[str]) -> dict[str, bytes]:
         if head.endswith(b" missing"):
             blobs[path] = b""
             continue
-        size = int(head.rsplit(b" ", 1)[1])
-        blobs[path], pos = out[pos:pos + size], pos + size + 1
+        _, kind, size_text = head.rsplit(b" ", 2)
+        if kind not in (b"blob", b"tree"):
+            raise _fail(Exit.CRASH, "git cat-file returned an unknown line")
+        size = int(size_text)
+        # A folder under this name is no file: the patch turns one into the other.
+        blobs[path], pos = out[pos:pos + size] if kind == b"blob" else b"", pos + size + 1
     return blobs
 
 

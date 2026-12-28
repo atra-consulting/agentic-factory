@@ -359,11 +359,7 @@ class PublishTest(test_guard.GuardFixture):
     def test_the_rules_judge_the_commit_not_a_converted_copy(self):
         # `text=auto` turns CRLF into LF in the check's export. The commit keeps the CR, so Git
         # applies the hunk elsewhere and joins two tasks (ADR-0051, ADR-0052).
-        source = self.tmp / "source"
-        self.git(source, "checkout", "-q", "-B", "attrs", self.base)
-        (source / ".gitattributes").write_text("* text=auto\n")
-        self.base = self.commit(source, "attributes")
-        self.git(source, "push", "-q", "-f", str(self.remote), f"{self.base}:refs/heads/main")
+        self.main_with({".gitattributes": "* text=auto\n"})
         head = self.build_run("- [ ] run\n- [ ] commit\n- [ ] review\n- [ ] run\r\n- [ ] commit")
         tasks = f"{CH}/tasks.md"
         patch = (f"diff --git a/{tasks} b/{tasks}\nindex {'1' * 40}..{'2' * 40} 100644\n--- a/{tasks}\n"
@@ -374,6 +370,30 @@ class PublishTest(test_guard.GuardFixture):
         self.assertExit(result, 3)
         self.assertIn(f"check failed: patch_validation: {tasks}: 4 lines after the patch, not 5", result.err)
         self.assertEqual((self.writes_now(), self.head()), ([], head))
+
+    def main_with(self, files: dict) -> None:
+        """Add a commit with `files` to main, before the first run."""
+        source = self.tmp / "source"
+        self.git(source, "checkout", "-q", "-B", "more", self.base)
+        for rel, text in files.items():
+            jobfiles.write(source, rel, text)
+        self.base = self.commit(source, "more")
+        self.git(source, "push", "-q", "-f", str(self.remote), f"{self.base}:refs/heads/main")
+
+    def test_a_folder_and_a_file_may_swap(self):
+        # `cat-file` names a folder as a tree: that is no file, not lines to count.
+        self.main_with({"src/d/x": "a\n", "src/f": "a\n"})
+        self.build_run()
+
+        def new(path):
+            return f"diff --git a/{path} b/{path}\nnew file mode 100644\n--- /dev/null\n+++ b/{path}\n@@ -0,0 +1 @@\n+b\n"
+
+        def gone(path):
+            return (f"diff --git a/{path} b/{path}\ndeleted file mode 100644\n--- a/{path}\n+++ /dev/null\n"
+                    "@@ -1 +0,0 @@\n-a\n")
+
+        self.agent({"version": 1, "kind": "build"}, (new("src/d") + gone("src/d/x") + gone("src/f") + new("src/f/x")).encode())
+        self.assertExit(self.publish(), 0)
 
     def test_a_claimed_executable_mode_is_refused(self):
         # The check sees 100755 to 100755. Git adds the executable bit to a 100644 file.

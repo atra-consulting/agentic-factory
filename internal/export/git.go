@@ -106,11 +106,19 @@ func BatchBlobs(out []byte, paths []string) (map[string][]byte, error) {
 			blobs[path] = nil
 			continue
 		}
-		size, err := strconv.Atoi(string(head[bytes.LastIndexByte(head, ' ')+1:]))
+		fields := strings.Fields(string(head))
+		size, err := -1, error(nil)
+		if len(fields) == 3 && (fields[1] == "blob" || fields[1] == "tree") {
+			size, err = strconv.Atoi(fields[2])
+		}
 		if err != nil || size < 0 || size >= len(out) {
 			return nil, exits.Fail(exits.Crash, "git cat-file returned an unknown line")
 		}
-		blobs[path], out = out[:size], out[size+1:]
+		// A folder under this name is no file: the patch turns one into the other.
+		if fields[1] == "blob" {
+			blobs[path] = out[:size]
+		}
+		out = out[size+1:]
 	}
 	return blobs, nil
 }

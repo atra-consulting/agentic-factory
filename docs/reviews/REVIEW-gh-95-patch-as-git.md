@@ -42,6 +42,8 @@ Karsten approved ADR-0051 and ADR-0052 on 2026-12-28. Both are built. The two SU
 
 A third security review found: CRITICAL, older than this branch, `publish` judged a line-end converted copy and pushed something else (fixed: `publish` runs the rows on its commit); WARNING, a very long path crashed Python (fixed); WARNING, two Git processes per file (fixed: one per step). Open: `run-tests` can see converted line ends.
 
+The re-check found the three fixed, and two regressions of the fix, both fail closed: a folder that becomes a file was refused (WARNING), and a `../x` path crashed (SUGGESTION). Both are fixed and tested.
+
 ## Project Context Validation
 
 Follows AGENTS.md: both programs, outside-in tests first, standard library only.

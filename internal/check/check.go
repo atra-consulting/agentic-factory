@@ -780,13 +780,13 @@ func Scratch(base, parent, prefix, pathEnv string) (dir string, git *export.Git,
 	return dir, git, err
 }
 
-// Compared are the paths whose lines can be compared. A binary change or
-// another mode fails the shape row.
+// Compared are the paths whose lines can be compared. A binary change, another
+// mode or an unsafe path fails the shape row.
 func Compared(changes []patch.FileChange) []string {
 	allowed := func(mode string) bool { return mode == "" || slices.Contains(allowedModes, mode) }
 	var paths []string
 	for _, ch := range changes {
-		if !ch.Binary && allowed(ch.OldMode) && allowed(ch.NewMode) {
+		if !ch.Binary && pattern.IsSafeRelative(ch.Path) && allowed(ch.OldMode) && allowed(ch.NewMode) {
 			paths = append(paths, ch.Path)
 		}
 	}

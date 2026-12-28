@@ -1,16 +1,17 @@
 # Unattended Run: GH-95
 
 Started:  2026-12-27T07:46:08Z
-Finished: 2026-12-27T17:09:23Z
-Duration: 9 h 23 min
+Finished: 2026-12-28T10:36:03Z
+Duration: about 2 days, with waits for signing and ADR approval
 
 ## Completed
-None yet
+- GH-95 — pull request https://github.com/atra-consulting/ksilz-atra-agent-factory/pull/97
 
-## Waiting
-- GH-95 — built, pull request https://github.com/atra-consulting/ksilz-atra-agent-factory/pull/97, not merged. ADR-0051 and ADR-0052 need a decision.
-- Earlier block (commit signing and push refused) cleared on 2026-12-28.
-- ADR-0050 approved by Karsten Silz on 2026-12-28 and built.
+## Blocked
+None. Commit signing and push were refused on 2026-12-27 and worked again on 2026-12-28.
+
+## Decisions by a Person
+- 2026-12-28 — Karsten Silz approved ADR-0050, then ADR-0051 and ADR-0052. All are built.
 
 ## Auto-Decisions Made (8 total)
 - 2026-12-27T07:48:15Z — 5.1 PRD decision: Create specifications (PRD) first (unattended default) [GH-95]

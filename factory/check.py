@@ -556,9 +556,10 @@ def _load_optional(path: Path) -> Any:
 
 
 def compared(changes: list[FileChange]) -> list[str]:
-    """The paths whose lines can be compared. A binary change or another mode fails the shape row."""
+    """The paths whose lines can be compared. A binary change, another mode or an unsafe
+    path fails the shape row."""
     return [ch.path for ch in changes
-            if not ch.binary and all(m is None or m in ALLOWED_MODES for m in (ch.old_mode, ch.new_mode))]
+            if not ch.binary and paths.is_safe_relative(ch.path) and all(m is None or m in ALLOWED_MODES for m in (ch.old_mode, ch.new_mode))]
 
 
 def _index_blobs(git: export.Git, paths_: list[str]) -> dict[str, bytes]:

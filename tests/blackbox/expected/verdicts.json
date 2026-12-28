@@ -338,6 +338,27 @@
    ]
   }
  },
+ "path out of the repo": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "../x: unsafe path"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    },
+    {
+     "check": "build_scope",
+     "detail": "../x: outside build_paths"
+    }
+   ]
+  }
+ },
  "path with invisible": {
   "exit": 3,
   "verdict": {
