@@ -68,6 +68,47 @@ class InitGateTest(BlackBoxTest):
         self.assertExit(self.factory("--repo", str(self.repo), "init", "--apply", "nothex"), 2)
 
 
+class ListingLimitsTest(InitCase):
+    """ADR-0058: a small object store can list very much."""
+
+    def bomb(self, leaf: list, width: int, levels: int, name: str = "d"):
+        tree = repos.mktree(self.repo, leaf)
+        for _ in range(levels):
+            tree = repos.mktree(self.repo, [("040000", tree, f"{name}{i}") for i in range(width)])
+        repos.set_head(self.repo, tree)
+
+    def blob(self):
+        return repos.git(self.repo, "hash-object", "-w", "--stdin", data=b"x\n").strip()
+
+    def assertLimit(self, message):
+        for args in (("init", "--scan"), ("doctor",)):
+            with self.subTest(args=args):
+                result = self.factory("--repo", str(self.repo), *args)
+                self.assertExit(result, 1)
+                self.assertEqual(result.out, "")
+                self.assertEqual(result.err, f"factory: repo: {message}\n")
+
+    def test_too_many_files(self):
+        blob = self.blob()
+        self.bomb([("100644", blob, f"f{i}") for i in range(10)], 10, 5)
+        self.assertLimit("the commit lists more than 200000 records")
+
+    def test_too_many_empty_folders(self):
+        self.bomb([], 100, 3)
+        self.assertLimit("the commit lists more than 200000 records")
+
+    def test_too_many_bytes(self):
+        blob = self.blob()
+        long = "n" * 250
+        self.bomb([("100644", blob, f"{long}{i}") for i in range(10)], 10, 4, long)
+        self.assertLimit("the commit lists more than 32000000 bytes")
+
+    def test_a_path_listed_twice(self):
+        blob = self.blob()
+        repos.set_head(self.repo, repos.mktree(self.repo, [("100644", blob, "Makefile")] * 2))
+        self.assertLimit("a path is listed twice")
+
+
 class ScanTest(InitCase):
     def test_healthy_repo(self):
         result = self.init("--scan")

@@ -5,11 +5,14 @@
 // through `alternates`. So the repo's config, hooks and attributes never load,
 // and system and global config are off. HEAD and refs are read as data.
 // Symlinks and submodules are listed, never followed. Only plumbing runs.
+// The listing has limits (ADR-0058).
 package repoblob
 
 import (
 	"bytes"
+	"context"
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -19,6 +22,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 	"unicode/utf8"
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/exits"
@@ -28,6 +32,14 @@ import (
 
 // MaxBlob is the largest file that Read gives.
 const MaxBlob = 1_000_000
+
+// Limits of the listing (ADR-0058). A record is one file or folder. Variables,
+// so that a test can lower them.
+var (
+	maxRecords = 200_000
+	maxListing = 32_000_000
+	listTime   = 60 * time.Second
+)
 
 var (
 	hex40    = regexp.MustCompile(`\A[0-9a-f]{40}\z`)
@@ -183,8 +195,11 @@ func RemoteRepo(repo string) (string, error) {
 
 // Blobs is a temporary, isolated view of one commit. Close it.
 type Blobs struct {
-	Commit  string
+	Commit string
+	// Entries are every path but the folders, in Git's order.
 	Entries []Entry
+	// Index is every path, folders included (mode 040000).
+	Index map[string]Entry
 
 	program, tmp string
 	env          []string
@@ -295,11 +310,99 @@ func (b *Blobs) git(args ...string) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
+// listing is the output of `ls-tree`, read until a limit. Git is killed then.
+func (b *Blobs) listing() ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), listTime)
+	defer cancel()
+	command := exec.CommandContext(ctx, b.program, "-c", "core.hooksPath="+os.DevNull, "-c", "core.fsmonitor=false",
+		"ls-tree", "-r", "-t", "-z", "--long", b.Commit)
+	command.Dir, command.Env = b.tmp, b.env
+	// A file, not a pipe: Git could block on a pipe that nobody reads.
+	errFile, err := os.CreateTemp(b.tmp, "stderr-")
+	if err != nil {
+		return nil, err
+	}
+	defer errFile.Close()
+	command.Stderr = errFile
+	pipe, err := command.StdoutPipe()
+	if err != nil {
+		return nil, err
+	}
+	late := func() error {
+		if ctx.Err() == nil {
+			return nil
+		}
+		return fail("listing the commit took more than %d seconds", int(listTime/time.Second))
+	}
+	if err := command.Start(); err != nil {
+		if e := late(); e != nil {
+			return nil, e
+		}
+		return nil, fail("git ls-tree failed: %s", err)
+	}
+	// Ends Git on every return. A second Wait only reports an error.
+	defer func() {
+		cancel()
+		_ = command.Wait()
+	}()
+	var out bytes.Buffer
+	chunk := make([]byte, 65536)
+	records := 0
+	for {
+		n, err := pipe.Read(chunk)
+		if n > 0 {
+			if e := checkLimits(chunk[:n], out.Len(), records); e != nil {
+				return nil, e
+			}
+			records += bytes.Count(chunk[:n], []byte{0})
+			out.Write(chunk[:n])
+		}
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			if e := late(); e != nil {
+				return nil, e
+			}
+			return nil, fail("git ls-tree failed: %s", err)
+		}
+	}
+	waitErr := command.Wait()
+	if e := late(); e != nil {
+		return nil, e
+	}
+	if waitErr != nil {
+		message, _ := os.ReadFile(errFile.Name())
+		return nil, fail("git ls-tree failed: %s",
+			pycompat.Truncate(pycompat.Strip(pycompat.DecodeReplace(message)), 200))
+	}
+	return out.Bytes(), nil
+}
+
+// checkLimits fails at the first limit that chunk crosses, in stream order.
+func checkLimits(chunk []byte, size, records int) error {
+	overBytes := maxListing - size // the index of the first byte too many
+	overRecords := -1
+	if records+bytes.Count(chunk, []byte{0}) > maxRecords {
+		for range maxRecords + 1 - records {
+			overRecords += 1 + bytes.IndexByte(chunk[overRecords+1:], 0)
+		}
+	}
+	if overBytes < len(chunk) && (overRecords < 0 || overBytes <= overRecords) {
+		return fail("the commit lists more than %d bytes", maxListing)
+	}
+	if overRecords >= 0 {
+		return fail("the commit lists more than %d records", maxRecords)
+	}
+	return nil
+}
+
 func (b *Blobs) lsTree() error {
-	raw, err := b.git("ls-tree", "-r", "-z", "--long", b.Commit)
+	raw, err := b.listing()
 	if err != nil {
 		return err
 	}
+	b.Index = map[string]Entry{}
 	for _, rec := range bytes.Split(raw, []byte{0}) {
 		if len(rec) == 0 {
 			continue
@@ -315,7 +418,14 @@ func (b *Blobs) lsTree() error {
 				return fail("git ls-tree returned an unknown size")
 			}
 		}
-		b.Entries = append(b.Entries, Entry{Path: string(path), Mode: fields[0], SHA: fields[2], Size: size})
+		entry := Entry{Path: string(path), Mode: fields[0], SHA: fields[2], Size: size}
+		if _, twice := b.Index[entry.Path]; twice {
+			return fail("a path is listed twice")
+		}
+		b.Index[entry.Path] = entry
+		if fields[1] != "tree" {
+			b.Entries = append(b.Entries, entry)
+		}
 	}
 	return nil
 }
@@ -328,17 +438,12 @@ func (b *Blobs) Files() []Entry {
 // Read is the content of the regular file at path, of at most max bytes.
 // found is false when there is none.
 func (b *Blobs) Read(path string, max int) (data []byte, found bool, err error) {
-	for _, e := range b.Entries {
-		if e.Path != path || !e.Regular() {
-			continue
-		}
-		if e.Size > max {
-			break
-		}
-		data, err = b.git("cat-file", "blob", e.SHA)
-		return data, err == nil, err
+	e, listed := b.Index[path]
+	if !listed || !e.Regular() || e.Size > max {
+		return nil, false, nil
 	}
-	return nil, false, nil
+	data, err = b.git("cat-file", "blob", e.SHA)
+	return data, err == nil, err
 }
 
 // ReadText is Read for a UTF-8 file. found is also false for other bytes.
