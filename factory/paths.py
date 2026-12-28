@@ -4,6 +4,8 @@ import re
 import unicodedata
 from typing import Iterable
 
+from factory.export import HFS_IGNORED
+
 
 def compile_path_regex(pattern: str) -> re.Pattern:
     return re.compile(pattern, re.IGNORECASE)
@@ -11,6 +13,19 @@ def compile_path_regex(pattern: str) -> re.Pattern:
 
 def normalize(path: str) -> str:
     return unicodedata.normalize("NFKC", path)
+
+
+def folded(name: str) -> str:
+    """The name as a filesystem that ignores case may read it (ADR-0053)."""
+    return unicodedata.normalize("NFKC", HFS_IGNORED.sub("", name)).casefold()
+
+
+UNPRINTABLE = ("Cc", "Cf", "Co", "Cs", "Zl", "Zp")
+
+
+def printable(text: str) -> str:
+    """Repo text for a line a person reads: no new line, no cursor move (ADR-0056)."""
+    return "".join(f"\\u{ord(ch):04x}" if unicodedata.category(ch) in UNPRINTABLE else ch for ch in text)
 
 
 def matches_any(path: str, patterns: Iterable[re.Pattern]) -> bool:

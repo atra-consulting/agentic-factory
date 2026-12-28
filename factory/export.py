@@ -181,6 +181,17 @@ def skipped_names(tar_path: Path, max_file: int = 1_000_000) -> tuple[str, ...]:
     return tuple(sorted(out))
 
 
+def linked_names(tar_path: Path) -> tuple[str, ...]:
+    """Names of the links in a tarball, top folder dropped."""
+    out = []
+    with tarfile.open(tar_path, "r:") as tar:
+        for m in tar:
+            parts = PurePosixPath(m.name).parts
+            if len(parts) >= 2 and (m.issym() or m.islnk()):
+                out.append("/".join(parts[1:]))
+    return tuple(sorted(out))
+
+
 def read_files(tar_path: Path, max_file: int = 1_000_000) -> dict[str, bytes]:
     """Regular files of a GitHub tarball, top folder dropped, each up to `max_file` bytes."""
     out: dict[str, bytes] = {}

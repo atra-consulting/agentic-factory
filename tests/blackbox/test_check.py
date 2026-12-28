@@ -303,6 +303,10 @@ def cases() -> dict:
         base={"a/.Claude/Settings.Local.JSON": '"dangerously"', "a/claude/settings.json": '"dangerously"'})
     add("settings link", phase="build", patch=SOME, links=((".claude/settings.json", "x"),))
     add("settings too large", phase="build", patch=SOME, base={".claude/settings.json": " " * 1_000_001})
+    add("claude folder link", phase="build", patch=SOME, links=((".claude", "cfg"),))
+    add("claude folder link, nested, other case", phase="build", patch=SOME, links=(("a/.Claude", "cfg"),))
+    add("claude folder link, folded name", phase="build", patch=SOME, links=((".c\u200claude", "cfg"),))
+    add("claude is a large file", phase="build", patch=SOME, base={".claude": " " * 1_000_001})
     return out
 
 
@@ -397,6 +401,28 @@ class CheckTest(CheckFixture):
         result = self.check(patch=b"")
         self.assertExit(result, 3)
         self.assertIn("factory check: spec_plan_scope: required file proposal.md is missing\n", result.err)
+
+    def test_rows_are_escaped_in_the_log(self):
+        result = self.check(phase="build", patch=SOME, links=(("a\u2028b\x1b/.claude", "x"),))
+        self.assertExit(result, 3)
+        self.assertIn("factory check: harness_config_scan: a\\u2028b\\u001b/.claude: a link", result.err)
+        self.assertNotIn("\u2028", result.err)
+        verdict = json.loads((self.work / "out" / "verdict.json").read_text(encoding="utf-8"))
+        self.assertIn("a\u2028b\x1b/.claude", verdict["failures"][0]["detail"])  # the file is unchanged
+
+    def test_a_link_name_that_is_not_utf8(self):
+        result = self.check(phase="build", patch=b"", links=(("t/\udcff/.claude", "x"),))
+        self.assertExit(result, 3)
+        verdict = json.loads((self.work / "out" / "verdict.json").read_text(encoding="utf-8"))
+        self.assertIn("t/\\udcff/.claude: a link named .claude hides harness settings",
+                      [f["detail"] for f in verdict["failures"]])
+
+    def test_link_rows_keep_the_order_of_python_names(self):
+        links = (("\ufffd/.claude", "x"), ("\udcff/.claude", "x"))  # U+DCFF sorts before U+FFFD
+        self.assertExit(self.check(phase="build", patch=b"", links=links), 3)
+        verdict = json.loads((self.work / "out" / "verdict.json").read_text(encoding="utf-8"))
+        rows = [f["detail"] for f in verdict["failures"] if f["check"] == "harness_config_scan"]
+        self.assertEqual([row.split("/")[0] for row in rows], ["\\udcff", "\ufffd"])
 
     def test_missing_patch(self):
         result = self.check(phase="build", patch=None)

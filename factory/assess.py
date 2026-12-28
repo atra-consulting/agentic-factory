@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import Any, Iterable, Mapping
 
 from factory import check
+from factory.paths import UNPRINTABLE
 from factory.repoblob import Blobs, Entry
 
 LEVELS = ("blocker", "gap", "info")
@@ -53,7 +54,7 @@ def escape(path: str) -> str:
     out = []
     for ch in path:
         cat = unicodedata.category(ch)
-        if cat in ("Cc", "Cf", "Co", "Cs", "Zl", "Zp") or ch in "`\\":
+        if cat in UNPRINTABLE or ch in "`\\":
             out.append(f"\\u{ord(ch):04x}")
         else:
             out.append(ch)
@@ -81,7 +82,7 @@ def assess(blobs: Blobs, cfg: Mapping[str, Any] | None) -> list[Finding]:
             if b"\0" not in data[:8000]:
                 lines += data.count(b"\n")
     langs = Counter(p.rsplit(".", 1)[-1].lower() for p in (e.path for e in own) if "." in p.rsplit("/", 1)[-1])
-    top = ", ".join(f".{ext} {n}" for ext, n in sorted(langs.items(), key=lambda kv: (-kv[1], kv[0]))[:5])
+    top = ", ".join(f".{escape(ext)} {n}" for ext, n in sorted(langs.items(), key=lambda kv: (-kv[1], kv[0]))[:5])
     add("info", "size", "-", f"{len(files)} files, {lines} lines in non-vendored text files.")
     if top:
         add("info", "size", "-", f"Most common extensions: {top}.")
@@ -148,12 +149,17 @@ def assess(blobs: Blobs, cfg: Mapping[str, Any] | None) -> list[Finding]:
         data = blobs.read(e.path) if e.mode in ("100644", "100755") else None
         if check.harness_config_loosens(e.path, data):
             add("blocker", "fit", e.path, "Harness config that the 12.8 scan rejects: it loosens permissions.")
+    for e in blobs.entries:
+        if e.mode in ("120000", "160000") and check.is_claude_folder(e.path):
+            add("blocker", "fit", e.path, "A link or submodule named .claude hides harness config (12.8).")
     harness = (cfg.get("harness") or {}).get("type")
     if harness not in (None, "claude-code"):
         add("gap", "fit", "-", "A harness outside the first slice.")
     build_res = [re.compile(p, re.IGNORECASE) for p in cfg.get("build_paths") or [] if isinstance(p, str)]
-    for e in blobs.entries:
-        if e.mode in ("120000", "160000") and any(rx.search(e.path) for rx in build_res):
+    linked = [e for e in blobs.entries if e.mode in ("120000", "160000")]
+    built = blobs.build_matches([e.path for e in linked], lambda name: any(rx.search(name) for rx in build_res))
+    for e in linked:
+        if e.path in built:
             kind = "symlink" if e.mode == "120000" else "submodule"
             add("gap", "fit", e.path, f"A {kind} in build paths (12.8).")
     for e in own:

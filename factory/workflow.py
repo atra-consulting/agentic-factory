@@ -64,6 +64,24 @@ def render(name: str, values: Mapping[str, str]) -> str:
     return PLACEHOLDER.sub(lambda m: values[m.group(1)], text)
 
 
+def first_mismatch(name: str, text: str, job_minutes: str | None) -> int | None:
+    """The first line that differs from the shipped template, or None (ADR-0054).
+
+    Only the placeholders differ. Each takes a value the renderer accepts, and
+    one name holds one value. `job_minutes` is given when the config says it."""
+    want = template(name).replace("\r\n", "\n").split("\n")
+    got = text.replace("\r\n", "\n").split("\n")
+    held = {} if job_minutes is None else {"job_minutes": job_minutes}
+    for number, (wanted, line) in enumerate(zip(want, got), 1):
+        parts = PLACEHOLDER.split(wanted)  # literal, name, literal, ...
+        pattern = "".join(f"(?P<{part}>{VALUES[part].pattern})" if i % 2 else re.escape(part)
+                          for i, part in enumerate(parts))
+        match = re.fullmatch(pattern, line)
+        if match is None or any(held.setdefault(k, v) != v for k, v in match.groupdict().items()):
+            return number
+    return None if len(want) == len(got) else min(len(want), len(got)) + 1
+
+
 @dataclass
 class LintReport:
     failures: list[str] = field(default_factory=list)
@@ -145,7 +163,7 @@ def lint(text: str, factory_workflow: bool = True) -> LintReport:
                 if name not in allowed:
                     r.failures.append(f"job {job}: holds secret {name}, which its step may not hold (11.4)")
             if step in ("guard", "fetch", "agent", "publish", "failure"):
-                env = re.search(r"^\s+environment:\s*(\S+)", "\n".join(body), re.MULTILINE)
+                env = re.search(r"^[^\S\n]+environment:\s*(\S+)", "\n".join(body), re.MULTILINE)
                 if not env or env.group(1) != f"factory-{step}":
                     r.failures.append(f"job {job}: must use environment factory-{step}")
     return r

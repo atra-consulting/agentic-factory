@@ -5,6 +5,7 @@
 - **Design source:** `docs/factory/03-reference.md`, section 8.6; `docs/factory/02b-slice-runtime.md`, sections 9.1, 9.3 and 12.8
 - **First slice:** yes
 - **Changed by:** ADR-0035: core language; ADR-0038: regex syntax
+- **Changed by:** [ADR-0057](0057-a-linked-claude-folder-fails-the-config-scan.md): the scan also fails a link or submodule named `.claude`.
 
 ## Context
 

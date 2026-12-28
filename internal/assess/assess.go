@@ -178,7 +178,7 @@ func Assess(blobs *repoblob.Blobs, raw any) ([]Finding, error) {
 	})
 	var top []string
 	for _, l := range langs[:min(len(langs), 5)] {
-		top = append(top, fmt.Sprintf(".%s %d", l.name, l.count))
+		top = append(top, fmt.Sprintf(".%s %d", Escape(l.name), l.count))
 	}
 	add("info", "size", "-", fmt.Sprintf("%d files, %d lines in non-vendored text files.", len(files), lines))
 	if len(top) > 0 {
@@ -305,6 +305,11 @@ func Assess(blobs *repoblob.Blobs, raw any) ([]Finding, error) {
 		}
 		if check.Loosens(e.Path, data, isFile) {
 			add("blocker", "fit", e.Path, "Harness config that the 12.8 scan rejects: it loosens permissions.")
+		}
+	}
+	for _, e := range blobs.Entries {
+		if (e.Mode == "120000" || e.Mode == "160000") && check.IsClaudeFolder(e.Path) {
+			add("blocker", "fit", e.Path, "A link or submodule named .claude hides harness config (12.8).")
 		}
 	}
 	if harness := config.Section(cfg.Value("harness")).Value("type"); harness != nil && harness != "claude-code" {

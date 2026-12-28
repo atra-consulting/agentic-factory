@@ -1,0 +1,384 @@
+{
+  "meta": {
+    "schema_version": "1.3",
+    "skill": "bpf-plan-and-do",
+    "skill_version": "1.22.0",
+    "command": "/bpf-plan-and-do",
+    "mode": "single",
+    "task_key": "GH-99-INIT-DOCTOR-LINT-GAPS",
+    "branch": "gh-99-init-doctor-lint-gaps",
+    "repo": "git@github.com:atra-consulting/ksilz-atra-agent-factory.git",
+    "repo_source": "remote",
+    "started_at": "2026-12-28T15:25:32Z",
+    "ended_at": "2026-12-28T21:32:15Z",
+    "audience": "technical",
+    "audience_source": "global",
+    "git_user": "ksilz@outlook.com",
+    "git_user_source": "user.email",
+    "unattended": false,
+    "parent_profile": null
+  },
+  "reads": [
+    {
+      "step": "3.3",
+      "file": "bpf-plan-and-do-setup.md",
+      "lines": 416,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    },
+    {
+      "step": "3.3",
+      "file": "bpf-plan-and-do-audience.md",
+      "lines": 209,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    },
+    {
+      "step": "3.3",
+      "file": "bpf-plan-and-do-profiling.md",
+      "lines": 476,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    },
+    {
+      "step": "4.5",
+      "file": "bpf-plan-and-do-templates.md",
+      "lines": 256,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    },
+    {
+      "step": "7.3",
+      "file": "bpf-plan-and-do-delegation.md",
+      "lines": 20,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "## 10. STEP 7.3: PLAN DRAFT/REVIEW/FIX CYCLE"
+      ],
+      "used": true,
+      "unused_reason": null
+    }
+  ],
+  "dispatches": [
+    {
+      "step": "6.1",
+      "slice": null,
+      "agent": "web-fetch",
+      "model": "haiku",
+      "subagent_tokens": 15791,
+      "duration_s": 14,
+      "verdict": "PASS",
+      "attempt": 1,
+      "escalated_from": null
+    },
+    {
+      "step": "6.2",
+      "slice": null,
+      "agent": "security-reviewer",
+      "model": "sonnet",
+      "subagent_tokens": 122085,
+      "duration_s": 238,
+      "verdict": "FAIL",
+      "attempt": 1,
+      "escalated_from": null
+    },
+    {
+      "step": "6.2",
+      "slice": null,
+      "agent": "parity-reviewer",
+      "model": "sonnet",
+      "subagent_tokens": 154271,
+      "duration_s": 735,
+      "verdict": "FAIL",
+      "attempt": 1,
+      "escalated_from": null
+    },
+    {
+      "step": "7.3",
+      "slice": null,
+      "agent": "general-purpose",
+      "model": "haiku",
+      "subagent_tokens": 60689,
+      "duration_s": 21,
+      "verdict": "PASS",
+      "attempt": 1,
+      "escalated_from": null
+    },
+    {
+      "step": "7.3",
+      "slice": null,
+      "agent": "security-reviewer",
+      "model": "sonnet",
+      "subagent_tokens": 125658,
+      "duration_s": 214,
+      "verdict": "FAIL",
+      "attempt": 1,
+      "escalated_from": null
+    },
+    {
+      "step": "7.3",
+      "slice": null,
+      "agent": "parity-reviewer",
+      "model": "sonnet",
+      "subagent_tokens": 163684,
+      "duration_s": 232,
+      "verdict": "FAIL",
+      "attempt": 1,
+      "escalated_from": null
+    },
+    {
+      "step": "11.1",
+      "slice": "post-review testing",
+      "agent": "parity-reviewer",
+      "model": "opus",
+      "subagent_tokens": 125078,
+      "duration_s": 864,
+      "verdict": "PASS",
+      "attempt": 1,
+      "escalated_from": null
+    }
+  ],
+  "checkpoints": [
+    {
+      "step": "5.1",
+      "name": "PRD Decision",
+      "choice": "Create PRD first (Recommended)",
+      "delegate_offered": false,
+      "delegate_taken": false,
+      "wait_s": null
+    },
+    {
+      "step": "6.4",
+      "name": "PRD Approval",
+      "choice": "Continue",
+      "delegate_offered": false,
+      "delegate_taken": false,
+      "wait_s": null
+    },
+    {
+      "step": "6.4",
+      "name": "Gap 2 Approach",
+      "choice": "Template match (Recommended)",
+      "delegate_offered": false,
+      "delegate_taken": false,
+      "wait_s": null
+    },
+    {
+      "step": "7.5",
+      "name": "ADR Approval",
+      "choice": "Approve all six",
+      "delegate_offered": false,
+      "delegate_taken": false,
+      "wait_s": null
+    },
+    {
+      "step": "7.5",
+      "name": "Plan Approval",
+      "choice": "Create PR (Recommended)",
+      "delegate_offered": false,
+      "delegate_taken": false,
+      "wait_s": null
+    },
+    {
+      "step": "10.3",
+      "name": "Code Review: small fixes",
+      "choice": "Fix all five (Recommended)",
+      "delegate_offered": false,
+      "delegate_taken": false,
+      "wait_s": null
+    },
+    {
+      "step": "10.3",
+      "name": "Code Review: slow doctor",
+      "choice": "Cap both",
+      "delegate_offered": false,
+      "delegate_taken": false,
+      "wait_s": null
+    },
+    {
+      "step": "10.3",
+      "name": "Code Review: init prompts",
+      "choice": "Escape them (Recommended)",
+      "delegate_offered": false,
+      "delegate_taken": false,
+      "wait_s": null
+    },
+    {
+      "step": "10.3",
+      "name": "ADR-0055 work limits",
+      "choice": "Approve (Recommended)",
+      "delegate_offered": false,
+      "delegate_taken": false,
+      "wait_s": null
+    },
+    {
+      "step": "10.3",
+      "name": "Code Review: Go build_paths limit",
+      "choice": "Accept and record (Recommended)",
+      "delegate_offered": false,
+      "delegate_taken": false,
+      "wait_s": null
+    },
+    {
+      "step": "10.3",
+      "name": "Code Review: third round",
+      "choice": "One more round (Recommended)",
+      "delegate_offered": false,
+      "delegate_taken": false,
+      "wait_s": null
+    },
+    {
+      "step": "10.3",
+      "name": "Code Review: non-UTF-8 paths",
+      "choice": "Record it (Recommended)",
+      "delegate_offered": false,
+      "delegate_taken": false,
+      "wait_s": null
+    }
+  ],
+  "steps": [
+    {
+      "step": "1",
+      "started_at": "2026-12-28T15:25:32Z",
+      "ended_at": "2026-12-28T15:25:32Z",
+      "duration_s": 0
+    },
+    {
+      "step": "2",
+      "started_at": "2026-12-28T15:25:32Z",
+      "ended_at": "2026-12-28T15:25:32Z",
+      "duration_s": 0
+    },
+    {
+      "step": "3",
+      "started_at": "2026-12-28T15:25:32Z",
+      "ended_at": "2026-12-28T15:25:32Z",
+      "duration_s": 0
+    },
+    {
+      "step": "4",
+      "started_at": "2026-12-28T15:25:32Z",
+      "ended_at": "2026-12-28T15:25:32Z",
+      "duration_s": 0
+    },
+    {
+      "step": "5",
+      "started_at": "2026-12-28T15:43:50Z",
+      "ended_at": "2026-12-28T15:43:50Z",
+      "duration_s": null
+    },
+    {
+      "step": "6",
+      "started_at": "2026-12-28T15:43:50Z",
+      "ended_at": "2026-12-28T15:43:50Z",
+      "duration_s": null
+    },
+    {
+      "step": "7",
+      "started_at": "2026-12-28T16:25:21Z",
+      "ended_at": "2026-12-28T16:25:21Z",
+      "duration_s": null
+    },
+    {
+      "step": "8",
+      "started_at": "2026-12-28T16:28:20Z",
+      "ended_at": null,
+      "duration_s": null
+    }
+  ],
+  "tests": [
+    {
+      "step": "11.1",
+      "kind": "runner",
+      "command": null,
+      "runner_agent": "parity-reviewer",
+      "verdict": "PASS",
+      "duration_s": 864
+    },
+    {
+      "step": "PC.1.5",
+      "kind": "direct",
+      "command": "scripts/check.sh",
+      "runner_agent": null,
+      "verdict": "PASS",
+      "duration_s": null
+    }
+  ],
+  "review": null,
+  "tickets": [],
+  "children": [
+    {
+      "path": "docs/profiles/review/PROFILE-gh-99-init-doctor-lint-gaps-20261228T172053Z.json",
+      "skill": "bpf-review",
+      "totals": {
+        "reference_lines_loaded": 1037,
+        "unique_reference_lines": 1037,
+        "repeat_ratio": 0,
+        "target_project_lines_loaded": 0,
+        "total_lines_loaded": 1037,
+        "dispatches": 7,
+        "subagent_tokens": 716851,
+        "orchestrator_reads": 4,
+        "checkpoints": 0,
+        "wall_clock_s": 1248,
+        "blocked": false
+      }
+    },
+    {
+      "path": "docs/profiles/update-claude-files/PROFILE-gh-99-init-doctor-lint-gaps-20261228T212105Z.json",
+      "skill": "bpf-update-claude-files",
+      "totals": {
+        "reference_lines_loaded": 0,
+        "unique_reference_lines": 0,
+        "repeat_ratio": 0,
+        "target_project_lines_loaded": 10,
+        "total_lines_loaded": 10,
+        "dispatches": 0,
+        "subagent_tokens": 0,
+        "orchestrator_reads": 1,
+        "checkpoints": 0,
+        "wall_clock_s": null,
+        "blocked": false
+      }
+    }
+  ],
+  "totals": {
+    "reference_lines_loaded": 1377,
+    "unique_reference_lines": 1377,
+    "repeat_ratio": 1.0,
+    "target_project_lines_loaded": 0,
+    "total_lines_loaded": 1377,
+    "dispatches": 7,
+    "subagent_tokens": 767256,
+    "orchestrator_reads": 5,
+    "checkpoints": 12,
+    "wall_clock_s": 22003,
+    "blocked": false
+  }
+}

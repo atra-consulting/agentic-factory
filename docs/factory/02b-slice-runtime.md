@@ -259,7 +259,7 @@ The check step (no secrets) runs every row offline over `in/` and `out/`, except
 | Ref | all | The run's ref is the default branch (12.4). |
 | Ticket hash | intent, spec, plan, build, test | Summary and description match the `gate1` marker. |
 | Forbidden flags and env | all | Matching rules in 8.6, before start. |
-| Harness config scan | all | Config that would loosen permissions stops the run, for example a project policy that allows all, or Cursor `approvalMode: unrestricted` [S-7477]. Claude without `--bare`: any MCP server, and any hook not in `harness.project_config_allow` (9.3). **Choice.** |
+| Harness config scan | all | Config that would loosen permissions stops the run, for example a project policy that allows all, or Cursor `approvalMode: unrestricted` [S-7477]. Claude without `--bare`: any MCP server, and any hook not in `harness.project_config_allow` (9.3). A link named `.claude` stops the run too, since the scan cannot look into it (ADR-0057). **Choice.** |
 | Patch-only hand-off | all | Only a patch leaves the agent step. Never `.git`. Applied to a fresh export of the input commit (6.7). Internal: factory-base. |
 | Patch validation | all | Paths, modes. Each applied file keeps every line: old count, plus added, minus removed. No control character or `"` in a path. ASCII digits in hunk headers. A `\ No newline` line only after the last line of its side, in the last hunk. An added file has no old mode, a deleted file no new mode. No symlinks, submodules, binary hunks or new executable bits. Apply rules in 6.7. Internal: factory-base checked file modes. |
 | Protected paths | all | Any change under `protected_paths` fails, except `doc_paths` in spec and plan runs. Harness config names fail even there (8.6). |
@@ -356,13 +356,14 @@ Nine setup items: five committed files (the first five rows) and four items outs
 **Choice:** a deterministic, read-only command. No harness call. It checks:
 
 - Config schema and forbidden lists present.
-- CODEOWNERS on the default branch covers code paths, `.factory/`, CI files and itself [S-7505].
+- CODEOWNERS on the default branch covers code paths, `.factory/`, CI files and itself [S-7505]. `doctor` reads it as GitHub does and reads unclear syntax against coverage. The check fails after 500,000,000 matching steps. In Python, `build_paths` matching in `init` and `doctor` stops after 10 seconds (ADR-0055).
 - Required factory status, project checks and code-owner review configured, where the host API shows it.
 - The six definition-of-done files exist in `.factory/dod/` and parse. Each `[auto]` name is known (7.9).
 - With `debug.trace`: the agent job holds no model key, and the repo is not public (16.2).
 - Through the host API: no secrets at repository or org level outside default-branch-only environments [S-7114], and a read-only default workflow token. Fails when the host tier lacks branch-restricted secret stores (OQ 39).
 - Stale-approval dismissal and approval of the most recent push on the default branch. Without them, or if `doctor` cannot verify them, revise-build refuses while the build PR has any approval (7.6). Host settings not in records (OQ 5).
-- Workflow files: the core pinned by sha256, the image by digest, actions by commit SHA, `permissions:` set [S-7493], and the 12.11 rules for jobs on `factory/*` or `factory-local/*`. These are text heuristics, since the standard library has no YAML parser. They warn and are not a boundary. Two fail: an unpinned `uses:` line, and any `${{ }}` expression inside `run:`.
+- Factory workflows: each equals the template that the running program ships. Only the placeholders differ (ADR-0054). Nobody edits these files by hand.
+- The text lint on them: the core pinned by sha256, the image by digest, actions by commit SHA, `permissions:` set [S-7493], and the 12.11 rules for jobs on `factory/*` or `factory-local/*`. These are text heuristics, since the standard library has no YAML parser. Its warnings are not a boundary. The project's other workflows stay unchecked.
 - Egress from the agent, test and project jobs on factory branches is closed, and the proxy is in place.
 - Any other check that `doctor` cannot verify fails.
 - `gates.spec_approvers` and `gates.plan_approvers` are set. On GitHub Issues, each approver has triage access.
@@ -422,11 +423,13 @@ Rules, all **Choice**:
 **Choice: the repo is hostile input.**
 
 - No repo code runs: no build, test, hook or package manager.
-- `init` reads committed files as Git blobs, never through the work tree. It skips symlinks.
+- `init` reads committed files as Git blobs, never through the work tree. It does not follow committed symlinks.
+- A committed config that exists but cannot be read safely stops `init` before any question (exit 4). It never counts as absent (ADR-0053).
+- The repo listing has limits on records, bytes and time. Above them, or with a path listed twice, the command stops with exit 1 (ADR-0058).
 - Git runs plumbing commands in a temporary Git directory without the repo's config, hooks or attributes, with system and global config off. `init` reads the remote URL from `.git/config` as data and keeps only owner and repo, never credentials in the URL.
 - Child processes get the 11.4 environment allowlist. `init` resolves each program to an absolute path and refuses one inside the repo, from a relative `PATH` entry or from a world-writable folder.
 - `--apply` refuses a symlink or special file at a target or its parent folders.
-- File names get escaped: control, format and line-separator characters, and invalid bytes. The 12.8 invisible-character and marker checks run on the report.
+- Repo text gets escaped where people read it: control, format, private and line-separator characters, and invalid bytes. This covers the report, the diff of `init`, `doctor`, `config validate`, `config show` and error lines. JSON output and written files hold the raw text (ADR-0056). The 12.8 invisible-character and marker checks run on the report.
 
 ### 13.6 Project Assessment
 
@@ -453,7 +456,7 @@ Records hold no named, primary study of how size, tests or documentation affect 
 | Application documentation | README, docs folder, architecture and decision records by file name, line counts | none | none: `info` only (OQ 46) |
 | Agent instructions and rules | instruction files and rules folders (below) | none | see below |
 | Existing SDD artifacts | framework folders (below) | none | see below |
-| Factory fit | tracker-host pair, CODEOWNERS, harness config, symlinks, submodules, secret patterns | GitHub Issues with Bitbucket or GitLab (4.3); Jira (OQ 45); Bitbucket or GitLab (12.4); `codeowners` in `comment_authors` without a CODEOWNERS file (8.2); harness config that the 12.8 scan rejects | a harness outside the vertical slice; symlinks or submodules in build paths (12.8); a tracked file that matches a secret pattern (path only, never the value) |
+| Factory fit | tracker-host pair, CODEOWNERS, harness config, symlinks, submodules, secret patterns | GitHub Issues with Bitbucket or GitLab (4.3); Jira (OQ 45); Bitbucket or GitLab (12.4); `codeowners` in `comment_authors` without a CODEOWNERS file (8.2); harness config that the 12.8 scan rejects; a link or submodule named `.claude` (ADR-0057) | a harness outside the vertical slice; symlinks or submodules in build paths (12.8); a tracked file that matches a secret pattern (path only, never the value) |
 
 A scan cannot show that tests pass offline. The trial test run does (13.2 step 11).
 

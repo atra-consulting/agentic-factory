@@ -60,3 +60,9 @@ All ADRs except 0001 and 0027 are `Proposed`: nothing has run live yet. Since AD
 | [0050](0050-the-patch-parser-takes-only-what-git-diff-writes.md) | The Patch Parser Takes Only What `git diff` Writes | Accepted | yes |
 | [0051](0051-an-applied-patch-keeps-every-line.md) | An Applied Patch Keeps Every Line | Accepted | yes |
 | [0052](0052-a-check-off-keeps-its-line-in-place.md) | A Check-Off Keeps Its Line in Place | Accepted | yes |
+| [0053](0053-init-refuses-a-committed-config-it-cannot-read.md) | `init` Refuses a Committed Config It Cannot Read | Accepted | yes |
+| [0054](0054-factory-workflows-must-match-the-shipped-templates.md) | The Factory Workflows Must Match the Shipped Templates | Accepted | yes |
+| [0055](0055-doctor-reads-codeowners-as-github-does.md) | `doctor` Reads CODEOWNERS as GitHub Does | Accepted | yes |
+| [0056](0056-repo-text-is-escaped-where-people-read-it.md) | Repo Text Is Escaped Where People Read It | Accepted | yes |
+| [0057](0057-a-linked-claude-folder-fails-the-config-scan.md) | A Linked `.claude` Folder Fails the Config Scan | Accepted | yes |
+| [0058](0058-the-repo-listing-has-limits.md) | The Repo Listing Has Limits | Accepted | yes |

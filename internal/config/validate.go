@@ -392,6 +392,11 @@ func (c *ctx) youtrackIdentities(cfg *strictjson.Object) {
 		return
 	}
 	authors := tracker.Value("comment_authors")
+	switch authors.(type) {
+	case []any, string, *strictjson.Object:
+	default: // a number or bool: the type check reports it
+		authors = []any{}
+	}
 	if truthy(authors) && contains(authors, "codeowners") {
 		c.add("tracker.comment_authors", "codeowners names GitHub logins; not usable with youtrack")
 	}

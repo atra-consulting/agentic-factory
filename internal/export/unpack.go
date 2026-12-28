@@ -15,6 +15,7 @@ import (
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/exits"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
+	"golang.org/x/text/unicode/norm"
 )
 
 const (
@@ -54,6 +55,17 @@ func (c *counter) Read(p []byte) (int, error) {
 // hfsIgnored are the characters HFS+ ignores in a name.
 func hfsIgnored(r rune) bool {
 	return r >= 0x200c && r <= 0x200f || r >= 0x202a && r <= 0x202e || r >= 0x206a && r <= 0x206f || r == 0xfeff
+}
+
+// Folded is the name as a filesystem that ignores case may read it (ADR-0053),
+// as folded() in factory/paths.py.
+func Folded(name string) string {
+	return pycompat.Casefold(norm.NFKC.String(strings.Map(func(r rune) rune {
+		if hfsIgnored(r) {
+			return -1
+		}
+		return r
+	}, name)))
 }
 
 // isGitName says whether a name is `.git` on Linux, macOS or Windows. Git

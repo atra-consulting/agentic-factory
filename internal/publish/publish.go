@@ -304,7 +304,7 @@ func (p *publication) verify(patch []byte) error {
 			}
 		}
 		var err error
-		if in.BaseFiles, in.BaseSkipped, err = checks.ReadBase(base); err != nil {
+		if in.BaseFiles, in.BaseSkipped, in.BaseLinks, err = checks.ReadBase(base); err != nil {
 			return err
 		}
 	}

@@ -122,8 +122,8 @@ func TestCodeownersMatching(t *testing.T) {
 		want       bool
 	}{{text, ".factory/config.json", true}, {text, "src/x.py", true}, {"/src/ @a\n", ".github/CODEOWNERS", false},
 		{"* @a\n.factory/\n", ".factory/config.json", false}} { // no owner: uncovered
-		if got := doctor.CodeownersCover(c.text, c.path); got != c.want {
-			t.Errorf("%q %s: %v", c.text, c.path, got)
+		if got, err := doctor.CodeownersCover(c.text, c.path); got != c.want || err != nil {
+			t.Errorf("%q %s: %v %v", c.text, c.path, got, err)
 		}
 	}
 }

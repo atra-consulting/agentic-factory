@@ -28,6 +28,7 @@ from typing import Any, Callable
 
 from factory import __version__, assess, config, shipped
 from factory.exits import Exit, FactoryExit
+from factory.paths import printable
 from factory.repoblob import Blobs, head_commit, remote_repo
 
 # Optional keys that may not be null: unknown means left out (the shipped default holds).
@@ -268,12 +269,29 @@ def propose(repo: Path, answered: dict, existing: dict | None, blobs: Blobs) -> 
     return Proposal(blobs.commit, files, bases, findings)
 
 
+def _lf_lines(text: str) -> list[str]:
+    """Split after each LF only, so no other character starts a line (ADR-0056)."""
+    *lines, last = text.split("\n")
+    return [line + "\n" for line in lines] + ([last] if last else [])
+
+
+def shown_diff(old: str, new: str, rel: str) -> str:
+    """The diff as a person reads it: repo text is escaped, tabs stay."""
+    out = []
+    for line in difflib.unified_diff(_lf_lines(old), _lf_lines(new), f"a/{rel}", f"b/{rel}"):
+        body = line.removesuffix("\n")
+        out.append("\t".join(printable(part) for part in body.split("\t")) + "\n")
+        if body == line:
+            out.append("\\ No newline at end of file\n")
+    return "".join(out)
+
+
 def diff(repo: Path, p: Proposal) -> str:
     out = []
     for rel in sorted(p.files):
         path = repo / rel
-        old = path.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True) if path.is_file() else []
-        out += difflib.unified_diff(old, p.files[rel].splitlines(keepends=True), f"a/{rel}", f"b/{rel}")
+        old = path.read_bytes().decode("utf-8", "replace").replace("\r\n", "\n") if path.is_file() else ""
+        out.append(shown_diff(old, p.files[rel], rel))
     return "".join(out)
 
 
@@ -293,13 +311,11 @@ def save_draft(repo: Path, home: Path, answered: dict, p: Proposal) -> None:
 
 
 def _existing(blobs: Blobs) -> dict | None:
-    text = blobs.read_text(config.CONFIG_REL.as_posix())
-    if text is None:
+    found, cfg, refusal = blobs.committed_json(config.CONFIG_REL.as_posix())
+    if refusal:
+        raise FactoryExit(Exit.CONFIG_INVALID, refusal)
+    if not found:
         return None
-    try:
-        cfg = json.loads(text)
-    except ValueError:
-        raise FactoryExit(Exit.CONFIG_INVALID, "the committed config is not JSON") from None
     report = config.validate(cfg)
     if report.problems:
         raise FactoryExit(Exit.CONFIG_INVALID, f"the committed config fails the schema ({len(report.problems)} problem(s))")

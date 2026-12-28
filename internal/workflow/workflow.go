@@ -21,26 +21,34 @@ import (
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/shipped"
 )
 
-// jobMargin: a job runs this much longer than the factory's own limit. A job
+// JobMargin: a job runs this much longer than the factory's own limit. A job
 // that reaches its limit is `cancelled`, and the failure job does not run
 // (ADR-0047).
-const jobMargin = 5
+const JobMargin = 5
 
 const space = "[" + pycompat.SpaceClass + "]"
 
 const image = `[a-z0-9][a-z0-9./_-]{0,200}(:[A-Za-z0-9._-]{1,128})?@sha256:[0-9a-f]{64}`
 
-var values = map[string]*regexp.Regexp{
-	"core_url":       whole(`https://[A-Za-z0-9.-]+(:[0-9]{1,5})?/[A-Za-z0-9._~/%+-]*`),
-	"core_sha256":    whole(`[0-9a-f]{64}`),
-	"harness_image":  whole(image),
-	"proxy_image":    whole(image),
-	"test_image":     whole(image),
-	"default_branch": whole(`[A-Za-z0-9._/-]{1,100}`),
-	"label_prefix":   whole(`[A-Za-z0-9 ._:/-]{1,40}`),
-	"step_minutes":   whole(`[1-9][0-9]{0,2}`),
-	"job_minutes":    whole(`[1-9][0-9]{0,3}`), // derived: step_minutes plus jobMargin
+var valueSources = map[string]string{
+	"core_url":       `https://[A-Za-z0-9.-]+(:[0-9]{1,5})?/[A-Za-z0-9._~/%+-]*`,
+	"core_sha256":    `[0-9a-f]{64}`,
+	"harness_image":  image,
+	"proxy_image":    image,
+	"test_image":     image,
+	"default_branch": `[A-Za-z0-9._/-]{1,100}`,
+	"label_prefix":   `[A-Za-z0-9 ._:/-]{1,40}`,
+	"step_minutes":   `[1-9][0-9]{0,2}`,
+	"job_minutes":    `[1-9][0-9]{0,3}`, // derived: step_minutes plus JobMargin
 }
+
+var values = func() map[string]*regexp.Regexp {
+	out := map[string]*regexp.Regexp{}
+	for name, source := range valueSources {
+		out[name] = whole(source)
+	}
+	return out
+}()
 
 func whole(p string) *regexp.Regexp {
 	return regexp.MustCompile(`\A(?:` + p + `)\z`)
@@ -85,6 +93,54 @@ func placeholders(s string) [][]int {
 	return out
 }
 
+// FirstMismatch is the first line that differs from the shipped template, or 0
+// (ADR-0054). Only the placeholders differ. Each takes a value the renderer
+// accepts, and one name holds one value. jobMinutes is "" when no config says
+// it.
+func FirstMismatch(name, text, jobMinutes string) (int, error) {
+	shippedText, ok := shipped.Template(name)
+	if !ok {
+		return 0, fmt.Errorf("no template %s", pycompat.Repr(name))
+	}
+	split := func(s string) []string { return strings.Split(strings.ReplaceAll(s, "\r\n", "\n"), "\n") }
+	want, got := split(shippedText), split(text)
+	held := map[string]string{}
+	if jobMinutes != "" {
+		held["job_minutes"] = jobMinutes
+	}
+	for i := range min(len(want), len(got)) {
+		var pattern strings.Builder
+		end := 0
+		for _, m := range placeholders(want[i]) {
+			key := want[i][m[2]:m[3]]
+			pattern.WriteString(regexp.QuoteMeta(want[i][end:m[0]]) + "(?P<" + key + ">" + valueSources[key] + ")")
+			end = m[1]
+		}
+		pattern.WriteString(regexp.QuoteMeta(want[i][end:]))
+		line, err := regexp.Compile(`\A(?:` + pattern.String() + `)\z`)
+		if err != nil {
+			return 0, err
+		}
+		match := line.FindStringSubmatch(got[i])
+		if match == nil {
+			return i + 1, nil
+		}
+		for group, key := range line.SubexpNames() {
+			if key == "" {
+				continue
+			}
+			if value, seen := held[key]; seen && value != match[group] {
+				return i + 1, nil
+			}
+			held[key] = match[group]
+		}
+	}
+	if len(want) != len(got) {
+		return min(len(want), len(got)) + 1, nil
+	}
+	return 0, nil
+}
+
 // Render fills a template. Every value must match its strict pattern: values
 // land inside shell single quotes and YAML, so no quotes, no newlines. The
 // error text is Python's ValueError.
@@ -126,7 +182,7 @@ func Render(name string, given map[string]any) (string, error) {
 			return "", err
 		}
 		given = maps.Clone(given)
-		given["job_minutes"] = strconv.Itoa(n + jobMargin)
+		given["job_minutes"] = strconv.Itoa(n + JobMargin)
 	}
 	slices.Sort(wanted)
 	for _, key := range wanted {

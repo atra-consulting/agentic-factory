@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/config"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
 )
 
@@ -65,7 +66,7 @@ func configValidate(repo string, asJSON bool, stdout io.Writer) (int, error) {
 		fmt.Fprintln(stdout, strictjson.Dumps(out, strictjson.Style{Indent: true, ASCII: true}))
 	} else {
 		for _, p := range report.Problems {
-			fmt.Fprintln(stdout, p)
+			fmt.Fprintln(stdout, pycompat.Printable(fmt.Sprint(p)))
 		}
 		if report.OK() {
 			fmt.Fprintf(stdout, "ok: %s passes all checks\n", config.Rel)
@@ -104,7 +105,7 @@ func configShow(repo string, effective, asJSON bool, stdout, stderr io.Writer) (
 			fmt.Fprintln(stdout, strictjson.Dumps(cfg, strictjson.Style{Indent: true}))
 		} else {
 			for _, leaf := range config.Flatten(cfg) {
-				fmt.Fprintf(stdout, "%s = %s\n", leaf.Path, strictjson.Dumps(leaf.Value, compact))
+				fmt.Fprintln(stdout, pycompat.Printable(leaf.Path+" = "+strictjson.Dumps(leaf.Value, compact)))
 			}
 		}
 		return 0, nil
@@ -136,8 +137,8 @@ func configShow(repo string, effective, asJSON bool, stdout, stderr io.Writer) (
 		fmt.Fprintln(stdout, strictjson.Dumps(rows, strictjson.Style{Indent: true}))
 	} else {
 		for _, leaf := range config.Flatten(eff) {
-			fmt.Fprintf(stdout, "%s = %s  (%s)\n", leaf.Path, strictjson.Dumps(leaf.Value, compact),
-				sourceFor(leaf.Path, sources))
+			fmt.Fprintln(stdout, pycompat.Printable(fmt.Sprintf("%s = %s  (%s)", leaf.Path,
+				strictjson.Dumps(leaf.Value, compact), sourceFor(leaf.Path, sources))))
 		}
 	}
 	if !report.OK() {

@@ -70,6 +70,20 @@ def add_entry(repo: Path, path: bytes, content: bytes = b"x\n", mode: str = "100
     git(repo, "commit", "-q", "--allow-empty", "-m", "entry")
 
 
+def mktree(repo: Path, entries: list[tuple[str, bytes, str]]) -> bytes:
+    """A tree object from (mode, sha, name). Git takes a name twice here."""
+    kinds = {"040000": b"tree", "160000": b"commit"}
+    lines = [mode.encode() + b" " + kinds.get(mode, b"blob") + b" " + sha + b"\t" + name.encode() + b"\n"
+             for mode, sha, name in entries]
+    return git(repo, "mktree", "--missing", data=b"".join(lines)).strip()
+
+
+def set_head(repo: Path, tree: bytes) -> None:
+    """Commit `tree` on the current branch. The work tree stays as it is."""
+    sha = git(repo, "commit-tree", tree.decode(), "-m", "tree").strip()
+    git(repo, "update-ref", "HEAD", sha.decode())
+
+
 def yt_config(cfg: dict) -> dict:
     """The slice config with a YouTrack tracker."""
     cfg = json.loads(json.dumps(cfg))

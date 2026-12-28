@@ -43,6 +43,7 @@ type Inputs struct {
 	Result, Harness    any
 	BaseFiles          []export.File    // regular files of in/base.tar
 	BaseSkipped        []string         // entries that ReadFiles left out
+	BaseLinks          []string         // the links of in/base.tar
 	ApplyError         string           // from `git apply`, or ""
 	Applied            map[string]Texts // by path, as Git writes it
 	Secrets            []string         // the running step's own secret values (publish passes them)
@@ -57,6 +58,9 @@ type Failure struct{ Check, Detail string }
 type report struct{ failures []Failure }
 
 func (r *report) fail(check, detail string) {
+	if !utf8.ValidString(detail) { // a repo path that verdict.json cannot hold
+		detail = pycompat.Printable(detail)
+	}
 	r.failures = append(r.failures, Failure{check, pycompat.Truncate(detail, 500)})
 }
 
@@ -700,6 +704,17 @@ func (x *evaluation) configScan() {
 			x.fail("harness_config_scan", name+": harness settings that are a link or too large to read")
 		}
 	}
+	for _, name := range x.BaseLinks {
+		if IsClaudeFolder(name) {
+			x.fail("harness_config_scan", name+": a link named .claude hides harness settings")
+		}
+	}
+}
+
+// IsClaudeFolder says whether the last part is `.claude`, however a filesystem
+// may write it (ADR-0057).
+func IsClaudeFolder(path string) bool {
+	return export.Folded(path[strings.LastIndexByte(path, '/')+1:]) == ".claude"
 }
 
 // Evaluate runs every row.
@@ -836,12 +851,12 @@ func applyPatch(base, patchPath string, data []byte, parent, pathEnv string) (st
 
 // ReadBase reads the base export for the rows. A broken tar fails the check,
 // never passes it.
-func ReadBase(tarPath string) ([]export.File, []string, error) {
-	files, skipped, err := export.ReadFiles(tarPath)
+func ReadBase(tarPath string) ([]export.File, []string, []string, error) {
+	files, skipped, links, err := export.ReadFiles(tarPath)
 	if err != nil {
-		return nil, nil, exits.Fail(exits.CheckFailed, "in/base.tar: ReadError")
+		return nil, nil, nil, exits.Fail(exits.CheckFailed, "in/base.tar: ReadError")
 	}
-	return files, skipped, nil
+	return files, skipped, links, nil
 }
 
 // Step is the check step over workdir. cfg is valid and effective. It writes
@@ -881,7 +896,7 @@ func Step(cfg *object, workdir, pathEnv string) ([]Failure, error) {
 	in.Result = Optional(filepath.Join(outdir, "result.json"))
 	in.Harness = Optional(filepath.Join(outdir, "harness.json"))
 	if base != "" {
-		if in.BaseFiles, in.BaseSkipped, err = ReadBase(base); err != nil {
+		if in.BaseFiles, in.BaseSkipped, in.BaseLinks, err = ReadBase(base); err != nil {
 			return nil, err
 		}
 		if len(in.Patch) > 0 {

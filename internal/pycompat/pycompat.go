@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"golang.org/x/text/cases"
 )
@@ -82,7 +83,14 @@ func Repr(s string) string {
 	}
 	var b strings.Builder
 	b.WriteRune(quote)
-	for _, r := range s {
+	for i := 0; i < len(s); {
+		r, n := utf8.DecodeRuneInString(s[i:])
+		if c, ok := loneSurrogate(s[i:]); ok {
+			fmt.Fprintf(&b, `\u%04x`, c)
+			i += 3
+			continue
+		}
+		i += n
 		switch {
 		case r == quote || r == '\\':
 			b.WriteByte('\\')
@@ -105,6 +113,15 @@ func Repr(s string) string {
 	}
 	b.WriteRune(quote)
 	return b.String()
+}
+
+// loneSurrogate reads the three bytes that internal/strictjson keeps for a lone
+// surrogate at the start of s. They are not valid UTF-8.
+func loneSurrogate(s string) (rune, bool) {
+	if len(s) < 3 || s[0] != 0xed || s[1] < 0xa0 || s[1] > 0xbf || s[2]&0xc0 != 0x80 {
+		return 0, false
+	}
+	return 0xd000 | rune(s[1]&0x3f)<<6 | rune(s[2]&0x3f), true
 }
 
 // Quote is urllib.parse.quote(s, safe="-._~").

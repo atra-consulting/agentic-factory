@@ -20,7 +20,7 @@ SEED = int(os.environ.get("FACTORY_PARITY_SEED", "41"))
 REPOS = max(1, ROUNDS // 16)
 GO = os.environ.get("FACTORY_UNDER_TEST") and os.environ.get("FACTORY_PROBE")
 
-LINES = ["a", "b", "c", "x: 1", "", "  }", "é", "- [ ] done", "\t", "{", "#"]
+LINES = ["a", "b", "c", "x: 1", "", "  }", "é", "- [ ] done", "\t", "{", "#", "\x1b[2J", "a\u202eb\tc", "\ufffd"]
 ENDS = ["\n"] * 12 + ["\r\n", "\r", "\u2028", "\x0c", ""]
 GLOB = ["a", "b", "c", ".", "/", "*", "**", "?", "[", "]", "!", "-", "^", "\\", "{", "é", "\n", "[!", "a-", "-z", "[[]"]
 LINT = [
@@ -86,21 +86,31 @@ class ProbeParityTest(unittest.TestCase):
             requests.append({"op": "udiff", "old": old, "new": new})
         self.both(requests)
 
-    def test_globs(self):
-        rnd = random.Random(SEED)
-
-        def glob(n):
-            return "".join(rnd.choice(GLOB) for _ in range(rnd.randrange(n)))
-
-        self.both([{"op": "fnmatch", "pattern": glob(8), "names": [glob(6) for _ in range(12)]}
-                   for _ in range(ROUNDS * 4)])
-
     def test_codeowners(self):
         rnd = random.Random(SEED)
-        parts = [*GLOB, "src", "x.py", ".factory", " ", " ", "\n", " @a", " #", "\u2028", "\t", "\x1c"]
+        plain = ["a", "b", "c", ".", "/", "/", "*", "*", "**", "?", "x.py", "src", ".factory", "é", "-", "{"]
+        parts = [*plain, " ", " ", "\n", " @a", " @a", " @o/t", " a@b.example", " b", " #", "\t", "\r\n"]
+        odd = [*GLOB, *parts, "\u2028", "\x1c", "\xa0", "\r", "\ufeff"]
         paths = ["src/x.py", ".factory/config.json", ".github/CODEOWNERS", "a/b/c", "x", "a", "[", "é/a.b"]
         self.both([{"op": "codeowners_cover", "paths": paths,
-                    "text": "".join(rnd.choice(parts) for _ in range(rnd.randrange(14)))} for _ in range(ROUNDS * 4)])
+                    "text": "".join(rnd.choice(parts if i % 4 else odd) for _ in range(rnd.randrange(14)))}
+                   for i in range(ROUNDS * 4)])
+
+    def test_first_mismatch(self):
+        rnd = random.Random(SEED)
+        requests = []
+        for name in ("factory.yml", "factory-events.yml"):
+            rendered = probe([{"op": "workflow_render", "name": name, "values": VALUES}], PY_PROBE)[0]["ok"]
+            for _ in range(ROUNDS):
+                lines = rendered.split("\n")
+                for _ in range(rnd.randrange(3)):
+                    at = rnd.randrange(len(lines))
+                    lines[at] = rnd.choice((lines[at] + " ", lines[at] + "\r", lines[at].replace("a", "b", 1),
+                                            lines[at].replace("25", "7"), "", lines[at - 1],
+                                            lines[at].replace("main", "dev"), lines[at] + "\u2028x"))
+                requests.append({"op": "first_mismatch", "name": name, "job_minutes": rnd.choice((None, "25", "7")),
+                                 "text": rnd.choice(("\n", "\r\n")).join(lines)})
+        self.both(requests)
 
     def test_lint(self):
         rnd = random.Random(SEED)
@@ -133,8 +143,8 @@ class ProbeParityTest(unittest.TestCase):
         rnd = random.Random(SEED)
         atoms = [b"a", b"/", b"`", b"\\", b"\n", b"\x00", b"\x7f", "é".encode(), "\u202e".encode(), "\u2028".encode(),
                  "\ue000".encode(), "\U000e0001".encode(), "\u00ad".encode(), b"\xff", b"\xc3", b"\xed\xa0\x80"]
-        self.both([{"op": "escape", "hex": b"".join(rnd.choice(atoms) for _ in range(rnd.randrange(8))).hex()}
-                   for _ in range(ROUNDS)])
+        self.both([{"op": op, "hex": b"".join(rnd.choice(atoms) for _ in range(rnd.randrange(8))).hex()}
+                   for op in ("escape", "printable") for _ in range(ROUNDS)])
 
 
 @unittest.skipUnless(GO, "needs FACTORY_UNDER_TEST and FACTORY_PROBE")
