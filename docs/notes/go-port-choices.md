@@ -98,6 +98,7 @@ Ticket #40. Both programs give the same verdict, markers, writes and exit codes 
 - ADR-0049 is built in both programs (GH-95). `check` refuses control characters in a path, an old mode on an added file, a new mode on a deleted file and a `build` result with an empty patch. `publish` compares its commit with the parsed patch before the push.
 - `check` still passes a changed file that claims `old mode 100755` but is `100644`. `publish` refuses it, after `run-tests` applied it.
 - ADR-0050 is built in both programs (GH-95). The parser refuses a `\ No newline` line out of place, a non-ASCII digit in a hunk header and a `"` in a `diff --git` path.
+- Open, in both programs: Git can still join lines that the checks see apart (ADR-0051, proposed). A `build` can move a task in the approved `tasks.md` (ADR-0052, proposed). `check` and `publish` pass both. A hunk count of thousands of digits crashes Python. The parser takes an `old mode` line without a `new mode` line. Read the diff of each factory pull request before a merge.
 
 ## Agent and Model Proxy
 

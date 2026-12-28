@@ -5,10 +5,12 @@ Finished: 2026-12-27T17:09:23Z
 Duration: 9 h 23 min
 
 ## Completed
-None
+None yet
 
-## Blocked
-- GH-95 — push-or-pr-unavailable. Follow-up: docs/blockers/BLOCKER-GH-95.md
+## Waiting
+- GH-95 — built, pull request https://github.com/atra-consulting/ksilz-atra-agent-factory/pull/97, not merged. ADR-0051 and ADR-0052 need a decision.
+- Earlier block (commit signing and push refused) cleared on 2026-12-28.
+- ADR-0050 approved by Karsten Silz on 2026-12-28 and built.
 
 ## Auto-Decisions Made (8 total)
 - 2026-12-27T07:48:15Z — 5.1 PRD decision: Create specifications (PRD) first (unattended default) [GH-95]
