@@ -402,6 +402,14 @@ class CheckTest(CheckFixture):
         self.assertExit(result, 3)
         self.assertIn("factory check: spec_plan_scope: required file proposal.md is missing\n", result.err)
 
+    def test_rows_are_escaped_in_the_log(self):
+        result = self.check(phase="build", patch=SOME, links=(("a\u2028b\x1b/.claude", "x"),))
+        self.assertExit(result, 3)
+        self.assertIn("factory check: harness_config_scan: a\\u2028b\\u001b/.claude: a link", result.err)
+        self.assertNotIn("\u2028", result.err)
+        verdict = json.loads((self.work / "out" / "verdict.json").read_text(encoding="utf-8"))
+        self.assertIn("a\u2028b\x1b/.claude", verdict["failures"][0]["detail"])  # the file is unchanged
+
     def test_missing_patch(self):
         result = self.check(phase="build", patch=None)
         self.assertExit(result, 3)

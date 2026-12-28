@@ -8,12 +8,10 @@
 package doctor
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/assess"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/config"
@@ -264,12 +262,6 @@ func Run(repo string, environ map[string]string, out io.Writer) (int, error) {
 	var text strings.Builder
 	failed := 0
 	for _, r := range results {
-		// Python prints the rows before it fails on a lone surrogate from a
-		// config key.
-		if !utf8.ValidString(r.Detail) {
-			io.WriteString(out, text.String())
-			return exits.Crash, errors.New("a result holds text that is not UTF-8")
-		}
 		mark, detail := "ok  ", ""
 		if !r.OK {
 			mark = "FAIL"
@@ -278,7 +270,7 @@ func Run(repo string, environ map[string]string, out io.Writer) (int, error) {
 		if r.Detail != "" {
 			detail = ": " + r.Detail
 		}
-		fmt.Fprintf(&text, "%s  %s%s\n", mark, r.Check, detail)
+		fmt.Fprintf(&text, "%s  %s\n", mark, pycompat.Printable(r.Check+detail))
 	}
 	code := 0
 	if failed > 0 {

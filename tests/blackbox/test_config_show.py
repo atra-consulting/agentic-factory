@@ -32,6 +32,26 @@ class ConfigShowTest(BlackBoxTest):
                 self.assertExit(result, 0)
                 self.assertEqual(result.out, (EXPECTED / name).read_text(encoding="utf-8"))
 
+    def test_repo_text_is_escaped(self):
+        cfg = slice_config()
+        cfg["harness"]["model"] = "a\u2028b\x1b[2J\u202ec\U000e0001"
+        cfg["x\nok: forged"] = 1
+        self.project(cfg)
+        for args in (("show",), ("show", "--effective"), ("validate",)):
+            with self.subTest(args=args):
+                result = self.factory("--repo", str(self.repo), "config", *args)
+                self.assertIn("x\\u000aok: forged", result.out)
+                for raw in ("\u2028", "\x1b", "\u202e", "\U000e0001", "\nok: forged"):
+                    self.assertNotIn(raw, result.out + result.err)
+        shown = self.factory("--repo", str(self.repo), "config", "show", "--json").out
+        self.assertIn("\u2028", shown)  # JSON output is unchanged
+
+    def test_a_duplicate_lone_surrogate_key_is_escaped(self):
+        self.project(raw='{"\\ud800x\\u2028": 1, "\\ud800x\\u2028": 2}')
+        result = self.factory("--repo", str(self.repo), "config", "show")
+        self.assertExit(result, 4)
+        self.assertEqual(result.err, "factory: .factory/config.json: duplicate key '\\ud800x\\u2028'\n")
+
     def test_broken_json_says_where(self):
         self.project(raw='{\n  "a": 1\n} x')
         result = self.factory("--repo", str(self.repo), "config", "show")

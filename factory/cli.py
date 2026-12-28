@@ -17,6 +17,7 @@ from typing import Sequence, TextIO
 
 from factory import __version__, config, jsonio
 from factory.exits import Exit, FactoryExit
+from factory.paths import printable
 
 LOCAL_PHASES = ("refine", "intent", "spec", "plan", "build", "test")
 
@@ -180,7 +181,7 @@ def cmd_guard(repo: Path, workdir: str | None, environ, err: TextIO, **hooks) ->
     cfg = _load_config(repo)
     wd = Path(workdir or environ.get("FACTORY_WORKDIR") or ".")
     return guard_cmd.run(cfg, repo, wd, environ, hooks.pop("make_sources", github_sources),
-                         log=lambda line: err.write(f"factory guard: {line}\n"), **hooks)
+                         log=lambda line: err.write(f"factory guard: {printable(line)}\n"), **hooks)
 
 
 def cmd_publish(repo: Path, workdir: str | None, environ, err: TextIO, **hooks) -> Exit:
@@ -189,7 +190,7 @@ def cmd_publish(repo: Path, workdir: str | None, environ, err: TextIO, **hooks) 
     cfg = _load_config(repo)
     wd = Path(workdir or environ.get("FACTORY_WORKDIR") or ".")
     return publish.run(cfg, repo, wd, environ, hooks.pop("make_sources", github_sources),
-                       log=lambda line: err.write(f"factory publish: {line}\n"), **hooks)
+                       log=lambda line: err.write(f"factory publish: {printable(line)}\n"), **hooks)
 
 
 def cmd_init(repo: Path, scan: bool, apply_hash: str | None, review_docs: bool, environ, out: TextIO,
@@ -263,7 +264,7 @@ def cmd_check(repo: Path, workdir: str | None, environ, err: TextIO) -> Exit:
     if code != Exit.OK:
         verdict = jsonio.load_file(wd / "out" / "verdict.json")
         for f in verdict["failures"][:20]:
-            err.write(f"factory check: {f['check']}: {f['detail']}\n")
+            err.write(f"factory check: {printable(f['check'] + ': ' + f['detail'])}\n")
     return code
 
 
@@ -281,7 +282,7 @@ def cmd_config_validate(repo: Path, as_json: bool, out: TextIO) -> Exit:
         }, indent=2) + "\n")
     else:
         for problem in report.problems:
-            out.write(f"{problem}\n")
+            out.write(printable(str(problem)) + "\n")
         if report.ok:
             out.write(f"ok: {config.CONFIG_REL.as_posix()} passes all checks\n")
             if report.nulls and not report.enabled:
@@ -298,7 +299,7 @@ def cmd_config_show(repo: Path, effective: bool, as_json: bool, out: TextIO) -> 
             out.write(jsonio.dumps(cfg))
         else:
             for path, value in config.flatten(cfg):
-                out.write(f"{path} = {json.dumps(value, ensure_ascii=False)}\n")
+                out.write(printable(f"{path} = {json.dumps(value, ensure_ascii=False)}") + "\n")
         return Exit.OK
     try:
         report = config.validate(cfg)
@@ -318,7 +319,7 @@ def cmd_config_show(repo: Path, effective: bool, as_json: bool, out: TextIO) -> 
                              indent=2, ensure_ascii=False) + "\n")
     else:
         for path, value, source in rows:
-            out.write(f"{path} = {json.dumps(value, ensure_ascii=False)}  ({source})\n")
+            out.write(printable(f"{path} = {json.dumps(value, ensure_ascii=False)}  ({source})") + "\n")
     if not report.ok:
         sys.stderr.write(f"warning: the config has {len(report.problems)} problem(s); run `factory config validate`\n")
     return Exit.OK
@@ -379,12 +380,12 @@ def run(argv: Sequence[str] | None = None, out: TextIO | None = None, err: TextI
             missing = config.init_problems(repo)
             if missing:
                 # 11.4: exit 7 writes one log line.
-                err.write("factory: init is not complete; run `factory init`: " + "; ".join(missing) + "\n")
+                err.write(printable("factory: init is not complete; run `factory init`: " + "; ".join(missing)) + "\n")
                 return int(Exit.INIT_INCOMPLETE)
         err.write(f"factory {name}: not built yet ({step})\n")
         return int(Exit.CRASH)
     except FactoryExit as exc:
-        err.write(f"factory: {exc.message}\n")
+        err.write(f"factory: {printable(exc.message)}\n")
         return int(exc.code)
 
 

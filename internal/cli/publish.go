@@ -12,6 +12,7 @@ import (
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/config"
 	failures "github.com/atra-consulting/ksilz-atra-agent-factory/internal/failure"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/publish"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/runtests"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/snapshot"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
@@ -43,7 +44,7 @@ func (j *job) check() (int, error) {
 		return 0, err
 	}
 	for _, f := range failures[:min(20, len(failures))] {
-		fmt.Fprintf(j.stderr, "factory check: %s: %s\n", f.Check, f.Detail)
+		fmt.Fprintln(j.stderr, pycompat.Printable("factory check: "+f.Check+": "+f.Detail))
 	}
 	if len(failures) > 0 {
 		return exitCheckFailed, nil
@@ -69,6 +70,12 @@ func (j *job) log(prefix string) func(string) {
 	return func(line string) { fmt.Fprintln(j.stderr, prefix+": "+line) }
 }
 
+// printableLog is log for lines that can name a repo path (ADR-0056).
+func (j *job) printableLog(prefix string) func(string) {
+	log := j.log(prefix)
+	return func(line string) { log(pycompat.Printable(line)) }
+}
+
 func (j *job) runTests(trial bool) (int, error) {
 	cfg, code, err := j.prepare("test")
 	if code != 0 || err != nil {
@@ -84,7 +91,7 @@ func (j *job) publish() (int, error) {
 		return code, err
 	}
 	return 0, publish.Run{Cfg: cfg, Repo: j.repo, Workdir: j.workdir, Env: j.env,
-		Sources: func() (snapshot.Sources, error) { return j.sources(cfg) }, Log: j.log("factory publish")}.Do()
+		Sources: func() (snapshot.Sources, error) { return j.sources(cfg) }, Log: j.printableLog("factory publish")}.Do()
 }
 
 func (j *job) failureJob() (int, error) {

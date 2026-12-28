@@ -14,6 +14,7 @@ from pathlib import Path
 
 from factory import assess, config, dod, shipped, workflow
 from factory.exits import Exit
+from factory.paths import printable
 from factory.repoblob import Blobs
 
 CODEOWNERS = (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS")
@@ -149,7 +150,8 @@ def checks(repo: Path) -> list[Result]:
 def run(repo: Path, out) -> Exit:
     results = checks(repo)
     for r in results:
-        out.write(f"{'ok  ' if r.ok else 'FAIL'}  {r.check}" + (f": {r.detail}" if r.detail else "") + "\n")
+        line = f"{r.check}" + (f": {r.detail}" if r.detail else "")
+        out.write(f"{'ok  ' if r.ok else 'FAIL'}  {printable(line)}\n")
     failed = sum(not r.ok for r in results)
     out.write(f"{failed} check(s) failed.\n" if failed else "All checks passed.\n")
     return Exit.CHECK_FAILED if failed else Exit.OK

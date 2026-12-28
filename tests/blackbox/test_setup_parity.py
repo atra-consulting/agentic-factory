@@ -20,7 +20,7 @@ SEED = int(os.environ.get("FACTORY_PARITY_SEED", "41"))
 REPOS = max(1, ROUNDS // 16)
 GO = os.environ.get("FACTORY_UNDER_TEST") and os.environ.get("FACTORY_PROBE")
 
-LINES = ["a", "b", "c", "x: 1", "", "  }", "é", "- [ ] done", "\t", "{", "#"]
+LINES = ["a", "b", "c", "x: 1", "", "  }", "é", "- [ ] done", "\t", "{", "#", "\x1b[2J", "a\u202eb\tc", "\ufffd"]
 ENDS = ["\n"] * 12 + ["\r\n", "\r", "\u2028", "\x0c", ""]
 GLOB = ["a", "b", "c", ".", "/", "*", "**", "?", "[", "]", "!", "-", "^", "\\", "{", "é", "\n", "[!", "a-", "-z", "[[]"]
 LINT = [
@@ -133,8 +133,8 @@ class ProbeParityTest(unittest.TestCase):
         rnd = random.Random(SEED)
         atoms = [b"a", b"/", b"`", b"\\", b"\n", b"\x00", b"\x7f", "é".encode(), "\u202e".encode(), "\u2028".encode(),
                  "\ue000".encode(), "\U000e0001".encode(), "\u00ad".encode(), b"\xff", b"\xc3", b"\xed\xa0\x80"]
-        self.both([{"op": "escape", "hex": b"".join(rnd.choice(atoms) for _ in range(rnd.randrange(8))).hex()}
-                   for _ in range(ROUNDS)])
+        self.both([{"op": op, "hex": b"".join(rnd.choice(atoms) for _ in range(rnd.randrange(8))).hex()}
+                   for op in ("escape", "printable") for _ in range(ROUNDS)])
 
 
 @unittest.skipUnless(GO, "needs FACTORY_UNDER_TEST and FACTORY_PROBE")

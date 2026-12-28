@@ -5,7 +5,6 @@ Reads a JSON list of requests on stdin, writes a JSON list of answers:
 Never part of a release.
 """
 
-import difflib
 import fnmatch
 import io
 import json
@@ -17,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from factory import assess, config, doctor, dod, jsonio, markers, paths, runfiles, workflow  # noqa: E402
+from factory import assess, config, doctor, dod, init_cmd, jsonio, markers, paths, runfiles, workflow  # noqa: E402
 from tests.blackbox import probe_connect, probe_guard  # noqa: E402
 
 
@@ -66,8 +65,8 @@ OPS = {
     "workflow_lint": _lint,
     "codeowners_cover": lambda q: [doctor.codeowners_cover(q["text"], p) for p in q["paths"]],
     "fnmatch": lambda q: [fnmatch.fnmatchcase(n, q["pattern"]) for n in q["names"]],
-    "udiff": lambda q: "".join(difflib.unified_diff(q["old"].splitlines(keepends=True),
-                                                     q["new"].splitlines(keepends=True), "a/x", "b/x")),
+    "udiff": lambda q: init_cmd.shown_diff(q["old"], q["new"], "x"),
+    "printable": lambda q: paths.printable(_raw(q["hex"])),
     "escape": lambda q: assess.escape(_raw(q["hex"])),
     "marker_format": lambda q: markers.format_marker(q["kind"], q["fields"]),
     "marker_parse": lambda q: _marker(markers.parse_line(q["line"])),

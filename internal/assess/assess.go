@@ -178,7 +178,7 @@ func Assess(blobs *repoblob.Blobs, raw any) ([]Finding, error) {
 	})
 	var top []string
 	for _, l := range langs[:min(len(langs), 5)] {
-		top = append(top, fmt.Sprintf(".%s %d", l.name, l.count))
+		top = append(top, fmt.Sprintf(".%s %d", Escape(l.name), l.count))
 	}
 	add("info", "size", "-", fmt.Sprintf("%d files, %d lines in non-vendored text files.", len(files), lines))
 	if len(top) > 0 {

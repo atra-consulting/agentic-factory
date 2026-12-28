@@ -8,6 +8,7 @@ import (
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/assess"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/doctor"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/initcmd"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/workflow"
@@ -43,8 +44,13 @@ func setupOp(q request) (any, bool, error) {
 		}
 		return out, true, nil
 	case "udiff":
-		return pycompat.UnifiedDiff(pycompat.SplitLinesKeep(q.str("old")), pycompat.SplitLinesKeep(q.str("new")),
-			"a/x", "b/x"), true, nil
+		return initcmd.ShownDiff(q.str("old"), q.str("new"), "x"), true, nil
+	case "printable":
+		raw, err := hex.DecodeString(q.str("hex"))
+		if err != nil {
+			return nil, true, errors.New("bad hex")
+		}
+		return pycompat.Printable(string(raw)), true, nil
 	case "escape":
 		raw, err := hex.DecodeString(q.str("hex"))
 		if err != nil {

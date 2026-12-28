@@ -13,6 +13,7 @@ import (
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/config"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/envcheck"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/httpclient"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
 )
 
 const version = "0.1.0.dev0"
@@ -99,7 +100,7 @@ func Run(args, environ []string, stdout, stderr io.Writer, o Options) int {
 	if err != nil {
 		var message string
 		code, message = failure(err)
-		fmt.Fprintln(stderr, "factory: "+message)
+		fmt.Fprintln(stderr, "factory: "+pycompat.Printable(message))
 	}
 	return code
 }
@@ -109,7 +110,7 @@ func (j *job) later(name string) (int, error) {
 	if notBuilt[name] {
 		if missing := config.InitProblems(j.repo); len(missing) > 0 {
 			// 11.4: exit 7 writes one log line.
-			fmt.Fprintln(j.stderr, "factory: init is not complete; run `factory init`: "+strings.Join(missing, "; "))
+			fmt.Fprintln(j.stderr, pycompat.Printable("factory: init is not complete; run `factory init`: "+strings.Join(missing, "; ")))
 			return exitInitIncomplete, nil
 		}
 	}

@@ -194,10 +194,16 @@ class ScanTest(InitCase):
         repos.add_entry(other, b"c/x.\xff")
         result = self.init("--scan", repo=other)
         self.assertExit(result, 0)
-        self.assertIn("Most common extensions: .\udcff 1.", result.out)  # the raw byte
-        asked = self.init(repo=other, tty=b"?\n" * 3 + b"?\n" * QUESTIONS)
-        self.assertExit(asked, 1)  # the init hash needs UTF-8
-        self.assertEqual(list((self.home / ".factory").glob("drafts/*.json")), [])
+        self.assertIn("Most common extensions: .\\udcff 1.", result.out)
+
+    def test_an_extension_cannot_close_the_fence(self):
+        other = self.tmp / "forged"
+        repos.make(other, {}, origin=None)
+        repos.add_entry(other, "a.x\n```\n# forged\u2028".encode())
+        result = self.init("--scan", repo=other)
+        self.assertExit(result, 0)
+        self.assertIn(".x\\u000a\\u0060\\u0060\\u0060\\u000a# forged\\u2028 1.", result.out)
+        self.assertNotIn("\n# forged", result.out)
 
     def test_greek_final_sigma(self):
         other = self.tmp / "greek"
@@ -247,6 +253,15 @@ class AskTest(InitCase):
         draft = self.drafts()[0].read_text(encoding="ascii")
         self.assertTrue(draft.startswith('{"version": 1, "head": "'), draft[:80])
         self.assertIn(f'"hash": "{self.hash_from(result.out)}", "config": {{"version": 1, "enabled": false', draft)
+
+    def test_the_diff_escapes_the_old_file(self):
+        (self.repo / ".factory").mkdir()
+        (self.repo / ".factory" / "assessment.md").write_bytes(
+            b"a\x1b[2J\r\nb\rc\td\xff\xe2\x80\xa8e\nlast")
+        result = self.init(tty=repos.answers())
+        self.assertExit(result, 0)
+        self.assertIn("\n-a\\u001b[2J\n-b\\u000dc\td\ufffd\\u2028e\n-last\n\\ No newline at end of file\n",
+                      result.out)
 
     def test_apply_writes_the_files(self):
         h = self.draft()

@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import Any, Iterable, Mapping
 
 from factory import check
+from factory.paths import UNPRINTABLE
 from factory.repoblob import Blobs, Entry
 
 LEVELS = ("blocker", "gap", "info")
@@ -53,7 +54,7 @@ def escape(path: str) -> str:
     out = []
     for ch in path:
         cat = unicodedata.category(ch)
-        if cat in ("Cc", "Cf", "Co", "Cs", "Zl", "Zp") or ch in "`\\":
+        if cat in UNPRINTABLE or ch in "`\\":
             out.append(f"\\u{ord(ch):04x}")
         else:
             out.append(ch)
@@ -81,7 +82,7 @@ def assess(blobs: Blobs, cfg: Mapping[str, Any] | None) -> list[Finding]:
             if b"\0" not in data[:8000]:
                 lines += data.count(b"\n")
     langs = Counter(p.rsplit(".", 1)[-1].lower() for p in (e.path for e in own) if "." in p.rsplit("/", 1)[-1])
-    top = ", ".join(f".{ext} {n}" for ext, n in sorted(langs.items(), key=lambda kv: (-kv[1], kv[0]))[:5])
+    top = ", ".join(f".{escape(ext)} {n}" for ext, n in sorted(langs.items(), key=lambda kv: (-kv[1], kv[0]))[:5])
     add("info", "size", "-", f"{len(files)} files, {lines} lines in non-vendored text files.")
     if top:
         add("info", "size", "-", f"Most common extensions: {top}.")

@@ -20,6 +20,14 @@ def folded(name: str) -> str:
     return unicodedata.normalize("NFKC", HFS_IGNORED.sub("", name)).casefold()
 
 
+UNPRINTABLE = ("Cc", "Cf", "Co", "Cs", "Zl", "Zp")
+
+
+def printable(text: str) -> str:
+    """Repo text for a line a person reads: no new line, no cursor move (ADR-0056)."""
+    return "".join(f"\\u{ord(ch):04x}" if unicodedata.category(ch) in UNPRINTABLE else ch for ch in text)
+
+
 def matches_any(path: str, patterns: Iterable[re.Pattern]) -> bool:
     norm = normalize(path)
     return any(p.search(norm) for p in patterns)

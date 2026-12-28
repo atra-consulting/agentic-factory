@@ -529,6 +529,33 @@ func (c Command) propose(answered any, blobs *repoblob.Blobs) (p proposal, err e
 	return p, nil
 }
 
+// lfLines splits after each LF only, so no other character starts a line.
+func lfLines(s string) []string {
+	lines := strings.SplitAfter(s, "\n")
+	if lines[len(lines)-1] == "" {
+		lines = lines[:len(lines)-1]
+	}
+	return lines
+}
+
+// ShownDiff is shown_diff() in factory/init_cmd.py: the diff as a person reads
+// it. Repo text is escaped, tabs stay (ADR-0056).
+func ShownDiff(old, content, rel string) string {
+	var out strings.Builder
+	for _, line := range pycompat.UnifiedDiff(lfLines(old), lfLines(content), "a/"+rel, "b/"+rel) {
+		body, ended := strings.CutSuffix(line, "\n")
+		parts := strings.Split(body, "\t")
+		for i := range parts {
+			parts[i] = pycompat.Printable(parts[i])
+		}
+		out.WriteString(strings.Join(parts, "\t") + "\n")
+		if !ended {
+			out.WriteString("\\ No newline at end of file\n")
+		}
+	}
+	return out.String()
+}
+
 func (c Command) diff(p proposal) (string, error) {
 	var out strings.Builder
 	for _, f := range p.sorted() {
@@ -537,15 +564,15 @@ func (c Command) diff(p proposal) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		var old []string
+		old := ""
 		if info != nil && info.Mode().IsRegular() {
 			data, err := os.ReadFile(path)
 			if err != nil {
 				return "", err
 			}
-			old = pycompat.SplitLinesKeep(pycompat.Newlines(pycompat.DecodeReplace(data)))
+			old = strings.ReplaceAll(pycompat.DecodeReplace(data), "\r\n", "\n")
 		}
-		out.WriteString(pycompat.UnifiedDiff(old, pycompat.SplitLinesKeep(f.content), "a/"+f.rel, "b/"+f.rel))
+		out.WriteString(ShownDiff(old, f.content, f.rel))
 	}
 	return out.String(), nil
 }

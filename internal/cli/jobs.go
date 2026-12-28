@@ -23,6 +23,7 @@ import (
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/gitrepo"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/guard"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/httpclient"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/roles"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/runfiles"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/snapshot"
@@ -73,7 +74,7 @@ func crash(message string) error { return exit{exitCrash, message} }
 // start is the init gate, the config and the work folder, in that order.
 func (j *job) start() (any, int, error) {
 	if missing := config.InitProblems(j.repo); len(missing) > 0 {
-		fmt.Fprintln(j.stderr, "factory: init is not complete; run `factory init`: "+strings.Join(missing, "; "))
+		fmt.Fprintln(j.stderr, pycompat.Printable("factory: init is not complete; run `factory init`: "+strings.Join(missing, "; ")))
 		return nil, exitInitIncomplete, nil
 	}
 	cfg, err := loadConfig(j.repo)
@@ -237,7 +238,7 @@ func (j *job) guard() (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	fmt.Fprintf(j.stderr, "factory guard: %s: %s\n", decision.Outcome, decision.Reason)
+	fmt.Fprintln(j.stderr, pycompat.Printable(fmt.Sprintf("factory guard: %s: %s", decision.Outcome, decision.Reason)))
 	doc := decision.GuardFile
 	runs := decision.Outcome == "run" && doc != nil
 	if runs { // before any post and the download: the failure job needs the run key (ADR-0047)

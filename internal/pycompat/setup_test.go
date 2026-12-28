@@ -2,6 +2,7 @@ package pycompat
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -10,15 +11,15 @@ import (
 
 func TestUnifiedDiff(t *testing.T) {
 	old := SplitLinesKeep("a\nb\nc\nd\ne\nf\ng\nh\ni\n")
-	got := UnifiedDiff(old, SplitLinesKeep("a\nB\nc\nd\ne\nf\ng\nh\ni"), "a/x", "b/x")
+	got := strings.Join(UnifiedDiff(old, SplitLinesKeep("a\nB\nc\nd\ne\nf\ng\nh\ni"), "a/x", "b/x"), "")
 	want := "--- a/x\n+++ b/x\n@@ -1,9 +1,9 @@\n a\n-b\n+B\n c\n d\n e\n f\n g\n h\n-i\n+i"
 	if got != want {
 		t.Errorf("%q", got)
 	}
-	if got := UnifiedDiff(nil, []string{"x\n"}, "a/x", "b/x"); got != "--- a/x\n+++ b/x\n@@ -0,0 +1 @@\n+x\n" {
+	if got := strings.Join(UnifiedDiff(nil, []string{"x\n"}, "a/x", "b/x"), ""); got != "--- a/x\n+++ b/x\n@@ -0,0 +1 @@\n+x\n" {
 		t.Errorf("%q", got)
 	}
-	if got := UnifiedDiff(old, old, "a/x", "b/x"); got != "" {
+	if got := strings.Join(UnifiedDiff(old, old, "a/x", "b/x"), ""); got != "" {
 		t.Errorf("%q", got)
 	}
 }

@@ -140,6 +140,17 @@ class DoctorTest(BlackBoxTest):
         self.ready(cfg)
         self.assertEqual(self.rows()["config"], (False, "not JSON"))
 
+    def test_repo_text_makes_no_new_line(self):
+        cfg = slice_config()
+        cfg["x\nok    forged\x1b\u2028"] = 1
+        self.ready(cfg)
+        result = self.doctor()
+        self.assertExit(result, 3)
+        self.assertIn("x\\u000aok    forged\\u001b\\u2028", result.out)
+        for line in result.out.splitlines()[:-1]:
+            self.assertRegex(line, "^(ok  |FAIL)  ")
+        self.assertNotIn("\x1b", result.out)
+
     def test_a_committed_config_that_cannot_be_read(self):
         big = json.dumps(slice_config()) + " " * 1_000_000
         for name, content, detail in (

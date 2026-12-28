@@ -7,7 +7,6 @@ package pycompat
 import (
 	"slices"
 	"strconv"
-	"strings"
 )
 
 type match struct{ a, b, size int }
@@ -165,34 +164,34 @@ func unifiedRange(start, stop int) string {
 	return strconv.Itoa(beginning) + "," + strconv.Itoa(length)
 }
 
-// UnifiedDiff is "".join(difflib.unified_diff(a, b, from, to)) for two lists of
+// UnifiedDiff is list(difflib.unified_diff(a, b, from, to)) for two lists of
 // lines that keep their line ends.
-func UnifiedDiff(a, b []string, from, to string) string {
-	var out strings.Builder
+func UnifiedDiff(a, b []string, from, to string) []string {
+	var out []string
 	for i, group := range newMatcher(a, b).groups(3) {
 		if i == 0 {
-			out.WriteString("--- " + from + "\n+++ " + to + "\n")
+			out = append(out, "--- "+from+"\n", "+++ "+to+"\n")
 		}
 		first, last := group[0], group[len(group)-1]
-		out.WriteString("@@ -" + unifiedRange(first.i1, last.i2) + " +" + unifiedRange(first.j1, last.j2) + " @@\n")
+		out = append(out, "@@ -"+unifiedRange(first.i1, last.i2)+" +"+unifiedRange(first.j1, last.j2)+" @@\n")
 		for _, c := range group {
 			if c.tag == 'e' {
 				for _, line := range a[c.i1:c.i2] {
-					out.WriteString(" " + line)
+					out = append(out, " "+line)
 				}
 				continue
 			}
 			if c.tag == 'r' || c.tag == 'd' {
 				for _, line := range a[c.i1:c.i2] {
-					out.WriteString("-" + line)
+					out = append(out, "-"+line)
 				}
 			}
 			if c.tag == 'r' || c.tag == 'i' {
 				for _, line := range b[c.j1:c.j2] {
-					out.WriteString("+" + line)
+					out = append(out, "+"+line)
 				}
 			}
 		}
 	}
-	return out.String()
+	return out
 }

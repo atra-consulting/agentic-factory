@@ -8,8 +8,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"fmt"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
+	"unicode"
 )
 
 // SplitLinesKeep is str.splitlines(keepends=True).
@@ -97,6 +99,21 @@ func PathRunes(s string) []rune {
 		s = s[n:]
 	}
 	return out
+}
+
+// Printable is printable() in factory/paths.py: repo text for a line a person
+// reads (ADR-0056). Control, format, private and line separator characters,
+// surrogates and invalid bytes become \u escapes.
+func Printable(s string) string {
+	var out strings.Builder
+	for _, r := range PathRunes(s) {
+		if unicode.In(r, unicode.Cc, unicode.Cf, unicode.Co, unicode.Zl, unicode.Zp) || r >= 0xd800 && r <= 0xdfff {
+			fmt.Fprintf(&out, `\u%04x`, r)
+		} else {
+			out.WriteRune(r)
+		}
+	}
+	return out.String()
 }
 
 // ComparePaths orders two paths as Python orders their strings.
