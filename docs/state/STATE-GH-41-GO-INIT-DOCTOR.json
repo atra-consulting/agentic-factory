@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "task_key": "GH-41-GO-INIT-DOCTOR",
+  "status": "in_progress",
+  "current_step": "4.5",
+  "started": "2026-12-28T13:12:18Z",
+  "updated": "2026-12-28T13:13:35Z",
+  "config": {
+    "input_mode": "freeform",
+    "user_description": "GH-41: Go port 7/8: init, doctor and workflow rendering",
+    "special_instructions": null,
+    "ticket_id": "GH-41",
+    "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/41",
+    "branch_name": "gh-41-go-init-doctor",
+    "original_branch": "main",
+    "docs_folder": "docs",
+    "workflow_scope": null,
+    "keep_settings": {
+      "prd": "always",
+      "plan": "always",
+      "review": "always",
+      "state": "never"
+    },
+    "keep_files": null,
+    "open_md_setting": "always",
+    "auto_open_md": true,
+    "unattended": true,
+    "profiling_enabled": true,
+    "profile_parent_path": null,
+    "audience": "technical",
+    "audience_source": "global",
+    "git_identity": "redacted"
+  },
+  "discovery": {
+    "agents_available": true,
+    "planner_agents": [],
+    "writer_agents": [],
+    "coding_agents": [],
+    "review_agents": [
+      "parity-reviewer",
+      "security-reviewer"
+    ],
+    "test_runner_agents": [],
+    "test_command": "scripts/check.sh",
+    "test_scopes": [],
+    "youtrack_available": false,
+    "youtrack_mcp": null,
+    "youtrack_on_start": null,
+    "youtrack_on_resolve": null
+  },
+  "artifacts": {
+    "prd_skipped": null,
+    "prd_file": null,
+    "plan_file": null,
+    "profile_path": "/Users/karsten/workspaces/claude/ksilz-atra-agent-factory/docs/profiles/plan-and-do/PROFILE-GH-41-GO-INIT-DOCTOR-20261228T131218Z.json",
+    "pr_url": null,
+    "last_test_run": null,
+    "branch_sync": null,
+    "ci": null,
+    "blocker": null,
+    "critical_findings": []
+  },
+  "delegation": {
+    "assignments": [],
+    "escalations": []
+  },
+  "unattended_log": [],
+  "completed_steps": [],
+  "reference_files_read": [
+    "bpf-plan-and-do-setup.md",
+    "bpf-plan-and-do-unattended.md",
+    "bpf-plan-and-do-audience.md",
+    "bpf-plan-and-do-profiling.md",
+    "bpf-plan-and-do-templates.md"
+  ]
+}
