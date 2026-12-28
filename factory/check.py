@@ -79,6 +79,7 @@ class Inputs:
     apply_error: str | None = None  # from `git apply`, or None
     secrets: tuple[str, ...] = ()   # the running step's own secret values (publish passes them)
     base_skipped: tuple[str, ...] = ()  # entries of in/base.tar that read_files left out (links, oversized)
+    base_links: tuple[str, ...] = ()  # the links of in/base.tar
     # path -> content before and after the patch, as Git writes it
     applied: Mapping[str, tuple[bytes, bytes]] = field(default_factory=dict)
 
@@ -480,6 +481,14 @@ def _row_config_scan(inp: Inputs, r: Report) -> None:
     for name in inp.base_skipped:
         if harness_config_loosens(name, None):
             r.fail("harness_config_scan", f"{name}: harness settings that are a link or too large to read")
+    for name in inp.base_links:
+        if is_claude_folder(name):
+            r.fail("harness_config_scan", f"{name}: a link named .claude hides harness settings")
+
+
+def is_claude_folder(path: str) -> bool:
+    """The last part is `.claude`, however a filesystem may write it (ADR-0057)."""
+    return paths.folded(path.rsplit("/", 1)[-1]) == ".claude"
 
 
 HARNESS_SETTINGS = re.compile(r"(^|/)\.claude/settings(\.local)?\.json$", re.IGNORECASE)
@@ -624,6 +633,7 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str], run
     try:
         base_files = export.read_files(base_tar) if base_tar else {}
         base_skipped = export.skipped_names(base_tar) if base_tar else ()
+        base_links = export.linked_names(base_tar) if base_tar else ()
     except Exception as exc:  # a broken tar fails the check, never passes it
         raise FactoryExit(Exit.CHECK_FAILED, f"in/base.tar: {type(exc).__name__}") from None
 
@@ -631,7 +641,7 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str], run
     if patch_bytes and base_tar:
         err, applied = apply_patch(base_tar, patch_path, workdir, runner)
     inp = Inputs(cfg, guard, ticket, comments, patch_bytes or b"", result, harness, base_files, err,
-                 base_skipped=base_skipped, applied=applied)
+                 base_skipped=base_skipped, base_links=base_links, applied=applied)
     rep = evaluate(inp)
     if patch_bytes is None:
         rep.fail("patch_only", "out/patch is missing")

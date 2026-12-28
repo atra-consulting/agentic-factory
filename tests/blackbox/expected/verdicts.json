@@ -3159,5 +3159,52 @@
     }
    ]
   }
+ },
+ "claude folder link": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "harness_config_scan",
+     "detail": ".claude: a link named .claude hides harness settings"
+    }
+   ]
+  }
+ },
+ "claude folder link, nested, other case": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "harness_config_scan",
+     "detail": "a/.Claude: a link named .claude hides harness settings"
+    }
+   ]
+  }
+ },
+ "claude folder link, folded name": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "harness_config_scan",
+     "detail": ".c\u200claude: a link named .claude hides harness settings"
+    }
+   ]
+  }
+ },
+ "claude is a large file": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
  }
 }

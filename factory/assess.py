@@ -148,6 +148,9 @@ def assess(blobs: Blobs, cfg: Mapping[str, Any] | None) -> list[Finding]:
         data = blobs.read(e.path) if e.mode in ("100644", "100755") else None
         if check.harness_config_loosens(e.path, data):
             add("blocker", "fit", e.path, "Harness config that the 12.8 scan rejects: it loosens permissions.")
+    for e in blobs.entries:
+        if e.mode in ("120000", "160000") and check.is_claude_folder(e.path):
+            add("blocker", "fit", e.path, "A link or submodule named .claude hides harness config (12.8).")
     harness = (cfg.get("harness") or {}).get("type")
     if harness not in (None, "claude-code"):
         add("gap", "fit", "-", "A harness outside the first slice.")

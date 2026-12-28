@@ -307,6 +307,11 @@ func Assess(blobs *repoblob.Blobs, raw any) ([]Finding, error) {
 			add("blocker", "fit", e.Path, "Harness config that the 12.8 scan rejects: it loosens permissions.")
 		}
 	}
+	for _, e := range blobs.Entries {
+		if (e.Mode == "120000" || e.Mode == "160000") && check.IsClaudeFolder(e.Path) {
+			add("blocker", "fit", e.Path, "A link or submodule named .claude hides harness config (12.8).")
+		}
+	}
 	if harness := config.Section(cfg.Value("harness")).Value("type"); harness != nil && harness != "claude-code" {
 		add("gap", "fit", "-", "A harness outside the first slice.")
 	}

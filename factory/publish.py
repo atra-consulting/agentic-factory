@@ -150,6 +150,7 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
                                       jsonio.load_file(outdir / "harness.json") if (outdir / "harness.json").is_file()
                                       else None, export.read_files(base_tar) if base_tar else {}, apply_err, secrets,
                                       base_skipped=export.skipped_names(base_tar) if base_tar else (),
+                                      base_links=export.linked_names(base_tar) if base_tar else (),
                                       applied=applied)
     _refuse(check.evaluate(checked), log)
 

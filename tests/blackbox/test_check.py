@@ -303,6 +303,10 @@ def cases() -> dict:
         base={"a/.Claude/Settings.Local.JSON": '"dangerously"', "a/claude/settings.json": '"dangerously"'})
     add("settings link", phase="build", patch=SOME, links=((".claude/settings.json", "x"),))
     add("settings too large", phase="build", patch=SOME, base={".claude/settings.json": " " * 1_000_001})
+    add("claude folder link", phase="build", patch=SOME, links=((".claude", "cfg"),))
+    add("claude folder link, nested, other case", phase="build", patch=SOME, links=(("a/.Claude", "cfg"),))
+    add("claude folder link, folded name", phase="build", patch=SOME, links=((".c\u200claude", "cfg"),))
+    add("claude is a large file", phase="build", patch=SOME, base={".claude": " " * 1_000_001})
     return out
 
 
