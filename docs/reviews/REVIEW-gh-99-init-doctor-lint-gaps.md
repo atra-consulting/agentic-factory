@@ -50,7 +50,7 @@ Scope: commit `5d136a7` only.
 ## Remaining Issues
 
 - 8: accepted. Recorded in `docs/notes/go-port-choices.md`.
-- 13: open, for a person to decide.
+- 13: accepted by the user. Recorded in ADR-0055 and the notes.
 - `check` still matches `build_paths` without a time limit. The job timeout stops it (ADR-0055).
 - Correction: the orchestrator first reported that the question prompts of `init` show committed values unescaped. That was wrong. The prompts show only detected defaults, which are fixed strings or restricted by a pattern. A committed config with terminal escape codes gave no control character in output or prompts. No change.
 - Not tested by the reviewers: real GitHub behavior (for example, whether `* @o#x` counts as owned), Linux, Python 3.12, `publish` and `guard` end to end, the 60-second listing limit in a security run.

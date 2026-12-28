@@ -37,6 +37,7 @@ We follow GitHub's rules. Where they are unclear, we read against coverage.
 - `apps/` and `/src` now cover what they cover on GitHub.
 - A very large CODEOWNERS file over many files fails the row, although GitHub may protect every path. Example: 1,000 wildcard rules over 20,000 files.
 - **Not covered:** the scope check of `check` matches `build_paths` without a limit. The job timeout stops it.
+- **Accepted:** Go has no limit on the number of `build_paths` patterns. A large config makes `init` and `doctor` slow: 20,001 patterns over 10,000 files take about 40 seconds.
 - **Not covered:** whether an owner exists and has write access. That stays "cannot verify here".
 - **Not covered:** the guard's own CODEOWNERS reader (`factory/snapshot.py`, `internal/snapshot`) keeps its rules.
 

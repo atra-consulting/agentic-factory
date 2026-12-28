@@ -136,6 +136,7 @@ Go differs only here, and there it refuses or is safer:
 GH-99 fixed the gaps that both programs had in `init`, `doctor` and the workflow lint (ADR-0053 to ADR-0058). What stays:
 
 - **Accepted:** `init` follows symlinks at `.git/HEAD`, `.git/config` and `.git/objects`. `git clone` creates none (ADR-0057).
+- **Accepted:** Go has no limit on `build_paths` matching, so a config with very many patterns is slow (ADR-0055).
 - **Accepted:** the differences in the table above. No row weakens a trust rule, and the Python program will be removed.
 
 ## Agent and Model Proxy
