@@ -119,6 +119,7 @@ Go differs only here, and there it refuses or is safer:
 | `build_paths` lookaround that `re` also refuses, such as `(?<=a*)b`, in `doctor` | exit 1 | exit 3 |
 | `build_paths` regex that takes more than 10 seconds to match, in `init` or `doctor` (ADR-0055) | exit 1 | matches it |
 | `base.tar` with the same link name twice, in `check` | writes `verdict.json`, exit 3 | refuses the tar, no `verdict.json`, exit 3 |
+| File name that is not UTF-8, under a `build_paths` pattern that names U+FFFD or a range around it, such as `^q[^\ufffd]/`, in `init` and `doctor` | matches the byte as U+DCxx | matches it as U+FFFD; a `doctor` row can differ |
 | `TMPDIR` that is not a folder | uses another temp folder | exit 1 |
 | `.claude/settings.json` nested deeper than about 500 levels | exit 1 | reads it |
 | `Infinity` in a hand-made draft | keeps it | writes `NaN`; exit 2 |

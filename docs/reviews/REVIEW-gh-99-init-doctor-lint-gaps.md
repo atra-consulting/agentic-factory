@@ -4,13 +4,13 @@
 **Branch**: gh-99-init-doctor-lint-gaps
 **Base**: main
 **Files Reviewed**: 56
-**Review Rounds**: 2
+**Review Rounds**: 3
 
 ## Summary
 
 Branch closes six gaps in `init`, `doctor`, the assessment, the config scan, the repo listing and `config` output, in Python and Go.
 
-- Two rounds (the second on the fix commit `5d136a7` only). Reviewers `security-reviewer` (opus) and `parity-reviewer` (opus). No fix agents in this project.
+- Three rounds (the second on the fix commit `5d136a7`, the third on `b068cb3`). Reviewers `security-reviewer` (opus) and `parity-reviewer` (opus). No fix agents in this project.
 - No critical finding. No repo found that gets a wrong pass, forges output or hides a config.
 - No difference in verdict, hash or stdout between Python and Go for healthy or odd input in the changed areas, apart from findings 3 and 8.
 - Warnings: two slow or hanging `doctor` runs on crafted repos, one `check` crash, one older slow lint.
@@ -47,14 +47,24 @@ Scope: commit `5d136a7` only.
 | 12 | SUGGESTION | `factory/config.py:303`; `internal/config/validate.go:394` | On `main`. `comment_authors: 5` with a YouTrack tracker crashed both programs | security-reviewer (opus), parity-reviewer (opus) | A number or bool counts as empty here; the type check reports it | orchestrator (direct) |
 | 13 | SUGGESTION | `internal/doctor/doctor.go` | Go has no limit on `build_paths` matching: 20,001 patterns and 10,000 links took 42.8 s. ADR-0055 says Go needs no limit because it cannot backtrack | security-reviewer (opus) | — | — |
 
+### Round 3
+
+Scope: commit `b068cb3` only. `security-reviewer`: no findings.
+
+**Issues found**: 1 | **Fixes applied**: 0
+
+| # | Severity | File | Issue | Found by | Fix | Fixed by |
+|---|----------|------|-------|----------|-----|----------|
+| 14 | WARNING | `internal/pattern/pattern.go:361`, `:393` | Older, not from `b068cb3`. Go matches an invalid byte in a path as U+FFFD, Python as U+DCxx. A `build_paths` pattern that names U+FFFD can make a CODEOWNERS row differ | parity-reviewer (opus) | Accepted by the user; recorded in the notes | — |
+
 ## Remaining Issues
 
 - 8: accepted. Recorded in `docs/notes/go-port-choices.md`.
 - 13: accepted by the user. Recorded in ADR-0055 and the notes.
+- 14: accepted by the user. Recorded in the notes.
 - `check` still matches `build_paths` without a time limit. The job timeout stops it (ADR-0055).
 - Correction: the orchestrator first reported that the question prompts of `init` show committed values unescaped. That was wrong. The prompts show only detected defaults, which are fixed strings or restricted by a pattern. A committed config with terminal escape codes gave no control character in output or prompts. No change.
 - Not tested by the reviewers: real GitHub behavior (for example, whether `* @o#x` counts as owned), Linux, Python 3.12, `publish` and `guard` end to end, the 60-second listing limit in a security run.
-- The fixes for round 2 were not reviewed again by an agent at the time of writing.
 
 ## Project Context Validation
 
