@@ -2,6 +2,7 @@
 
 import json
 import os
+import subprocess
 import unittest
 
 from . import repos
@@ -138,6 +139,16 @@ class DoctorTest(BlackBoxTest):
         cfg["\ud800"] = 1
         self.ready(cfg)
         self.assertExit(self.doctor(), 1)
+
+    def test_a_closed_pipe_is_an_exit_code_not_a_signal(self):
+        self.ready()
+        command, env = self.command(("--repo", str(self.repo), "doctor"), None)
+        read, write = os.pipe()
+        os.close(read)
+        self.addCleanup(os.close, write)
+        done = subprocess.run(command, cwd=self.tmp, env=env, stdin=subprocess.DEVNULL, stdout=write,
+                              stderr=subprocess.PIPE, timeout=60, check=False)
+        self.assertIn(done.returncode, (1, 120), done.stderr)  # Python fails at its last flush
 
     def test_rows_before_a_lone_surrogate_are_printed(self):
         cfg = slice_config()

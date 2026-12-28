@@ -28,6 +28,9 @@ var applyHash = regexp.MustCompile(`\A[0-9a-f]{16}\z`)
 // setup runs a command that reads a repo of any shape. A shape that Python
 // fails on panics there, and here too: it becomes a crash, never a refusal.
 func setup(run func() (int, error)) (code int, err error) {
+	// A closed pipe gives a write error, not the end of the process. Python
+	// exits with a code there too, and `init --apply` finishes its files.
+	signal.Ignore(syscall.SIGPIPE)
 	defer func() {
 		if r := recover(); r != nil {
 			code, err = exitCrash, crash(fmt.Sprintf("crash: %v", r))
@@ -102,7 +105,6 @@ func (j *job) init(p parsed, stdout io.Writer) (int, error) {
 		return 0, err
 	}
 	if apply {
-		signal.Ignore(syscall.SIGPIPE)
 		return 0, command.Apply(hash)
 	}
 	return 0, command.Ask(j.ask(stdout))
