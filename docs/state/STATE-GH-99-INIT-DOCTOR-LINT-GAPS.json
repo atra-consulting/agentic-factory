@@ -1,10 +1,10 @@
 {
   "version": 1,
   "task_key": "GH-99-INIT-DOCTOR-LINT-GAPS",
-  "status": "in_progress",
-  "current_step": "4.5",
+  "status": "completed",
+  "current_step": "13.2",
   "started": "2026-12-28T15:25:32Z",
-  "updated": "2026-12-28T15:25:32Z",
+  "updated": "2026-12-28T21:32:15Z",
   "config": {
     "input_mode": "freeform",
     "user_description": "Gaps in init, doctor and the workflow lint, in Python and Go (GitHub issue #99)",
@@ -14,14 +14,19 @@
     "branch_name": "gh-99-init-doctor-lint-gaps",
     "original_branch": "main",
     "docs_folder": "docs",
-    "workflow_scope": null,
+    "workflow_scope": "create-pr",
     "keep_settings": {
       "prd": "always",
       "plan": "always",
       "review": "always",
       "state": "never"
     },
-    "keep_files": null,
+    "keep_files": {
+      "prd": true,
+      "plan": true,
+      "review": true,
+      "state": false
+    },
     "open_md_setting": "always",
     "auto_open_md": true,
     "unattended": false,
@@ -41,7 +46,7 @@
       "security-reviewer"
     ],
     "test_runner_agents": [],
-    "test_command": null,
+    "test_command": "scripts/check.sh",
     "test_scopes": [],
     "youtrack_available": false,
     "youtrack_mcp": null,
@@ -49,19 +54,108 @@
     "youtrack_on_resolve": null
   },
   "artifacts": {
-    "prd_skipped": null,
-    "prd_file": null,
-    "plan_file": null,
+    "prd_skipped": false,
+    "prd_file": "docs/prds/PRD-GH-99-INIT-DOCTOR-LINT-GAPS.md",
+    "plan_file": "docs/plans/PLAN-GH-99-INIT-DOCTOR-LINT-GAPS.md",
     "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-99-INIT-DOCTOR-LINT-GAPS-20261228T152532Z.json",
     "pr_url": null,
-    "last_test_run": null,
+    "last_test_run": {
+      "ran_full": true,
+      "runners_run": [],
+      "scopes_run": []
+    },
     "branch_sync": null,
     "ci": null,
     "blocker": null,
     "critical_findings": []
   },
   "delegation": {
-    "assignments": [],
+    "assignments": [
+      {
+        "step": "PRD draft",
+        "agent": "direct (no planner, writer or coding agent)",
+        "model": "sonnet",
+        "verification": "probes on main"
+      },
+      {
+        "step": "PRD review: security-reviewer",
+        "agent": "security-reviewer",
+        "model": "sonnet",
+        "verification": "main claims re-probed"
+      },
+      {
+        "step": "PRD review: parity-reviewer",
+        "agent": "parity-reviewer",
+        "model": "sonnet",
+        "verification": "findings carried into PRD"
+      },
+      {
+        "step": "PRD fix",
+        "agent": "direct",
+        "model": "sonnet",
+        "verification": "user checkpoint"
+      },
+      {
+        "step": "Plan digest",
+        "agent": "general-purpose",
+        "model": "haiku",
+        "verification": "n/a"
+      },
+      {
+        "step": "Plan draft",
+        "agent": "direct",
+        "model": "sonnet",
+        "verification": "reviewers"
+      },
+      {
+        "step": "Plan review: security-reviewer",
+        "agent": "security-reviewer",
+        "model": "sonnet",
+        "verification": "findings carried into ADRs and plan"
+      },
+      {
+        "step": "Plan review: parity-reviewer",
+        "agent": "parity-reviewer",
+        "model": "sonnet",
+        "verification": "findings carried into ADRs and plan"
+      },
+      {
+        "step": "Plan fix",
+        "agent": "direct",
+        "model": "sonnet",
+        "verification": "user checkpoint"
+      },
+      {
+        "step": "Implementation, plan tasks 1-8",
+        "agent": "direct (no coding agent)",
+        "model": "sonnet",
+        "verification": "outside-in tests on Python and Go per task"
+      },
+      {
+        "step": "Review fix: doctor, check, lint, limits",
+        "agent": "direct",
+        "model": "sonnet",
+        "verification": "scripts/check.sh, shape comparison, outside-in tests"
+      },
+      {
+        "step": "Review fix: round 2 findings",
+        "agent": "direct",
+        "model": "sonnet",
+        "verification": "tests failing before the fix, scripts/check.sh"
+      },
+      {
+        "step": "Post-review testing: parity-reviewer",
+        "agent": "parity-reviewer",
+        "model": "opus",
+        "verification": "healthy flow and the ticket's six reproductions on both programs"
+      },
+      {
+        "step": "Test fix: temp folder on stopped listing",
+        "agent": "direct",
+        "model": "sonnet",
+        "verification": "test failing before the fix"
+      }
+    ],
     "escalations": []
   },
   "unattended_log": [],
@@ -69,7 +163,35 @@
     "1",
     "2",
     "3",
-    "4"
+    "4",
+    "5",
+    "6.1",
+    "6.2",
+    "6.3",
+    "6.4",
+    "6.5",
+    "7.1",
+    "7.2",
+    "7.3",
+    "7.4",
+    "7.5",
+    "7.5b",
+    "7.6",
+    "8",
+    "9.1",
+    "9.3",
+    "9.4",
+    "10.1",
+    "10.2",
+    "10.3",
+    "11.1",
+    "11.2",
+    "12.1",
+    "12.2",
+    "12.3",
+    "13.0",
+    "13.1",
+    "13.2"
   ],
   "reference_files_read": [
     "bpf-plan-and-do-setup.md",
