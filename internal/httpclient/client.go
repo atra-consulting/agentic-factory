@@ -415,49 +415,6 @@ func (c *Client) short(s string) string {
 	return string(out)
 }
 
-// replaceInvalid is Python's decode("utf-8", "replace"): one U+FFFD for each
-// longest start of a sequence that goes wrong. ToValidUTF8 merges whole runs.
-func replaceInvalid(raw []byte) string {
-	var out strings.Builder
-	for len(raw) > 0 {
-		r, n := utf8.DecodeRune(raw)
-		if r == utf8.RuneError && n == 1 {
-			n = brokenLength(raw)
-		}
-		out.WriteRune(r)
-		raw = raw[n:]
-	}
-	return out.String()
-}
-
-// brokenLength is how many bytes of an invalid sequence belong together.
-func brokenLength(raw []byte) int {
-	lead, low, high, size := raw[0], byte(0x80), byte(0xbf), 0
-	switch {
-	case lead >= 0xc2 && lead <= 0xdf:
-		size = 2
-	case lead >= 0xe0 && lead <= 0xef:
-		size = 3
-	case lead >= 0xf0 && lead <= 0xf4:
-		size = 4
-	}
-	switch lead {
-	case 0xe0:
-		low = 0xa0
-	case 0xed:
-		high = 0x9f
-	case 0xf0:
-		low = 0x90
-	case 0xf4:
-		high = 0x8f
-	}
-	n := 1
-	for n < size && n < len(raw) && raw[n] >= low && raw[n] <= high {
-		n, low, high = n+1, 0x80, 0xbf
-	}
-	return n
-}
-
 // errorDetail is GitHub's `message` field, short and on one line. Data, never trusted.
 func (c *Client) errorDetail(r *Response) string {
 	defer r.Body.Close()
@@ -465,7 +422,7 @@ func (c *Client) errorDetail(r *Response) string {
 	if err != nil {
 		return ""
 	}
-	v, err := strictjson.Parse(replaceInvalid(raw))
+	v, err := strictjson.Parse(pycompat.DecodeReplace(raw))
 	if err != nil {
 		return ""
 	}

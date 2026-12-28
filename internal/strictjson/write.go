@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf16"
+	"unicode/utf8"
 )
 
 // Style picks the output shape of Python's json.dumps.
@@ -89,7 +90,21 @@ func writeItems(b *strings.Builder, open, close byte, n int, style Style, level 
 
 func writeString(b *strings.Builder, s string, ascii bool) {
 	b.WriteByte('"')
-	for _, r := range s {
+	for i := 0; i < len(s); {
+		r, n := utf8.DecodeRuneInString(s[i:])
+		// The parser keeps a lone surrogate as its three bytes. Python writes
+		// it as an escape (ensure_ascii), or unchanged, which then fails to
+		// encode.
+		if r == utf8.RuneError && n == 1 && i+2 < len(s) && s[i] == 0xed && s[i+1]&0xe0 == 0xa0 && s[i+2]&0xc0 == 0x80 {
+			if ascii {
+				fmt.Fprintf(b, `\u%04x`, 0xd000|int(s[i+1]&0x3f)<<6|int(s[i+2]&0x3f))
+			} else {
+				b.WriteString(s[i : i+3])
+			}
+			i += 3
+			continue
+		}
+		i += n
 		switch r {
 		case '"', '\\':
 			b.WriteByte('\\')

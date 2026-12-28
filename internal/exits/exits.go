@@ -6,6 +6,7 @@ import "fmt"
 // Exit codes.
 const (
 	Crash         = 1
+	Refused       = 2
 	CheckFailed   = 3
 	ConfigInvalid = 4
 	Transport     = 5

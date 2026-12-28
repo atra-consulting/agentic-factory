@@ -239,3 +239,6 @@ func copyWindows(text string, out map[string]bool) {
 		}
 	}
 }
+
+// LooksSecret says whether text holds a known token shape.
+func LooksSecret(text string) bool { return isSecret(text, nil) }

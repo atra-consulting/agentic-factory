@@ -12,3 +12,4 @@ class GoShippedTest(unittest.TestCase):
         spec.loader.exec_module(export)
         self.assertEqual(export.OUT.read_text(encoding="utf-8"), export.render(),
                          "run: python3 -I scripts/export_shipped.py")
+        self.assertEqual(export.current(), export.copies(), "run: python3 -I scripts/export_shipped.py")

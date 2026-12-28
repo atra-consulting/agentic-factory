@@ -7,6 +7,7 @@ package cli
 import (
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/config"
@@ -39,6 +40,8 @@ type Options struct {
 	// ModelUpstream is where `proxy` forwards. Empty: the model API. Only the
 	// test probe sets it.
 	ModelUpstream string
+	// Stdin is where `init` asks. nil: there is no terminal.
+	Stdin *os.File
 }
 
 // Run runs one command and returns its exit code. environ holds NAME=value
@@ -82,6 +85,10 @@ func Run(args, environ []string, stdout, stderr io.Writer, o Options) int {
 		default:
 			code, err = j.publish()
 		}
+	case "init":
+		code, err = setup(func() (int, error) { return j.init(p, stdout) })
+	case "doctor":
+		code, err = setup(func() (int, error) { return j.doctor(stdout) })
 	case "config validate":
 		code, err = configValidate(repo, p.has("json"), stdout)
 	case "config show":

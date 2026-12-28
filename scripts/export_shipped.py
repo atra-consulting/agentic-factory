@@ -1,7 +1,9 @@
-"""Write `internal/shipped/shipped.json`, the Go core's copy of the shipped lists.
+"""Write the Go core's copy of what the Python core ships: the lists
+(`internal/shipped/shipped.json`), and the workflow templates and
+definition-of-done files (`internal/shipped/files/`).
 
 Run: python3 -I scripts/export_shipped.py
-`tests/test_go_shipped.py` fails when the file is out of date.
+`tests/test_go_shipped.py` fails when a copy is out of date.
 """
 
 import json
@@ -10,6 +12,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "internal" / "shipped" / "shipped.json"
+FILES = ROOT / "internal" / "shipped" / "files"
+# Folder under FILES -> the folder it copies.
+SOURCES = {"workflows": ROOT / "factory" / "templates" / "github", "dod": ROOT / "factory" / "defaults" / "dod"}
 sys.path.insert(0, str(ROOT))
 
 from factory import envcheck, shipped  # noqa: E402
@@ -29,6 +34,23 @@ def render() -> str:
     return json.dumps(lists, indent=1, ensure_ascii=False) + "\n"
 
 
+def copies() -> dict[str, bytes]:
+    """Path under FILES -> content, for every shipped file."""
+    return {f"{folder}/{path.name}": path.read_bytes()
+            for folder, source in SOURCES.items() for path in sorted(source.iterdir()) if path.is_file()}
+
+
+def current() -> dict[str, bytes]:
+    return {path.relative_to(FILES).as_posix(): path.read_bytes()
+            for path in sorted(FILES.rglob("*")) if path.is_file()}
+
+
 if __name__ == "__main__":
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(render(), encoding="utf-8")
+    wanted = copies()
+    for rel in current().keys() - wanted.keys():
+        (FILES / rel).unlink()
+    for rel, content in wanted.items():
+        (FILES / rel).parent.mkdir(parents=True, exist_ok=True)
+        (FILES / rel).write_bytes(content)
