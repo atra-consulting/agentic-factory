@@ -7,6 +7,7 @@
 package check
 
 import (
+	"bytes"
 	"errors"
 	"math/big"
 	"os"
@@ -40,11 +41,15 @@ type Inputs struct {
 	Cfg, Guard, Ticket *object
 	Patch              []byte
 	Result, Harness    any
-	BaseFiles          []export.File // regular files of in/base.tar
-	BaseSkipped        []string      // entries that ReadFiles left out
-	ApplyError         string        // from `git apply --check`, or ""
-	Secrets            []string      // the running step's own secret values (publish passes them)
+	BaseFiles          []export.File    // regular files of in/base.tar
+	BaseSkipped        []string         // entries that ReadFiles left out
+	ApplyError         string           // from `git apply`, or ""
+	Applied            map[string]Texts // by path, as Git writes it
+	Secrets            []string         // the running step's own secret values (publish passes them)
 }
+
+// Texts is a file before and after the patch.
+type Texts struct{ Before, After []byte }
 
 // Failure is one line of the verdict.
 type Failure struct{ Check, Detail string }
@@ -308,6 +313,13 @@ func (x *evaluation) patchShape(changes []patch.FileChange) {
 		if ch.NewMode == "100755" && ch.OldMode != "100755" {
 			x.fail("patch_validation", ch.Path+": new executable bit")
 		}
+		// Git can join lines that the checks see apart. A join loses a line (ADR-0051).
+		if texts, ok := x.Applied[ch.Path]; ok {
+			want := lineCount(texts.Before) + len(ch.Added) - len(ch.Removed)
+			if got := lineCount(texts.After); got != want {
+				x.fail("patch_validation", ch.Path+": "+strconv.Itoa(got)+" lines after the patch, not "+strconv.Itoa(want))
+			}
+		}
 	}
 	if x.ApplyError != "" {
 		x.fail("patch_only", "the patch does not apply to a fresh export: "+x.ApplyError)
@@ -388,7 +400,7 @@ func (x *evaluation) scope(changes []patch.FileChange) error {
 			tasks = "openspec/changes/" + x.change + "/tasks.md"
 		}
 		for _, ch := range changes {
-			if ch.Path == tasks && x.block.Value("build_writable_spec") == "task check-offs" && onlyCheckoffs(ch) {
+			if ch.Path == tasks && x.block.Value("build_writable_spec") == "task check-offs" && onlyCheckoffs(ch, x.Applied) {
 				continue
 			}
 			if _, _, ok := changeRE.MatchPrefix(ch.Path); ok || pattern.MatchesAny(ch.Path, docs) {
@@ -401,12 +413,30 @@ func (x *evaluation) scope(changes []patch.FileChange) error {
 	return nil
 }
 
-func onlyCheckoffs(ch patch.FileChange) bool {
-	if ch.Status != "modified" || len(ch.Added) != len(ch.Removed) {
+func lineCount(data []byte) int {
+	n := bytes.Count(data, []byte("\n"))
+	if len(data) > 0 && data[len(data)-1] != '\n' {
+		n++
+	}
+	return n
+}
+
+// onlyCheckoffs says that each line stays in its place: unchanged, or checked
+// off (ADR-0052).
+func onlyCheckoffs(ch patch.FileChange, applied map[string]Texts) bool {
+	texts, ok := applied[ch.Path]
+	if ch.Status != "modified" || !ok {
 		return false
 	}
-	for i, old := range ch.Removed {
-		mo, mn := checkbox.FindStringSubmatch(old), checkbox.FindStringSubmatch(ch.Added[i])
+	before, after := strings.Split(string(texts.Before), "\n"), strings.Split(string(texts.After), "\n")
+	if len(before) != len(after) {
+		return false
+	}
+	for i, old := range before {
+		if old == after[i] {
+			continue
+		}
+		mo, mn := checkbox.FindStringSubmatch(old), checkbox.FindStringSubmatch(after[i])
 		if mo == nil || mn == nil || mo[1] != mn[1] || mo[3] != mn[3] || mo[2] != " " {
 			return false
 		}
@@ -750,19 +780,40 @@ func Scratch(base, parent, prefix, pathEnv string) (dir string, git *export.Git,
 	return dir, git, err
 }
 
-// applyError says why the patch does not apply to a fresh export of the input
-// commit (6.7), or "".
-func applyError(base, patchPath, parent, pathEnv string) (string, error) {
+// ApplyPatch applies the patch to a scratch export (6.7). It returns Git's
+// reason if the patch does not apply, else each text file before and after.
+func ApplyPatch(git *export.Git, patchPath string, data []byte) (string, map[string]Texts) {
+	changes, _ := patch.Parse(data)
+	applied := map[string]Texts{}
+	for _, ch := range changes {
+		// A binary change or another mode fails the shape row and has no lines to compare.
+		if !ch.Binary && (ch.OldMode == "" || slices.Contains(allowedModes, ch.OldMode)) &&
+			(ch.NewMode == "" || slices.Contains(allowedModes, ch.NewMode)) {
+			applied[ch.Path] = Texts{Before: git.Blob(ch.Path)}
+		}
+	}
+	if reason := git.Apply(patchPath); reason != "" {
+		return reason, nil
+	}
+	for path, texts := range applied {
+		texts.After = git.Blob(path)
+		applied[path] = texts
+	}
+	return "", applied
+}
+
+func applyPatch(base, patchPath string, data []byte, parent, pathEnv string) (string, map[string]Texts, error) {
 	dir, git, err := Scratch(base, parent, "factory-check-", pathEnv)
 	if dir != "" {
 		defer os.RemoveAll(dir)
 	}
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	// Git runs in the export, so a relative path does not open. Python does the
 	// same (docs/notes/go-port-choices.md).
-	return git.Apply(patchPath, true), nil
+	reason, applied := ApplyPatch(git, patchPath, data)
+	return reason, applied, nil
 }
 
 // ReadBase reads the base export for the rows. A broken tar fails the check,
@@ -816,7 +867,7 @@ func Step(cfg *object, workdir, pathEnv string) ([]Failure, error) {
 			return nil, err
 		}
 		if len(in.Patch) > 0 {
-			if in.ApplyError, err = applyError(base, patchPath, workdir, pathEnv); err != nil {
+			if in.ApplyError, in.Applied, err = applyPatch(base, patchPath, in.Patch, workdir, pathEnv); err != nil {
 				return nil, err
 			}
 		}

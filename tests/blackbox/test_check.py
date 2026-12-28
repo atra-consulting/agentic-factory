@@ -211,6 +211,18 @@ def cases() -> dict:
         base = {"src/x": before}
         add(f"no newline {name}", phase="build", patch=make_patch(put("src/x", after), base=base), base=base)
 
+    # ADR-0051: an applied patch keeps every line.
+    joined = {"src/x": "# off\nrm x\nlast\n"}
+    add("join by a mark on a context line", phase="build", base=joined,
+        patch=f"{change}@@ -1,2 +1,2 @@\n-# off\n+# no\n rm x\n{end}\n".encode())
+    add("join after a line without newline", phase="build", base={"src/x": "a\nb"},
+        patch=f"{change}@@ -2,0 +2 @@\n+c\n".encode())
+
+    # ADR-0052: a check-off keeps its line in place.
+    for name, after in (("moved", "- [ ] two\n- [x] one\n"), ("checked off twice", "- [x] one\n- [x] two\n"),
+                        ("newline dropped", "- [x] one\n- [ ] two")):
+        add(f"tasks {name}", phase="build", patch=make_patch(put(f"{CH}/tasks.md", after), base=tasks), base=tasks)
+
     # Content.
     for i, text in enumerate(RENDERED):
         add(f"rendered {i}", patch=doc(text + "\n"))
@@ -357,7 +369,7 @@ class CheckTest(CheckFixture):
 
         for name in ("clean spec", "clean plan", "clean build", "empty added file", "executable stays",
                      "no newline both sides", "no newline kept last line", "no newline new side only",
-                     "no newline old side only", "tasks checked off", "questions",
+                     "no newline old side only", "tasks checked off twice", "tasks checked off", "questions",
                      "intent ready", "copies the ticket", "settings fine.json", "settings dup-safe.json"):
             self.assertEqual((name, failed(name)), (name, set()))
         for name, check in (("spec touches code", "protected_paths"), ("tasks reworded", "build_scope"),
@@ -371,7 +383,10 @@ class CheckTest(CheckFixture):
                             ("no newline line inside a hunk", "patch_validation"),
                             ("no newline line twice", "patch_validation"),
                             ("other digit in hunk header", "patch_validation"),
-                            ("quote in header path", "patch_validation"), ("settings bom.json", "harness_config_scan")):
+                            ("quote in header path", "patch_validation"),
+                            ("join by a mark on a context line", "patch_validation"),
+                            ("join after a line without newline", "patch_validation"),
+                            ("tasks moved", "build_scope"), ("tasks newline dropped", "build_scope"), ("settings bom.json", "harness_config_scan")):
             if name == "spec touches code":
                 check = "spec_plan_scope"
             self.assertIn(check, failed(name), name)

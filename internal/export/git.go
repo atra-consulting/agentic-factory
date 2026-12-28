@@ -71,13 +71,19 @@ func (g *Git) run(args ...string) ([]byte, error) {
 	return stdout, nil
 }
 
-// Apply applies the patch to the worktree and the index; with check it only
-// tries. It returns Git's reason, or "" on success.
-func (g *Git) Apply(patchPath string, check bool) string {
-	args := []string{"apply", "--index", "--whitespace=nowarn", patchPath}
-	if check {
-		args = slices.Insert(args, 1, "--check")
+// Blob is the file in the index, or nothing if the index has no such file.
+func (g *Git) Blob(path string) []byte {
+	out, err := g.run("cat-file", "blob", ":0:"+path)
+	if err != nil {
+		return nil
 	}
+	return out
+}
+
+// Apply applies the patch to the worktree and the index. It returns Git's
+// reason, or "" on success.
+func (g *Git) Apply(patchPath string) string {
+	args := []string{"apply", "--index", "--whitespace=nowarn", patchPath}
 	_, stderr, err := g.exec(applySettings, args)
 	if err == nil {
 		return ""

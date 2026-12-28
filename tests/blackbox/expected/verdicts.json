@@ -360,6 +360,10 @@
     {
      "check": "patch_validation",
      "detail": "src/sub: submodule"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
     }
    ]
   }
@@ -958,6 +962,66 @@
    "version": 1,
    "ok": true,
    "failures": []
+  }
+ },
+ "join by a mark on a context line": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "src/x: 2 lines after the patch, not 3"
+    }
+   ]
+  }
+ },
+ "join after a line without newline": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "src/x: 2 lines after the patch, not 3"
+    }
+   ]
+  }
+ },
+ "tasks moved": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "build_scope",
+     "detail": "openspec/changes/7/tasks.md: approved intent, spec and plan files stay as approved (7.4)"
+    }
+   ]
+  }
+ },
+ "tasks checked off twice": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "tasks newline dropped": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "build_scope",
+     "detail": "openspec/changes/7/tasks.md: approved intent, spec and plan files stay as approved (7.4)"
+    }
+   ]
   }
  },
  "rendered 0": {

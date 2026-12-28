@@ -1,10 +1,10 @@
 # ADR-0051: An Applied Patch Keeps Every Line
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-28
 - **Design source:** `docs/factory/00-index.md`, section 12.8
 - **First slice:** yes
-- **Approved by:** not yet
+- **Approved by:** Karsten Silz, 2026-12-28
 
 ## Context
 
@@ -21,9 +21,7 @@ After `check` applies the patch to the export, each file must have as many lines
 
 ## Consequences
 
-Every join loses a line, so the sum catches it. No second diff is needed. A builder adds outside-in tests for both cases.
-
-Until then, a person must read the diff of each factory pull request before a merge.
+Every join loses a line, so the sum catches it. No second diff is needed. Outside-in tests cover both cases.
 
 ## Open Questions
 

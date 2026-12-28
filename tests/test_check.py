@@ -220,7 +220,10 @@ class RowsTest(unittest.TestCase):
         def good(root):
             write(root, "src/app.py", "print('health')\n")
             write(root, f"{CH}/tasks.md", "- [x] 1.1 add route\n- [ ] 1.2 test\n")
-        self.assertEqual(check.evaluate(inputs("build", make_patch(good, base))).failures, [])
+        # The check-off rule reads the file before and after the patch (ADR-0052).
+        applied = {f"{CH}/tasks.md": (base[f"{CH}/tasks.md"].encode(), b"- [x] 1.1 add route\n- [ ] 1.2 test\n")}
+        self.assertEqual(check.evaluate(inputs("build", make_patch(good, base), applied=applied)).failures, [])
+        self.assertIn("build_scope", failed(inputs("build", make_patch(good, base))))  # no content, no exemption
 
         def rewrite(root):
             write(root, f"{CH}/tasks.md", "- [x] 1.1 add route and a backdoor\n- [ ] 1.2 test\n")

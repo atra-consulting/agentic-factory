@@ -76,9 +76,11 @@ class Inputs:
     result: Any                     # parsed out/result.json, or None if missing
     harness: Any                    # parsed out/harness.json, or None if missing
     base_files: Mapping[str, bytes]  # regular files of in/base.tar
-    apply_error: str | None = None  # from `git apply --check`, or None
+    apply_error: str | None = None  # from `git apply`, or None
     secrets: tuple[str, ...] = ()   # the running step's own secret values (publish passes them)
     base_skipped: tuple[str, ...] = ()  # entries of in/base.tar that read_files left out (links, oversized)
+    # path -> content before and after the patch, as Git writes it
+    applied: Mapping[str, tuple[bytes, bytes]] = field(default_factory=dict)
 
 
 @dataclass
@@ -249,6 +251,12 @@ def _row_patch_shape(inp: Inputs, r: Report, changes: list[FileChange]) -> None:
             r.fail("patch_validation", f"{ch.path}: a deleted file has a new mode")
         if ch.new_mode == "100755" and ch.old_mode != "100755":
             r.fail("patch_validation", f"{ch.path}: new executable bit")
+        # Git can join lines that the checks see apart. A join loses a line (ADR-0051).
+        if ch.path in inp.applied:
+            before, after = inp.applied[ch.path]
+            want = _line_count(before) + len(ch.added) - len(ch.removed)
+            if _line_count(after) != want:
+                r.fail("patch_validation", f"{ch.path}: {_line_count(after)} lines after the patch, not {want}")
     if inp.apply_error:
         r.fail("patch_only", f"the patch does not apply to a fresh export: {inp.apply_error}")
     if len(inp.patch) > inp.cfg["caps"]["max_patch_bytes"]:
@@ -298,7 +306,7 @@ def _row_scope(inp: Inputs, r: Report, phase: str, changes: list[FileChange]) ->
         build = _compiled(cfg["build_paths"])
         tasks = f"openspec/changes/{change}/tasks.md" if inp.guard["framework"] == "openspec" else None
         for ch in changes:
-            if ch.path == tasks and block.get("build_writable_spec") == "task check-offs" and _only_checkoffs(ch):
+            if ch.path == tasks and block.get("build_writable_spec") == "task check-offs" and _only_checkoffs(ch, inp.applied.get(ch.path)):
                 continue
             if change_re.match(ch.path) or paths.matches_any(ch.path, doc_paths):
                 r.fail("build_scope", f"{ch.path}: approved intent, spec and plan files stay as approved (7.4)")
@@ -307,11 +315,21 @@ def _row_scope(inp: Inputs, r: Report, phase: str, changes: list[FileChange]) ->
                 r.fail("build_scope", f"{ch.path}: outside build_paths")
 
 
-def _only_checkoffs(ch: FileChange) -> bool:
-    if ch.status != "modified" or len(ch.added) != len(ch.removed):
+def _line_count(data: bytes) -> int:
+    return data.count(b"\n") + (1 if data and not data.endswith(b"\n") else 0)
+
+
+def _only_checkoffs(ch: FileChange, texts: tuple[bytes, bytes] | None) -> bool:
+    """Each line stays in its place: unchanged, or checked off (ADR-0052)."""
+    if ch.status != "modified" or texts is None:
+        return False
+    before, after = (t.decode("utf-8", "surrogateescape").split("\n") for t in texts)
+    if len(before) != len(after):
         return False
     box = re.compile(r"^(\s*[-*] )\[( |x|X)\](.*)$")
-    for old, new in zip(ch.removed, ch.added):
+    for old, new in zip(before, after):
+        if old == new:
+            continue
         mo, mn = box.match(old), box.match(new)
         if not mo or not mn or mo.group(1) != mn.group(1) or mo.group(3) != mn.group(3) or mo.group(2) != " ":
             return False
@@ -537,8 +555,18 @@ def _load_optional(path: Path) -> Any:
         return {"unreadable": True}
 
 
-def apply_error(base_tar: Path, patch_path: Path, scratch_parent: Path, runner=subprocess.run) -> str | None:
-    """Does the patch apply to a fresh export of the input commit (6.7)?"""
+def _blob(git: export.Git, path: str) -> bytes:
+    """The file in the index, or nothing if the index has no such file."""
+    try:
+        return git("cat-file", "blob", f":0:{path}")
+    except FactoryExit:
+        return b""
+
+
+def apply_patch(base_tar: Path, patch_path: Path, scratch_parent: Path,
+                runner=subprocess.run) -> tuple[str | None, dict[str, tuple[bytes, bytes]]]:
+    """Apply the patch to a fresh export of the input commit (6.7). Returns Git's
+    reason if it does not apply, else each text file before and after."""
     scratch = Path(tempfile.mkdtemp(prefix="factory-check-", dir=scratch_parent))
     try:
         exp, gitdir, home = scratch / "export", scratch / "git", scratch / "home"
@@ -547,7 +575,18 @@ def apply_error(base_tar: Path, patch_path: Path, scratch_parent: Path, runner=s
         export.unpack(base_tar, exp)
         git = export.Git(gitdir, exp, home, os.environ.get("PATH", os.defpath), runner)
         git.baseline()
-        return git.apply_check(patch_path)
+        try:
+            changes = parse(patch_path.read_bytes())
+        except PatchError:
+            changes = []
+        # A binary change or another mode fails the shape row and has no lines to compare.
+        paths_ = [ch.path for ch in changes
+                  if not ch.binary and all(m is None or m in ALLOWED_MODES for m in (ch.old_mode, ch.new_mode))]
+        before = {p: _blob(git, p) for p in paths_}
+        err = git.apply(patch_path)
+        if err:
+            return err, {}
+        return None, {p: (before[p], _blob(git, p)) for p in paths_}
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 
@@ -584,11 +623,11 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str], run
     except Exception as exc:  # a broken tar fails the check, never passes it
         raise FactoryExit(Exit.CHECK_FAILED, f"in/base.tar: {type(exc).__name__}") from None
 
-    err = None
+    err, applied = None, {}
     if patch_bytes and base_tar:
-        err = apply_error(base_tar, patch_path, workdir, runner)
+        err, applied = apply_patch(base_tar, patch_path, workdir, runner)
     inp = Inputs(cfg, guard, ticket, comments, patch_bytes or b"", result, harness, base_files, err,
-                 base_skipped=base_skipped)
+                 base_skipped=base_skipped, applied=applied)
     rep = evaluate(inp)
     if patch_bytes is None:
         rep.fail("patch_only", "out/patch is missing")

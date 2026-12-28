@@ -136,11 +136,13 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
     # Every 12.8 row again, with this step's own secrets in the scan.
     secrets = tuple(v for k, v in environ.items() if k in envcheck.FACTORY_SECRETS and v)
     base_tar = indir / "base.tar" if phase != "intent" else None
-    apply_err = check.apply_error(base_tar, outdir / "patch", workdir) if patch and base_tar else None
+    apply_err, applied = (check.apply_patch(base_tar, outdir / "patch", workdir) if patch and base_tar
+                          else (None, {}))
     rep = check.evaluate(check.Inputs(cfg, gdoc, ticket, comments, patch, result,
                                       jsonio.load_file(outdir / "harness.json") if (outdir / "harness.json").is_file()
                                       else None, export.read_files(base_tar) if base_tar else {}, apply_err, secrets,
-                                      base_skipped=export.skipped_names(base_tar) if base_tar else ()))
+                                      base_skipped=export.skipped_names(base_tar) if base_tar else (),
+                                      applied=applied))
     if rep.failures:
         for f in rep.failures[:10]:
             log(f"check failed: {f['check']}: {f['detail']}")

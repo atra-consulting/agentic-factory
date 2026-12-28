@@ -1,10 +1,10 @@
 # ADR-0052: A Check-Off Keeps Its Line in Place
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-28
 - **Design source:** `docs/factory/00-index.md`, section 12.8
 - **First slice:** yes
-- **Approved by:** not yet
+- **Approved by:** Karsten Silz, 2026-12-28
 
 ## Context
 
@@ -16,7 +16,7 @@ A `build` run may only check off tasks in the approved `tasks.md`. The check pai
 
 ## Consequences
 
-A `build` result can no longer move a task. A builder adds outside-in tests on both programs.
+A `build` result can no longer move a task. Outside-in tests cover it on both programs.
 
 ## Open Questions
 

@@ -347,6 +347,15 @@ class PublishTest(test_guard.GuardFixture):
         return (f"diff --git a/app.py b/app.py\n{header}--- a/app.py\n+++ b/app.py\n@@ -1 +1 @@\n"
                 f"-print('hi')\n+{new}\n").encode()
 
+    def test_a_checked_off_task_is_published(self):
+        # Publish reads the file as Git writes it, as check does (ADR-0052).
+        self.build_run()
+        tasks = f"{CH}/tasks.md"
+        patch = (f"diff --git a/{tasks} b/{tasks}\nindex {'1' * 40}..{'2' * 40} 100644\n--- a/{tasks}\n"
+                 f"+++ b/{tasks}\n@@ -1 +1 @@\n-- [ ] Save\n+- [x] Save\n").encode()
+        self.agent({"version": 1, "kind": "build"}, patch)
+        self.assertExit(self.publish(), 0)
+
     def test_a_claimed_executable_mode_is_refused(self):
         # The check sees 100755 to 100755. Git adds the executable bit to a 100644 file.
         self.assert_commit_refused(self.app_patch("old mode 100755\nnew mode 100755\n", "print(2)"))

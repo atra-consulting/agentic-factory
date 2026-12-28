@@ -143,15 +143,6 @@ class Git:
             return None
         return proc.stderr.decode("utf-8", "replace").strip()[:300] or f"exit {proc.returncode}"
 
-    def apply_check(self, patch_path: Path) -> str | None:
-        """None if the patch applies cleanly to the baseline; else Git's reason."""
-        cmd = ["git", "-c", f"core.hooksPath={os.devnull}", "-c", "core.autocrlf=false",
-               "apply", "--check", "--index", "--whitespace=nowarn", str(patch_path)]
-        proc = self.runner(cmd, cwd=self.worktree, env=self.env, capture_output=True, check=False)
-        if proc.returncode == 0:
-            return None
-        return proc.stderr.decode("utf-8", "replace").strip()[:300] or f"exit {proc.returncode}"
-
 
 def skipped_names(tar_path: Path, max_file: int = 1_000_000) -> tuple[str, ...]:
     """Names `read_files` leaves out, top folder dropped: links and other

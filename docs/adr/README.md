@@ -58,5 +58,5 @@ All ADRs except 0001 and 0027 are `Proposed`: nothing has run live yet. Since AD
 | [0048](0048-publish-needs-a-passed-check-and-test.md) | Publish Runs Only After a Passed Check and Test | Accepted | yes |
 | [0049](0049-the-checks-read-a-patch-as-git-does.md) | The Checks Read a Patch as Git Does | Accepted | yes |
 | [0050](0050-the-patch-parser-takes-only-what-git-diff-writes.md) | The Patch Parser Takes Only What `git diff` Writes | Accepted | yes |
-| [0051](0051-an-applied-patch-keeps-every-line.md) | An Applied Patch Keeps Every Line | Proposed | yes |
-| [0052](0052-a-check-off-keeps-its-line-in-place.md) | A Check-Off Keeps Its Line in Place | Proposed | yes |
+| [0051](0051-an-applied-patch-keeps-every-line.md) | An Applied Patch Keeps Every Line | Accepted | yes |
+| [0052](0052-a-check-off-keeps-its-line-in-place.md) | A Check-Off Keeps Its Line in Place | Accepted | yes |

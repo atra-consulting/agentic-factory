@@ -36,7 +36,9 @@ Findings 1 and 2 are reproduced a second time by the orchestrator.
 
 Karsten approved ADR-0050. It is built in both programs. Findings 1 to 3 are fixed.
 
-A second security review of the ADR-0050 change found: CRITICAL, a no-newline mark on a context line joins two lines (ADR-0051, proposed); WARNING, appended lines join a last line without a newline (ADR-0051); WARNING, a task can move inside `tasks.md` (ADR-0052, proposed); two SUGGESTIONs (huge hunk count, lone `old mode`). None is introduced by this branch. None is built.
+A second security review of the ADR-0050 change found: CRITICAL, a no-newline mark on a context line joins two lines (ADR-0051, proposed); WARNING, appended lines join a last line without a newline (ADR-0051); WARNING, a task can move inside `tasks.md` (ADR-0052, proposed); two SUGGESTIONs (huge hunk count, lone `old mode`). None is introduced by this branch.
+
+Karsten approved ADR-0051 and ADR-0052 on 2026-12-28. Both are built. The two SUGGESTIONs remain.
 
 ## Project Context Validation
 
