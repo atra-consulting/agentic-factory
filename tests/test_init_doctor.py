@@ -3,12 +3,14 @@
 import io
 import json
 import os
+import re
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from factory import assess, cli, doctor, init_cmd, workflow
+from factory import assess, cli, doctor, init_cmd, repoblob, workflow
 from factory.exits import Exit, FactoryExit
 from factory.repoblob import Blobs, head_commit, remote_repo
 from tests.helpers import DOD_DEFAULTS, slice_config
@@ -85,6 +87,19 @@ class BlobsTest(RepoCase):
         sha = head_commit(self.repo)
         git(self.repo, "pack-refs", "--all")
         self.assertEqual(head_commit(self.repo), sha)
+
+
+class BuildMatchTest(RepoCase):
+    def test_matching_that_backtracks_stops(self):
+        git(self.repo, "init", "-q", "-b", "main")
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "c")
+        with mock.patch.object(repoblob, "BUILD_SECONDS", 1), Blobs(self.repo) as blobs:
+            self.assertEqual(blobs.build_matches(["a", "b"], [re.compile("^(a+)+$")]), {"a"})
+            self.assertLess(blobs.build_seconds, 1)  # all calls of one run share the limit
+            with self.assertRaises(FactoryExit) as caught:
+                blobs.build_matches(["a" * 40 + "!"], [re.compile("^(a+)+$")])
+        self.assertEqual(caught.exception.code, Exit.CRASH)
+        self.assertEqual(str(caught.exception), "build_paths: matching takes more than 1 seconds")
 
 
 class AssessTest(RepoCase):

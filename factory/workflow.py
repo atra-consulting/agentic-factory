@@ -163,7 +163,7 @@ def lint(text: str, factory_workflow: bool = True) -> LintReport:
                 if name not in allowed:
                     r.failures.append(f"job {job}: holds secret {name}, which its step may not hold (11.4)")
             if step in ("guard", "fetch", "agent", "publish", "failure"):
-                env = re.search(r"^\s+environment:\s*(\S+)", "\n".join(body), re.MULTILINE)
+                env = re.search(r"^[^\S\n]+environment:\s*(\S+)", "\n".join(body), re.MULTILINE)
                 if not env or env.group(1) != f"factory-{step}":
                     r.failures.append(f"job {job}: must use environment factory-{step}")
     return r

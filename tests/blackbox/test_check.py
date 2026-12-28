@@ -410,6 +410,13 @@ class CheckTest(CheckFixture):
         verdict = json.loads((self.work / "out" / "verdict.json").read_text(encoding="utf-8"))
         self.assertIn("a\u2028b\x1b/.claude", verdict["failures"][0]["detail"])  # the file is unchanged
 
+    def test_a_link_name_that_is_not_utf8(self):
+        result = self.check(phase="build", patch=b"", links=(("t/\udcff/.claude", "x"),))
+        self.assertExit(result, 3)
+        verdict = json.loads((self.work / "out" / "verdict.json").read_text(encoding="utf-8"))
+        self.assertIn("t/\\udcff/.claude: a link named .claude hides harness settings",
+                      [f["detail"] for f in verdict["failures"]])
+
     def test_missing_patch(self):
         result = self.check(phase="build", patch=None)
         self.assertExit(result, 3)

@@ -12,9 +12,11 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -29,6 +31,7 @@ MAX_BLOB = 1_000_000
 MAX_RECORDS = 200_000
 MAX_LISTING = 32_000_000
 LIST_SECONDS = 60
+BUILD_SECONDS = 10  # all `build_paths` matching of one run (ADR-0055)
 
 
 @dataclass(frozen=True)
@@ -114,6 +117,7 @@ class Blobs:
         if not HEX40.fullmatch(self.commit):
             raise _fail("bad commit")
         self.runner = runner
+        self.build_seconds = float(BUILD_SECONDS)
         self.tmp = Path(tempfile.mkdtemp(prefix="factory-blobs-"))
         self.env = {"PATH": os.environ.get("PATH", os.defpath), "HOME": str(self.tmp), "GIT_DIR": str(self.tmp / "g"),
                     "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "LC_ALL": "C",
@@ -125,6 +129,23 @@ class Blobs:
         self.index: dict[str, Entry] = {}
         #: Every path but the folders, in Git's order.
         self.entries = self._ls_tree()
+
+    def build_matches(self, names: list[str], patterns: list[re.Pattern]) -> set[str]:
+        """The names that a `build_paths` pattern matches. Python's `re` can
+        backtrack for hours, so all calls of one run share a time limit. Main
+        thread only: the limit is an alarm signal."""
+        def late(*_):
+            raise FactoryExit(Exit.CRASH, f"build_paths: matching takes more than {BUILD_SECONDS} seconds")
+
+        previous = signal.signal(signal.SIGALRM, late)
+        start = time.monotonic()
+        try:
+            signal.setitimer(signal.ITIMER_REAL, max(self.build_seconds, 0.001))
+            return {n for n in names if any(rx.search(n) for rx in patterns)}
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous or signal.SIG_DFL)
+            self.build_seconds -= time.monotonic() - start
 
     def __enter__(self) -> "Blobs":
         return self

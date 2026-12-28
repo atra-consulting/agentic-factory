@@ -156,8 +156,10 @@ def assess(blobs: Blobs, cfg: Mapping[str, Any] | None) -> list[Finding]:
     if harness not in (None, "claude-code"):
         add("gap", "fit", "-", "A harness outside the first slice.")
     build_res = [re.compile(p, re.IGNORECASE) for p in cfg.get("build_paths") or [] if isinstance(p, str)]
-    for e in blobs.entries:
-        if e.mode in ("120000", "160000") and any(rx.search(e.path) for rx in build_res):
+    linked = [e for e in blobs.entries if e.mode in ("120000", "160000")]
+    built = blobs.build_matches([e.path for e in linked], build_res)
+    for e in linked:
+        if e.path in built:
             kind = "symlink" if e.mode == "120000" else "submodule"
             add("gap", "fit", e.path, f"A {kind} in build paths (12.8).")
     for e in own:

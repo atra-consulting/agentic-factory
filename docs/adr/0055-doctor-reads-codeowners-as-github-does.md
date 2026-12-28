@@ -4,7 +4,7 @@
 - **Date:** 2026-12-28
 - **Design source:** `docs/factory/02b-slice-runtime.md`, sections 13.1 and 13.3
 - **First slice:** yes
-- **Approved by:** Karsten Silz, 2026-12-28
+- **Approved by:** Karsten Silz, 2026-12-28; the two work limits, 2026-12-28
 
 ## Context
 
@@ -28,11 +28,15 @@ We follow GitHub's rules. Where they are unclear, we read against coverage.
 - **Paths that need an owner:** `src/example.txt`, `src/a/example.txt`, `.factory/config.json`, `.factory/dod/build.md`, both factory workflows, the CODEOWNERS file, every committed file under `.factory/` and `.github/workflows/`, and every committed file that `build_paths` matches as the scope check matches it (search, ignore case). If the schema check reports a problem for `build_paths`, the row fails with `build_paths is not valid`.
 - **Row:** the fixed paths in the order above, then committed files in Git's listing order, each once.
 - Matching uses no regular expression, so no pattern can make it backtrack.
+- **Work limit:** the check stops after 500,000,000 steps. The row fails with `{file}: more than 500000000 matching steps`. A pattern part that is walked over a path costs one step for each part of the path. Each turn of the `*` and `?` matcher costs one step.
+- **`build_paths` in Python:** in `init` and `doctor`, all matching of `build_paths` patterns against repo paths shares a limit of 10 seconds. Then the program exits 1 with one message: `build_paths: matching takes more than 10 seconds`. The Go regex engine cannot backtrack and has no limit.
 
 ## Consequences
 
 - A repo that passes today can fail. The row names at most 5 uncovered paths.
 - `apps/` and `/src` now cover what they cover on GitHub.
+- A very large CODEOWNERS file over many files fails the row, although GitHub may protect every path. Example: 1,000 wildcard rules over 20,000 files.
+- **Not covered:** the scope check of `check` matches `build_paths` without a limit. The job timeout stops it.
 - **Not covered:** whether an owner exists and has write access. That stays "cannot verify here".
 - **Not covered:** the guard's own CODEOWNERS reader (`factory/snapshot.py`, `internal/snapshot`) keeps its rules.
 

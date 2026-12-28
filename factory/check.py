@@ -89,6 +89,10 @@ class Report:
     failures: list[dict] = field(default_factory=list)
 
     def fail(self, check: str, detail: str) -> None:
+        try:
+            detail.encode("utf-8")
+        except UnicodeEncodeError:  # a repo path that verdict.json cannot hold
+            detail = paths.printable(detail)
         self.failures.append({"check": check, "detail": detail[:500]})
 
     def verdict(self) -> dict:

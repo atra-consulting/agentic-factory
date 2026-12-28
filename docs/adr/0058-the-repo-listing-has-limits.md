@@ -21,7 +21,7 @@ We cap the listing and stop `git`.
 
 ## Consequences
 
-- Memory stays bounded.
+- The memory of the program itself stays bounded. The `git` child is not limited: it loads a whole tree object before it prints the first record.
 - A repo above a limit cannot use `init` or `doctor`.
 - The run jobs do not use this reader. Nothing changes there.
 - **Not covered:** a repo within the limits can still make the assessment slow, about 60 seconds for 2,000 files.

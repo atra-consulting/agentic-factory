@@ -99,10 +99,13 @@ func codeownersRules(text string) ([]rule, error) {
 }
 
 // segmentMatches is `*` and `?` inside one path part. It goes back to the last
-// `*` only.
-func segmentMatches(pat, name []rune) bool {
+// `*` only. Each turn costs one step of left.
+func segmentMatches(pat, name []rune, left *int) bool {
 	i, j, star, mark := 0, 0, -1, 0
 	for j < len(name) {
+		if *left--; *left < 0 {
+			return false
+		}
 		switch {
 		case i < len(pat) && pat[i] == '*':
 			star, mark = i, j
@@ -119,13 +122,16 @@ func segmentMatches(pat, name []rune) bool {
 	return !slices.ContainsFunc(pat[i:], func(r rune) bool { return r != '*' })
 }
 
-func (r rule) matches(names [][]rune) bool {
+func (r rule) matches(names [][]rune, left *int) bool {
 	// ends[k]: the pattern parts so far can cover the first k path parts.
 	ends := make([]bool, len(names)+1)
 	ends[0] = true
 	for i, part := range r.parts {
 		low := slices.Index(ends, true)
 		if low < 0 {
+			return false
+		}
+		if *left -= len(names); *left < 0 { // a pattern part walked over the path
 			return false
 		}
 		next := make([]bool, len(names)+1)
@@ -138,7 +144,7 @@ func (r rule) matches(names [][]rune) bool {
 			}
 		} else {
 			for k, name := range names {
-				next[k+1] = ends[k] && segmentMatches(part, name)
+				next[k+1] = ends[k] && segmentMatches(part, name, left)
 			}
 		}
 		ends = next
@@ -152,24 +158,37 @@ func (r rule) matches(names [][]rune) bool {
 	return slices.Contains(ends, true)
 }
 
+// maxSteps is the work limit of the CODEOWNERS matcher (ADR-0055).
+const maxSteps = 500_000_000
+
+var errTooMuch = fmt.Errorf("more than %d matching steps", maxSteps)
+
 // covered: the last matching line wins; it must name an owner.
-func covered(rules []rule, path string) bool {
+func covered(rules []rule, path string, left *int) (bool, error) {
 	var names [][]rune
 	for _, p := range strings.Split(path, "/") {
 		names = append(names, pycompat.PathRunes(p))
 	}
 	for i := len(rules) - 1; i >= 0; i-- {
-		if rules[i].matches(names) {
-			return rules[i].owned
+		matched := rules[i].matches(names, left)
+		if *left < 0 {
+			return false, errTooMuch
+		}
+		if matched {
+			return rules[i].owned, nil
 		}
 	}
-	return false
+	return false, nil
 }
 
 // CodeownersCover says whether this CODEOWNERS text gives path an owner.
 func CodeownersCover(text, path string) (bool, error) {
 	rules, err := codeownersRules(text)
-	return covered(rules, path), err
+	if err != nil {
+		return false, err
+	}
+	left := maxSteps
+	return covered(rules, path, &left)
 }
 
 // codeowners is the row for CODEOWNERS on the default branch (13.1). The first
@@ -220,8 +239,15 @@ func codeowners(blobs *repoblob.Blobs, cfg any, problems []config.Problem) (Resu
 	}
 	var uncovered []string
 	seen := map[string]bool{}
+	left := maxSteps // one budget for the whole row
 	for _, path := range required {
-		if !seen[path] && !covered(rules, path) {
+		ok := true
+		if !seen[path] {
+			if ok, err = covered(rules, path, &left); err != nil {
+				return Result{false, check, own + ": " + err.Error()}, nil
+			}
+		}
+		if !ok {
 			uncovered = append(uncovered, path)
 			if len(uncovered) == 5 {
 				break
@@ -233,6 +259,33 @@ func codeowners(blobs *repoblob.Blobs, cfg any, problems []config.Problem) (Resu
 }
 
 func first[T any](items []T, n int) []T { return items[:min(n, len(items))] }
+
+// shaped is the config without sections of the wrong type, which the
+// assessment cannot read. The schema row reports them.
+func shaped(cfg any) any {
+	o, ok := cfg.(*strictjson.Object)
+	if !ok {
+		return cfg
+	}
+	out := strictjson.Copy(o).(*strictjson.Object)
+	for _, key := range []string{"tracker", "git_host", "harness"} {
+		if _, isObject := o.Value(key).(*strictjson.Object); !isObject && config.Truthy(o.Value(key)) {
+			out.Delete(key)
+		}
+	}
+	if _, isList := o.Value("build_paths").([]any); !isList && config.Truthy(o.Value("build_paths")) {
+		out.Delete("build_paths")
+	}
+	if tracker, ok := out.Value("tracker").(*strictjson.Object); ok {
+		authors := tracker.Value("comment_authors")
+		if _, isList := authors.([]any); !isList && config.Truthy(authors) {
+			trimmed := strictjson.Copy(tracker).(*strictjson.Object)
+			trimmed.Delete("comment_authors")
+			out.Set("tracker", trimmed)
+		}
+	}
+	return out
+}
 
 // Checks reads the commit at HEAD. A shape that Python cannot read panics with
 // config.PyError.
@@ -253,6 +306,9 @@ func Checks(repo string, environ map[string]string) ([]Result, error) {
 		add(false, "config", strings.Replace(refusal, "the committed config is not JSON", "not JSON", 1))
 	} else if !found {
 		add(false, "config", "no committed .factory/config.json")
+	} else if _, isObject := cfg.(*strictjson.Object); !isObject {
+		add(false, "config", "not a JSON object")
+		cfg = nil
 	}
 	var nulls []string
 	var problemList []config.Problem
@@ -268,10 +324,7 @@ func Checks(repo string, environ map[string]string) ([]Result, error) {
 			problems = append(problems, p.String())
 		}
 		add(report.OK(), "config schema", strings.Join(problems, "; "))
-		o, isObject := cfg.(*strictjson.Object)
-		if !isObject {
-			panic(config.PyError("AttributeError"))
-		}
+		o := cfg.(*strictjson.Object)
 		if report.OK() {
 			effective, _, err := config.Effective(cfg)
 			if err != nil {
@@ -316,7 +369,7 @@ func Checks(repo string, environ map[string]string) ([]Result, error) {
 	}
 	add(len(missing) == 0, "init completed (13.8)", strings.Join(missing, "; "))
 	if cfg != nil {
-		findings, err := assess.Assess(blobs, cfg)
+		findings, err := assess.Assess(blobs, shaped(cfg))
 		if err != nil {
 			return nil, err
 		}
@@ -352,7 +405,7 @@ func Checks(repo string, environ map[string]string) ([]Result, error) {
 	// events workflow turns GitHub issue events into runs; YouTrack runs start by
 	// hand, so it needs none. One that is there runs all the same.
 	githubTickets := true
-	if o, ok := cfg.(*strictjson.Object); ok {
+	if o, ok := shaped(cfg).(*strictjson.Object); ok {
 		githubTickets = config.Section(o.Value("tracker")).Value("type") != "youtrack"
 	}
 	for i, path := range workflows {

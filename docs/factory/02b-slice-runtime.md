@@ -356,7 +356,7 @@ Nine setup items: five committed files (the first five rows) and four items outs
 **Choice:** a deterministic, read-only command. No harness call. It checks:
 
 - Config schema and forbidden lists present.
-- CODEOWNERS on the default branch covers code paths, `.factory/`, CI files and itself [S-7505]. `doctor` reads it as GitHub does and reads unclear syntax against coverage (ADR-0055).
+- CODEOWNERS on the default branch covers code paths, `.factory/`, CI files and itself [S-7505]. `doctor` reads it as GitHub does and reads unclear syntax against coverage. The check fails after 500,000,000 matching steps. In Python, `build_paths` matching in `init` and `doctor` stops after 10 seconds (ADR-0055).
 - Required factory status, project checks and code-owner review configured, where the host API shows it.
 - The six definition-of-done files exist in `.factory/dod/` and parse. Each `[auto]` name is known (7.9).
 - With `debug.trace`: the agent job holds no model key, and the repo is not public (16.2).

@@ -26,6 +26,8 @@ MUST_OWN = ("src/example.txt", "src/a/example.txt", ".factory/config.json", ".fa
 _OWNER = re.compile(r"@[A-Za-z0-9][A-Za-z0-9_-]*|@[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+"
                     r"|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _ODD = ("Cc", "Zs", "Zl", "Zp")  # control and whitespace characters
+MAX_STEPS = 500_000_000  # work of the CODEOWNERS matcher (ADR-0055)
+_TOO_MUCH = f"more than {MAX_STEPS} matching steps"
 
 HOST_ONLY = (
     "Required factory status, project checks and code-owner review on the default branch",
@@ -74,11 +76,16 @@ def codeowners_rules(text: str) -> list[Rule]:
     return rules
 
 
-def _segment_matches(pattern: str, name: str) -> bool:
-    """`*` and `?` inside one path part. Goes back to the last `*` only."""
+def _segment_matches(pattern: str, name: str, left: list[int]) -> bool:
+    """`*` and `?` inside one path part. Goes back to the last `*` only. Each
+    turn costs one step of `left`."""
     i = j = mark = 0
     star = -1
+    steps = left[0]
     while j < len(name):
+        steps -= 1
+        if steps < 0:
+            raise ValueError(_TOO_MUCH)
         if i < len(pattern) and pattern[i] == "*":
             star, mark, i = i, j, i + 1
         elif i < len(pattern) and pattern[i] in ("?", name[j]):
@@ -87,19 +94,26 @@ def _segment_matches(pattern: str, name: str) -> bool:
             i, mark = star + 1, mark + 1
             j = mark
         else:
+            left[0] = steps
             return False
-    return pattern[i:].strip("*") == ""
+    left[0] = steps
+    while i < len(pattern) and pattern[i] == "*":
+        i += 1
+    return i == len(pattern)
 
 
-def _rule_matches(rule: Rule, names: list[str]) -> bool:
+def _rule_matches(rule: Rule, names: list[str], left: list[int]) -> bool:
     ends = {0}  # how many leading path parts the pattern parts so far can cover
     for i, part in enumerate(rule.parts):
         if not ends:
             return False
+        left[0] -= len(names)  # a pattern part walked over the path
+        if left[0] < 0:
+            raise ValueError(_TOO_MUCH)
         if part == "**":  # at the end it needs at least one part
             ends = set(range(min(ends) + (i == len(rule.parts) - 1), len(names) + 1))
         else:
-            ends = {k + 1 for k in ends if k < len(names) and _segment_matches(part, names[k])}
+            ends = {k + 1 for k in ends if k < len(names) and _segment_matches(part, names[k], left)}
     if rule.folder_only:
         return any(k < len(names) for k in ends)
     last = rule.parts[-1]
@@ -108,14 +122,14 @@ def _rule_matches(rule: Rule, names: list[str]) -> bool:
     return bool(ends)
 
 
-def _covered(rules: list[Rule], path: str) -> bool:
+def _covered(rules: list[Rule], path: str, left: list[int]) -> bool:
     """The last matching line wins; it must name an owner."""
     names = path.split("/")
-    return next((rule.owned for rule in reversed(rules) if _rule_matches(rule, names)), False)
+    return next((rule.owned for rule in reversed(rules) if _rule_matches(rule, names, left)), False)
 
 
 def codeowners_cover(text: str, path: str) -> bool:
-    return _covered(codeowners_rules(text), path)
+    return _covered(codeowners_rules(text), path, [MAX_STEPS])
 
 
 def _codeowners(blobs: Blobs, cfg, problems) -> Result:
@@ -129,20 +143,33 @@ def _codeowners(blobs: Blobs, cfg, problems) -> Result:
         return Result(False, check, f"{own} is not a UTF-8 file of at most {MAX_BLOB} bytes")
     if any(p.path.split("[")[0].split(".")[0] == "build_paths" for p in problems):
         return Result(False, check, "build_paths is not valid")
+    build = [paths.compile_path_regex(p) for p in (cfg or {}).get("build_paths") or ()]
+    built = blobs.build_matches([e.path for e in blobs.entries], build)
+    committed = [e.path for e in blobs.entries
+                 if e.path.startswith((".factory/", ".github/workflows/")) or e.path in built]
+    uncovered, left = [], [MAX_STEPS]  # one budget for the whole row
     try:
         rules = codeowners_rules(text)
+        for path in dict.fromkeys((*MUST_OWN, own, *committed)):
+            if not _covered(rules, path, left):
+                uncovered.append(path)
+                if len(uncovered) == 5:
+                    break
     except ValueError as exc:
         return Result(False, check, f"{own}: {exc}")
-    build = [paths.compile_path_regex(p) for p in (cfg or {}).get("build_paths") or ()]
-    committed = [e.path for e in blobs.entries
-                 if e.path.startswith((".factory/", ".github/workflows/")) or paths.matches_any(e.path, build)]
-    uncovered = []
-    for path in dict.fromkeys((*MUST_OWN, own, *committed)):
-        if not _covered(rules, path):
-            uncovered.append(path)
-            if len(uncovered) == 5:
-                break
     return Result(not uncovered, check, ", ".join(uncovered))
+
+
+def _shaped(cfg: dict) -> dict:
+    """The config without sections of the wrong type, which the assessment
+    cannot read. The schema row reports them."""
+    out = {k: v for k, v in cfg.items()
+           if not (k in ("tracker", "git_host", "harness") and v and not isinstance(v, dict))
+           and not (k == "build_paths" and v and not isinstance(v, list))}
+    tracker = out.get("tracker")
+    if tracker and not isinstance(tracker.get("comment_authors") or [], list):
+        out["tracker"] = {k: v for k, v in tracker.items() if k != "comment_authors"}
+    return out
 
 
 def checks(repo: Path) -> list[Result]:
@@ -154,6 +181,9 @@ def checks(repo: Path) -> list[Result]:
             out.append(Result(False, "config", refusal.replace("the committed config is not JSON", "not JSON")))
         elif not found:
             out.append(Result(False, "config", "no committed .factory/config.json"))
+        elif not isinstance(cfg, dict):
+            out.append(Result(False, "config", "not a JSON object"))
+            cfg = None
         if cfg is not None:
             report = config.validate(cfg)
             out.append(Result(not report.problems, "config schema",
@@ -179,7 +209,7 @@ def checks(repo: Path) -> list[Result]:
             missing.append(".factory/assessment.md")
         out.append(Result(not missing, "init completed (13.8)", "; ".join(missing)))
         if cfg is not None:
-            found = assess.blockers(assess.assess(blobs, cfg))
+            found = assess.blockers(assess.assess(blobs, _shaped(cfg)))
             out.append(Result(not found, "no assessment blocker (13.6)", "; ".join(f.text for f in found[:3])))
 
         # Definition-of-done files (7.9).
@@ -200,7 +230,7 @@ def checks(repo: Path) -> list[Result]:
         # Workflow files: the shipped template (ADR-0054), then the text lint.
         # The events workflow turns GitHub issue events into runs; YouTrack runs
         # start by hand, so it needs none. One that is there runs all the same.
-        github_tickets = not isinstance(cfg, dict) or (cfg.get("tracker") or {}).get("type") != "youtrack"
+        github_tickets = not isinstance(cfg, dict) or (_shaped(cfg).get("tracker") or {}).get("type") != "youtrack"
         for wf in WORKFLOWS:
             if wf != WORKFLOWS[0] and not github_tickets and wf not in blobs.index:
                 continue

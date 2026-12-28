@@ -58,6 +58,9 @@ type Failure struct{ Check, Detail string }
 type report struct{ failures []Failure }
 
 func (r *report) fail(check, detail string) {
+	if !utf8.ValidString(detail) { // a repo path that verdict.json cannot hold
+		detail = pycompat.Printable(detail)
+	}
 	r.failures = append(r.failures, Failure{check, pycompat.Truncate(detail, 500)})
 }
 

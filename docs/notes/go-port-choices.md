@@ -117,6 +117,8 @@ Go differs only here, and there it refuses or is safer:
 | `build_paths` regex in `doctor` that only one side reads, other than a lookaround (backreference, possessive, `\Z`, `\z`, `\pL`) | exit 3 or 1 | exit 1 or 3 |
 | `build_paths` regex over 1,000 characters that RE2 cannot compile, in `doctor` | exit 3 | exit 1 |
 | `build_paths` lookaround that `re` also refuses, such as `(?<=a*)b`, in `doctor` | exit 1 | exit 3 |
+| `build_paths` regex that takes more than 10 seconds to match, in `init` or `doctor` (ADR-0055) | exit 1 | matches it |
+| `base.tar` with the same link name twice, in `check` | writes `verdict.json`, exit 3 | refuses the tar, no `verdict.json`, exit 3 |
 | `TMPDIR` that is not a folder | uses another temp folder | exit 1 |
 | `.claude/settings.json` nested deeper than about 500 levels | exit 1 | reads it |
 | `Infinity` in a hand-made draft | keeps it | writes `NaN`; exit 2 |
@@ -135,7 +137,6 @@ GH-99 fixed the gaps that both programs had in `init`, `doctor` and the workflow
 
 - **Accepted:** `init` follows symlinks at `.git/HEAD`, `.git/config` and `.git/objects`. `git clone` creates none (ADR-0057).
 - **Accepted:** the differences in the table above. No row weakens a trust rule, and the Python program will be removed.
-- **Not decided:** the questions of `init` show committed values, such as `test_command`, unescaped. ADR-0056 does not list them.
 
 ## Agent and Model Proxy
 

@@ -116,14 +116,6 @@ class DoctorTest(BlackBoxTest):
         repos.commit(self.repo, {CONFIG: "{"})
         self.assertEqual(self.rows()["config"], (False, "not JSON"))
 
-    def test_a_null_config_has_no_config_row(self):
-        self.ready(**{CONFIG: "null"})
-        rows = self.rows()
-        self.assertNotIn("config", rows)
-        self.assertNotIn("enabled", rows)
-        self.assertNotIn("no assessment blocker (13.6)", rows)
-        self.assertEqual(rows["init completed (13.8)"], (False, "init block"))
-
     def test_a_build_path_outside_the_shared_subset_is_reported(self):
         cfg = slice_config()
         cfg["build_paths"] = ["^src/(?!x)", "^tests/"]
@@ -180,12 +172,8 @@ class DoctorTest(BlackBoxTest):
         self.assertIn(done.returncode, (1, 120), done.stderr)  # Python fails at its last flush
 
     def test_shapes_that_crash(self):
-        for name, text in (("a list", "[]"), ("a number", "1"), ("tracker text", '{"tracker": "x"}'),
-                           ("bad regex", '{"build_paths": ["("]}')):
-            with self.subTest(name):
-                repo = self.tmp / name.replace(" ", "-")
-                repos.make(repo, {**repos.HEALTHY, CONFIG: text})
-                self.assertCrash(self.doctor(repo))
+        repos.make(self.repo, {**repos.HEALTHY, CONFIG: '{"build_paths": ["("]}'})
+        self.assertCrash(self.doctor())
 
     def test_a_folder_that_is_no_repo(self):
         self.assertCrash(self.doctor())
@@ -320,6 +308,42 @@ class DoctorTest(BlackBoxTest):
         cfg["build_paths"] = ["^src/(?=x)"]  # Python reads it, the shared subset does not
         self.ready(cfg, **{".github/CODEOWNERS": "* @o\n"})
         self.assertIn(f"FAIL  {OWNERS}: build_paths is not valid\n", self.doctor().out)
+
+    def test_codeowners_work_limit(self):
+        def deep(number):  # one walk of a rule costs a step for each part
+            repos.add_entry(self.repo, b".factory/%d/" % number + b"a/" * 1500 + b"f")
+
+        self.ready(**{".github/CODEOWNERS": "* @o\n" + "/b @o\n" * 100_000})
+        for number in range(3):
+            deep(number)
+        self.assertEqual(self.rows()[OWNERS], (True, ""))
+        deep(3)
+        self.assertEqual(self.rows()[OWNERS],
+                         (False, ".github/CODEOWNERS: more than 500000000 matching steps"))
+
+    def test_a_config_that_is_no_object(self):
+        self.ready()
+        for text in ("[]", "[1]", "5", '"init"', "false", "null"):
+            with self.subTest(text):
+                repos.commit(self.repo, {CONFIG: text})
+                rows = self.rows()
+                self.assertEqual(rows["config"], (False, "not a JSON object"))
+                self.assertEqual(rows["init completed (13.8)"], (False, "init block"))
+
+    def test_a_config_section_of_the_wrong_type(self):
+        self.ready()
+        for key, value in (("tracker", "youtrack"), ("tracker", [{}]), ("git_host", 5), ("harness", "x"),
+                           ("build_paths", 5), ("tracker", {"comment_authors": 5})):
+            with self.subTest(key=key, value=value):
+                repos.commit(self.repo, {CONFIG: json.dumps({**slice_config(), key: value})})
+                self.assertFalse(self.rows()["config schema"][0])
+
+    def test_blank_lines_do_not_slow_the_lint(self):
+        text = rendered("factory.yml").replace("  guard:\n", "  guard:\n" + "\n" * 200_000)
+        self.ready(**{FACTORY_YML: text})
+        passed, detail = self.rows()[f"workflow {FACTORY_YML}"]  # the harness timeout bounds the run
+        self.assertFalse(passed)
+        self.assertNotIn("environment", detail)
 
     def test_an_empty_definition_of_done(self):
         self.ready(**{".factory/dod/pr.md": ""})
