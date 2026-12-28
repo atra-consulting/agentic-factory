@@ -990,6 +990,23 @@
    ]
   }
  },
+ "very long path": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    },
+    {
+     "check": "size",
+     "detail": "patch is 600090 bytes; the cap is 500000"
+    }
+   ]
+  }
+ },
  "tasks moved": {
   "exit": 3,
   "verdict": {

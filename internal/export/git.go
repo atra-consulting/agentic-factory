@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/exits"
@@ -47,13 +48,14 @@ func NewGit(gitdir, worktree, home, pathEnv string) (*Git, error) {
 }
 
 // exec runs Git with the -c settings and args.
-func (g *Git) exec(settings, args []string) (stdout []byte, stderr string, err error) {
+func (g *Git) exec(settings, args []string, input []byte) (stdout []byte, stderr string, err error) {
 	var full []string
 	for _, setting := range settings {
 		full = append(full, "-c", setting)
 	}
 	command := exec.CommandContext(context.Background(), g.program, append(full, args...)...)
 	command.Dir, command.Env = g.worktree, g.env
+	command.Stdin = bytes.NewReader(input)
 	var out, errOut bytes.Buffer
 	command.Stdout, command.Stderr = &out, &errOut
 	err = command.Run()
@@ -62,29 +64,62 @@ func (g *Git) exec(settings, args []string) (stdout []byte, stderr string, err e
 
 var applySettings = []string{"core.hooksPath=" + os.DevNull, "core.autocrlf=false"}
 
-func (g *Git) run(args ...string) ([]byte, error) {
+func (g *Git) run(args ...string) ([]byte, error) { return g.feed(nil, args...) }
+
+func (g *Git) feed(input []byte, args ...string) ([]byte, error) {
 	stdout, stderr, err := g.exec(append(slices.Clone(applySettings), "core.fsmonitor=false",
-		"core.excludesFile="+os.DevNull, "core.quotepath=false"), args)
+		"core.excludesFile="+os.DevNull, "core.quotepath=false"), args, input)
 	if err != nil {
 		return nil, exits.Fail(exits.Crash, "git %s failed: %s", args[0], stderr)
 	}
 	return stdout, nil
 }
 
-// Blob is the file in the index, or nothing if the index has no such file.
-func (g *Git) Blob(path string) []byte {
-	out, err := g.run("cat-file", "blob", ":0:"+path)
+// Blobs is each file in the index, or nothing if the index has no such file.
+func (g *Git) Blobs(paths []string) (map[string][]byte, error) {
+	out, err := g.feed(BatchRequest(":0", paths), "cat-file", "--batch")
 	if err != nil {
-		return nil
+		return nil, err
 	}
-	return out
+	return BatchBlobs(out, paths)
+}
+
+// BatchRequest is the input of `git cat-file --batch`. A path holds no newline:
+// the parser refuses it.
+func BatchRequest(rev string, paths []string) []byte {
+	var in bytes.Buffer
+	for _, path := range paths {
+		in.WriteString(rev + ":" + path + "\n")
+	}
+	return in.Bytes()
+}
+
+// BatchBlobs reads the answer of `git cat-file --batch`.
+func BatchBlobs(out []byte, paths []string) (map[string][]byte, error) {
+	blobs := map[string][]byte{}
+	for _, path := range paths {
+		head, rest, ok := bytes.Cut(out, []byte("\n"))
+		if !ok {
+			return nil, exits.Fail(exits.Crash, "git cat-file returned too little")
+		}
+		if out = rest; bytes.HasSuffix(head, []byte(" missing")) {
+			blobs[path] = nil
+			continue
+		}
+		size, err := strconv.Atoi(string(head[bytes.LastIndexByte(head, ' ')+1:]))
+		if err != nil || size < 0 || size >= len(out) {
+			return nil, exits.Fail(exits.Crash, "git cat-file returned an unknown line")
+		}
+		blobs[path], out = out[:size], out[size+1:]
+	}
+	return blobs, nil
 }
 
 // Apply applies the patch to the worktree and the index. It returns Git's
 // reason, or "" on success.
 func (g *Git) Apply(patchPath string) string {
 	args := []string{"apply", "--index", "--whitespace=nowarn", patchPath}
-	_, stderr, err := g.exec(applySettings, args)
+	_, stderr, err := g.exec(applySettings, args, nil)
 	if err == nil {
 		return ""
 	}

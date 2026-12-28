@@ -19,7 +19,7 @@ import tempfile
 from pathlib import Path
 from typing import Sequence
 
-from factory import markers
+from factory import export, markers
 from factory.exits import Exit, FactoryExit
 from factory.guard import Commit
 
@@ -111,6 +111,13 @@ class GitRepo:
             old_mode, new_mode, _, _, status = head.removeprefix(":").split(" ")
             rows.add((status, old_mode, new_mode, path))
         return rows
+
+    def blobs(self, sha: str, paths: Sequence[str]) -> dict[str, bytes]:
+        """Each file at `sha`, or nothing if the commit has no such file."""
+        if not SHA.fullmatch(sha):
+            raise ValueError(sha)
+        out = self._git("cat-file", "--batch", input_bytes=export.batch_request(sha, paths))
+        return export.batch_blobs(out, paths)
 
     def files_hash(self, sha: str, paths: Sequence[str]) -> str | None:
         """markers.files_hash over `paths` at `sha`. None if any is not a regular file."""

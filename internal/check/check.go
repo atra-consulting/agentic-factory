@@ -780,26 +780,45 @@ func Scratch(base, parent, prefix, pathEnv string) (dir string, git *export.Git,
 	return dir, git, err
 }
 
-// ApplyPatch applies the patch to a scratch export (6.7). It returns Git's
-// reason if the patch does not apply, else each text file before and after.
-func ApplyPatch(git *export.Git, patchPath string, data []byte) (string, map[string]Texts) {
-	changes, _ := patch.Parse(data)
-	applied := map[string]Texts{}
+// Compared are the paths whose lines can be compared. A binary change or
+// another mode fails the shape row.
+func Compared(changes []patch.FileChange) []string {
+	allowed := func(mode string) bool { return mode == "" || slices.Contains(allowedModes, mode) }
+	var paths []string
 	for _, ch := range changes {
-		// A binary change or another mode fails the shape row and has no lines to compare.
-		if !ch.Binary && (ch.OldMode == "" || slices.Contains(allowedModes, ch.OldMode)) &&
-			(ch.NewMode == "" || slices.Contains(allowedModes, ch.NewMode)) {
-			applied[ch.Path] = Texts{Before: git.Blob(ch.Path)}
+		if !ch.Binary && allowed(ch.OldMode) && allowed(ch.NewMode) {
+			paths = append(paths, ch.Path)
 		}
 	}
+	return paths
+}
+
+// Pairs joins the files before and after the patch.
+func Pairs(paths []string, before, after map[string][]byte) map[string]Texts {
+	applied := map[string]Texts{}
+	for _, path := range paths {
+		applied[path] = Texts{before[path], after[path]}
+	}
+	return applied
+}
+
+// ApplyPatch applies the patch to a scratch export (6.7). It returns Git's
+// reason if the patch does not apply, else each text file before and after.
+func ApplyPatch(git *export.Git, patchPath string, data []byte) (string, map[string]Texts, error) {
+	changes, _ := patch.Parse(data)
+	paths := Compared(changes)
+	before, err := git.Blobs(paths)
+	if err != nil {
+		return "", nil, err
+	}
 	if reason := git.Apply(patchPath); reason != "" {
-		return reason, nil
+		return reason, nil, nil
 	}
-	for path, texts := range applied {
-		texts.After = git.Blob(path)
-		applied[path] = texts
+	after, err := git.Blobs(paths)
+	if err != nil {
+		return "", nil, err
 	}
-	return "", applied
+	return "", Pairs(paths, before, after), nil
 }
 
 func applyPatch(base, patchPath string, data []byte, parent, pathEnv string) (string, map[string]Texts, error) {
@@ -812,8 +831,7 @@ func applyPatch(base, patchPath string, data []byte, parent, pathEnv string) (st
 	}
 	// Git runs in the export, so a relative path does not open. Python does the
 	// same (docs/notes/go-port-choices.md).
-	reason, applied := ApplyPatch(git, patchPath, data)
-	return reason, applied, nil
+	return ApplyPatch(git, patchPath, data)
 }
 
 // ReadBase reads the base export for the rows. A broken tar fails the check,

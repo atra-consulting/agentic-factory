@@ -318,7 +318,7 @@ class PublishTest(test_guard.GuardFixture):
 
     # --- ADR-0049: the commit holds what the parsed patch says -----------------------
 
-    def build_run(self) -> str:
+    def build_run(self, tasks: str = "- [ ] Save\n") -> str:
         """A ticket up to the build run. The build may change `app.py`."""
         self.project(test_guard.slice_config() | {"build_paths": ["^app\\.py$", "^src/"]})
         self.intent_run()
@@ -328,7 +328,7 @@ class PublishTest(test_guard.GuardFixture):
         self.assertExit(self.publish(), 0)
         self.person(1001, "plan")
         self.start("79")
-        self.agent({"version": 1, "kind": "plan", "change": "7"}, jobfiles.adds({f"{CH}/tasks.md": "- [ ] Save\n"}))
+        self.agent({"version": 1, "kind": "plan", "change": "7"}, jobfiles.adds({f"{CH}/tasks.md": tasks}))
         self.assertExit(self.publish(), 0)
         self.person(1002, "build")
         self.assertEqual(self.start("80")["phase"], "build")
@@ -355,6 +355,25 @@ class PublishTest(test_guard.GuardFixture):
                  f"+++ b/{tasks}\n@@ -1 +1 @@\n-- [ ] Save\n+- [x] Save\n").encode()
         self.agent({"version": 1, "kind": "build"}, patch)
         self.assertExit(self.publish(), 0)
+
+    def test_the_rules_judge_the_commit_not_a_converted_copy(self):
+        # `text=auto` turns CRLF into LF in the check's export. The commit keeps the CR, so Git
+        # applies the hunk elsewhere and joins two tasks (ADR-0051, ADR-0052).
+        source = self.tmp / "source"
+        self.git(source, "checkout", "-q", "-B", "attrs", self.base)
+        (source / ".gitattributes").write_text("* text=auto\n")
+        self.base = self.commit(source, "attributes")
+        self.git(source, "push", "-q", "-f", str(self.remote), f"{self.base}:refs/heads/main")
+        head = self.build_run("- [ ] run\n- [ ] commit\n- [ ] review\n- [ ] run\r\n- [ ] commit")
+        tasks = f"{CH}/tasks.md"
+        patch = (f"diff --git a/{tasks} b/{tasks}\nindex {'1' * 40}..{'2' * 40} 100644\n--- a/{tasks}\n"
+                 f"+++ b/{tasks}\n@@ -4,2 +4,2 @@\n-- [ ] run\n+- [x] run\n - [ ] commit\n"
+                 "\\ No newline at end of file\n").encode()
+        self.agent({"version": 1, "kind": "build"}, patch)
+        result = self.publish()
+        self.assertExit(result, 3)
+        self.assertIn(f"check failed: patch_validation: {tasks}: 4 lines after the patch, not 5", result.err)
+        self.assertEqual((self.writes_now(), self.head()), ([], head))
 
     def test_a_claimed_executable_mode_is_refused(self):
         # The check sees 100755 to 100755. Git adds the executable bit to a 100644 file.

@@ -555,12 +555,16 @@ def _load_optional(path: Path) -> Any:
         return {"unreadable": True}
 
 
-def _blob(git: export.Git, path: str) -> bytes:
-    """The file in the index, or nothing if the index has no such file."""
-    try:
-        return git("cat-file", "blob", f":0:{path}")
-    except FactoryExit:
-        return b""
+def compared(changes: list[FileChange]) -> list[str]:
+    """The paths whose lines can be compared. A binary change or another mode fails the shape row."""
+    return [ch.path for ch in changes
+            if not ch.binary and all(m is None or m in ALLOWED_MODES for m in (ch.old_mode, ch.new_mode))]
+
+
+def _index_blobs(git: export.Git, paths_: list[str]) -> dict[str, bytes]:
+    """One Git process for all files."""
+    out = git("cat-file", "--batch", input_bytes=export.batch_request(":0", paths_))
+    return export.batch_blobs(out, paths_)
 
 
 def apply_patch(base_tar: Path, patch_path: Path, scratch_parent: Path,
@@ -579,14 +583,13 @@ def apply_patch(base_tar: Path, patch_path: Path, scratch_parent: Path,
             changes = parse(patch_path.read_bytes())
         except PatchError:
             changes = []
-        # A binary change or another mode fails the shape row and has no lines to compare.
-        paths_ = [ch.path for ch in changes
-                  if not ch.binary and all(m is None or m in ALLOWED_MODES for m in (ch.old_mode, ch.new_mode))]
-        before = {p: _blob(git, p) for p in paths_}
+        paths_ = compared(changes)
+        before = _index_blobs(git, paths_)
         err = git.apply(patch_path)
         if err:
             return err, {}
-        return None, {p: (before[p], _blob(git, p)) for p in paths_}
+        after = _index_blobs(git, paths_)
+        return None, {p: (before[p], after[p]) for p in paths_}
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 

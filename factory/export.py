@@ -10,6 +10,7 @@ import os
 import re
 import subprocess
 import tarfile
+from typing import Sequence
 from pathlib import Path, PurePosixPath
 
 from factory.exits import Exit, FactoryExit
@@ -115,10 +116,10 @@ class Git:
         self.worktree = worktree
         self.runner = runner
 
-    def __call__(self, *args: str) -> bytes:
+    def __call__(self, *args: str, input_bytes: bytes | None = None) -> bytes:
         cmd = ["git", "-c", f"core.hooksPath={os.devnull}", "-c", "core.autocrlf=false", "-c", "core.fsmonitor=false",
                "-c", f"core.excludesFile={os.devnull}", "-c", "core.quotepath=false", *args]
-        proc = self.runner(cmd, cwd=self.worktree, env=self.env, capture_output=True, check=False)
+        proc = self.runner(cmd, cwd=self.worktree, env=self.env, input=input_bytes, capture_output=True, check=False)
         if proc.returncode != 0:
             raise _fail(Exit.CRASH, f"git {args[0]} failed: {proc.stderr.decode('utf-8', 'replace').strip()[:300]}")
         return proc.stdout
@@ -142,6 +143,25 @@ class Git:
         if proc.returncode == 0:
             return None
         return proc.stderr.decode("utf-8", "replace").strip()[:300] or f"exit {proc.returncode}"
+
+
+def batch_request(rev: str, paths: Sequence[str]) -> bytes:
+    """Input of `git cat-file --batch`. A path holds no newline: the parser refuses it."""
+    return "".join(f"{rev}:{p}\n" for p in paths).encode("utf-8")
+
+
+def batch_blobs(out: bytes, paths: Sequence[str]) -> dict[str, bytes]:
+    """The answer of `git cat-file --batch`: each file, or nothing if it is missing."""
+    blobs, pos = {}, 0
+    for path in paths:
+        end = out.index(b"\n", pos)
+        head, pos = out[pos:end], end + 1
+        if head.endswith(b" missing"):
+            blobs[path] = b""
+            continue
+        size = int(head.rsplit(b" ", 1)[1])
+        blobs[path], pos = out[pos:pos + size], pos + size + 1
+    return blobs
 
 
 def skipped_names(tar_path: Path, max_file: int = 1_000_000) -> tuple[str, ...]:

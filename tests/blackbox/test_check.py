@@ -217,6 +217,7 @@ def cases() -> dict:
         patch=f"{change}@@ -1,2 +1,2 @@\n-# off\n+# no\n rm x\n{end}\n".encode())
     add("join after a line without newline", phase="build", base={"src/x": "a\nb"},
         patch=f"{change}@@ -2,0 +2 @@\n+c\n".encode())
+    add("very long path", phase="build", patch=raw("src/" + "a" * 200_000, NEW))  # no path in Git's arguments
 
     # ADR-0052: a check-off keeps its line in place.
     for name, after in (("moved", "- [ ] two\n- [x] one\n"), ("checked off twice", "- [x] one\n- [x] two\n"),

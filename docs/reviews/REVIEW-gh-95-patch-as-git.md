@@ -40,6 +40,8 @@ A second security review of the ADR-0050 change found: CRITICAL, a no-newline ma
 
 Karsten approved ADR-0051 and ADR-0052 on 2026-12-28. Both are built. The two SUGGESTIONs remain.
 
+A third security review found: CRITICAL, older than this branch, `publish` judged a line-end converted copy and pushed something else (fixed: `publish` runs the rows on its commit); WARNING, a very long path crashed Python (fixed); WARNING, two Git processes per file (fixed: one per step). Open: `run-tests` can see converted line ends.
+
 ## Project Context Validation
 
 Follows AGENTS.md: both programs, outside-in tests first, standard library only.

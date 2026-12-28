@@ -98,7 +98,8 @@ Ticket #40. Both programs give the same verdict, markers, writes and exit codes 
 - ADR-0049 is built in both programs (GH-95). `check` refuses control characters in a path, an old mode on an added file, a new mode on a deleted file and a `build` result with an empty patch. `publish` compares its commit with the parsed patch before the push.
 - `check` still passes a changed file that claims `old mode 100755` but is `100644`. `publish` refuses it, after `run-tests` applied it.
 - ADR-0050 is built in both programs (GH-95). The parser refuses a `\ No newline` line out of place, a non-ASCII digit in a hunk header and a `"` in a `diff --git` path.
-- ADR-0051 and ADR-0052 are built in both programs (GH-95). `check` and `publish` apply the patch in a scratch export. Each file must keep every line, and a checked-off task must keep its place.
+- ADR-0051 and ADR-0052 are built in both programs (GH-95). `check` and `publish` apply the patch in a scratch export. Each file must keep every line, and a checked-off task must keep its place. `publish` runs the rows a second time on its own commit, before the push.
+- Open, in both programs: with a `text` rule in `.gitattributes`, the export of `check` and `run-tests` turns CRLF into LF. So `run-tests` can test other content than `publish` commits. `publish` judges its own commit.
 - Open, in both programs: a hunk count of thousands of digits crashes Python. The parser takes an `old mode` line without a `new mode` line. Both fail closed or are refused by `publish`.
 
 ## Agent and Model Proxy

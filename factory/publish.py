@@ -15,6 +15,7 @@ spec. The next guard run verifies Gate 2 (auto-pass). Test runs and tags
 
 from __future__ import annotations
 
+import dataclasses
 import re
 import time
 from pathlib import Path
@@ -86,6 +87,13 @@ def _round(snap: guard.Snapshot, phase: str, bot: str) -> int:
     return n + 1
 
 
+def _refuse(rep: check.Report, log: Callable[[str], None]) -> None:
+    if rep.failures:
+        for f in rep.failures[:10]:
+            log(f"check failed: {f['check']}: {f['detail']}")
+        raise FactoryExit(Exit.CHECK_FAILED, f"{len(rep.failures)} check(s) failed at publish")
+
+
 def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
         make_sources: Callable[[dict, Mapping[str, str], Path], snapshot.Sources],
         now: Callable[[], float] = time.time, log: Callable[[str], None] = lambda line: None) -> Exit:
@@ -138,15 +146,12 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
     base_tar = indir / "base.tar" if phase != "intent" else None
     apply_err, applied = (check.apply_patch(base_tar, outdir / "patch", workdir) if patch and base_tar
                           else (None, {}))
-    rep = check.evaluate(check.Inputs(cfg, gdoc, ticket, comments, patch, result,
+    checked = check.Inputs(cfg, gdoc, ticket, comments, patch, result,
                                       jsonio.load_file(outdir / "harness.json") if (outdir / "harness.json").is_file()
                                       else None, export.read_files(base_tar) if base_tar else {}, apply_err, secrets,
                                       base_skipped=export.skipped_names(base_tar) if base_tar else (),
-                                      applied=applied))
-    if rep.failures:
-        for f in rep.failures[:10]:
-            log(f"check failed: {f['check']}: {f['detail']}")
-        raise FactoryExit(Exit.CHECK_FAILED, f"{len(rep.failures)} check(s) failed at publish")
+                                      applied=applied)
+    _refuse(check.evaluate(checked), log)
 
     bot = str(cfg["tracker"]["bot_account_id"])
     base_fields = {"key": key, "phase": phase, "run": run_id, "runkey": gdoc["runkey"]}
@@ -172,6 +177,12 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
     commit = src.repo.commit(sha)
     if differs := commit_differs(parse(patch), src.repo.changes(sha)):
         raise FactoryExit(Exit.CHECK_FAILED, "the commit does not match the patch: " + ", ".join(differs[:5]))
+    # The rows again, on the files as this commit holds them: the check's export can
+    # convert line ends, so Git can apply a hunk elsewhere there (ADR-0051, ADR-0052).
+    paths_ = check.compared(parse(patch))
+    before, after = src.repo.blobs(parent, paths_), src.repo.blobs(sha, paths_)
+    real = dataclasses.replace(checked, apply_error=None, applied={p: (before[p], after[p]) for p in paths_})
+    _refuse(check.evaluate(real), log)
     fields = dict(base_fields)
     if phase in ("spec", "plan"):
         if commit.changed or not commit.added:

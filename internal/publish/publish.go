@@ -63,6 +63,7 @@ type Run struct {
 
 // publication is a Run with its inputs.
 type publication struct {
+	checked checks.Inputs // what verify judged
 	Run
 	src                   snapshot.Sources
 	guard, ticket, result *object
@@ -298,13 +299,21 @@ func (p *publication) verify(patch []byte) error {
 			if err != nil {
 				return err
 			}
-			in.ApplyError, in.Applied = checks.ApplyPatch(git, filepath.Join(p.Workdir, "out", "patch"), patch)
+			if in.ApplyError, in.Applied, err = checks.ApplyPatch(git, filepath.Join(p.Workdir, "out", "patch"), patch); err != nil {
+				return err
+			}
 		}
 		var err error
 		if in.BaseFiles, in.BaseSkipped, err = checks.ReadBase(base); err != nil {
 			return err
 		}
 	}
+	p.checked = in
+	return p.refuse(in)
+}
+
+// refuse fails if a row fails.
+func (p *publication) refuse(in checks.Inputs) error {
 	failures, err := checks.Evaluate(in)
 	if err != nil {
 		return err
@@ -396,6 +405,28 @@ func (p *publication) commit(parent string, patch []byte, message string) (guard
 	return commit, err
 }
 
+// holds runs the rows again, on the files as this commit holds them: the check's
+// export can convert line ends, so Git can apply a hunk elsewhere there
+// (ADR-0051, ADR-0052).
+func (p *publication) holds(parent, sha string, data []byte) error {
+	changes, err := patch.Parse(data)
+	if err != nil {
+		return exits.Fail(exits.CheckFailed, "cannot read the patch: %s", err)
+	}
+	paths := checks.Compared(changes)
+	before, err := p.src.Repo.Blobs(parent, paths)
+	if err != nil {
+		return err
+	}
+	after, err := p.src.Repo.Blobs(sha, paths)
+	if err != nil {
+		return err
+	}
+	in := p.checked
+	in.ApplyError, in.Applied = "", checks.Pairs(paths, before, after)
+	return p.refuse(in)
+}
+
 // matches fails if the commit holds other paths or modes than the patch says.
 func (p *publication) matches(sha string, data []byte) error {
 	changes, err := patch.Parse(data)
@@ -443,6 +474,9 @@ func (p *publication) deliverable(snap *guard.Snapshot, patch []byte, text strin
 		return err
 	}
 	if err := p.matches(commit.SHA, patch); err != nil {
+		return err
+	}
+	if err := p.holds(parent, commit.SHA, patch); err != nil {
 		return err
 	}
 	var more []markers.Field
