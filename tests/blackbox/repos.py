@@ -67,7 +67,7 @@ def add_entry(repo: Path, path: bytes, content: bytes = b"x\n", mode: str = "100
     """Commit a path without a file in the work tree: for names a disk may refuse."""
     sha = content if mode == "160000" else git(repo, "hash-object", "-w", "--stdin", data=content).strip()
     git(repo, "update-index", "-z", "--index-info", data=mode.encode() + b" " + sha + b"\t" + path + b"\0")
-    git(repo, "commit", "-q", "-m", "entry")
+    git(repo, "commit", "-q", "--allow-empty", "-m", "entry")
 
 
 def yt_config(cfg: dict) -> dict:
