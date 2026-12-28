@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "task_key": "GH-99-INIT-DOCTOR-LINT-GAPS",
+  "status": "in_progress",
+  "current_step": "4.5",
+  "started": "2026-12-28T15:25:32Z",
+  "updated": "2026-12-28T15:25:32Z",
+  "config": {
+    "input_mode": "freeform",
+    "user_description": "Gaps in init, doctor and the workflow lint, in Python and Go (GitHub issue #99)",
+    "special_instructions": null,
+    "ticket_id": "GH-99",
+    "ticket_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/issues/99",
+    "branch_name": "gh-99-init-doctor-lint-gaps",
+    "original_branch": "main",
+    "docs_folder": "docs",
+    "workflow_scope": null,
+    "keep_settings": {
+      "prd": "always",
+      "plan": "always",
+      "review": "always",
+      "state": "never"
+    },
+    "keep_files": null,
+    "open_md_setting": "always",
+    "auto_open_md": true,
+    "unattended": false,
+    "profiling_enabled": true,
+    "profile_parent_path": null,
+    "audience": "technical",
+    "audience_source": "global",
+    "git_identity": "ksilz@outlook.com"
+  },
+  "discovery": {
+    "agents_available": true,
+    "planner_agents": [],
+    "writer_agents": [],
+    "coding_agents": [],
+    "review_agents": [
+      "parity-reviewer",
+      "security-reviewer"
+    ],
+    "test_runner_agents": [],
+    "test_command": null,
+    "test_scopes": [],
+    "youtrack_available": false,
+    "youtrack_mcp": null,
+    "youtrack_on_start": null,
+    "youtrack_on_resolve": null
+  },
+  "artifacts": {
+    "prd_skipped": null,
+    "prd_file": null,
+    "plan_file": null,
+    "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-99-INIT-DOCTOR-LINT-GAPS-20261228T152532Z.json",
+    "pr_url": null,
+    "last_test_run": null,
+    "branch_sync": null,
+    "ci": null,
+    "blocker": null,
+    "critical_findings": []
+  },
+  "delegation": {
+    "assignments": [],
+    "escalations": []
+  },
+  "unattended_log": [],
+  "completed_steps": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ],
+  "reference_files_read": [
+    "bpf-plan-and-do-setup.md",
+    "bpf-plan-and-do-audience.md",
+    "bpf-plan-and-do-profiling.md",
+    "bpf-plan-and-do-templates.md"
+  ]
+}
