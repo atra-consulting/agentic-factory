@@ -147,6 +147,7 @@ def _codeowners(blobs: Blobs, cfg, problems) -> Result:
 
 def checks(repo: Path) -> list[Result]:
     out: list[Result] = []
+    job_minutes = None  # known only from a config that passes the schema
     with Blobs(repo) as blobs:
         found, cfg, refusal = blobs.committed_json(config.CONFIG_REL.as_posix())
         if refusal:
@@ -159,6 +160,7 @@ def checks(repo: Path) -> list[Result]:
                               "; ".join(f"{p.path}: {p.message}" for p in report.problems[:5])))
             eff, _ = config.effective(cfg) if not report.problems else (None, None)
             if eff is not None:
+                job_minutes = str(eff["caps"]["step_minutes"] + workflow.JOB_MARGIN)
                 present = eff.get("forbidden_flags") and eff.get("forbidden_env") is not None
                 out.append(Result(bool(present), "forbidden lists present"))
                 gates = cfg.get("gates") or {}
@@ -195,16 +197,27 @@ def checks(repo: Path) -> list[Result]:
 
         out.append(_codeowners(blobs, cfg, report.problems if cfg is not None else ()))
 
-        # Workflow files (text lint). The events workflow turns GitHub issue
-        # events into runs; YouTrack runs start by hand, so it has none.
+        # Workflow files: the shipped template (ADR-0054), then the text lint.
+        # The events workflow turns GitHub issue events into runs; YouTrack runs
+        # start by hand, so it needs none. One that is there runs all the same.
         github_tickets = not isinstance(cfg, dict) or (cfg.get("tracker") or {}).get("type") != "youtrack"
-        for wf in WORKFLOWS if github_tickets else WORKFLOWS[:1]:
+        for wf in WORKFLOWS:
+            if wf != WORKFLOWS[0] and not github_tickets and wf not in blobs.index:
+                continue
             body = blobs.read_text(wf)
             if body is None:
                 out.append(Result(False, f"workflow {wf}", "missing"))
                 continue
-            lint = workflow.lint(body, factory_workflow=wf.endswith("/factory.yml"))
-            out.append(Result(not lint.failures, f"workflow {wf}", "; ".join(lint.failures[:5])))
+            name = wf.rsplit("/", 1)[-1]
+            failures = []
+            if name == "factory.yml" and job_minutes is None:
+                failures.append("the job limit needs a config that passes the schema")
+            line = workflow.first_mismatch(name, body, job_minutes)
+            if line is not None:
+                failures.insert(0, f"line {line} differs from the shipped template")
+            lint = workflow.lint(body, factory_workflow=name == "factory.yml")
+            failures += lint.failures
+            out.append(Result(not failures, f"workflow {wf}", "; ".join(failures[:5])))
             for w in lint.warnings:
                 out.append(Result(True, f"workflow {wf}", f"warning: {w}"))
 

@@ -96,6 +96,22 @@ class ProbeParityTest(unittest.TestCase):
                     "text": "".join(rnd.choice(parts if i % 4 else odd) for _ in range(rnd.randrange(14)))}
                    for i in range(ROUNDS * 4)])
 
+    def test_first_mismatch(self):
+        rnd = random.Random(SEED)
+        requests = []
+        for name in ("factory.yml", "factory-events.yml"):
+            rendered = probe([{"op": "workflow_render", "name": name, "values": VALUES}], PY_PROBE)[0]["ok"]
+            for _ in range(ROUNDS):
+                lines = rendered.split("\n")
+                for _ in range(rnd.randrange(3)):
+                    at = rnd.randrange(len(lines))
+                    lines[at] = rnd.choice((lines[at] + " ", lines[at] + "\r", lines[at].replace("a", "b", 1),
+                                            lines[at].replace("25", "7"), "", lines[at - 1],
+                                            lines[at].replace("main", "dev"), lines[at] + "\u2028x"))
+                requests.append({"op": "first_mismatch", "name": name, "job_minutes": rnd.choice((None, "25", "7")),
+                                 "text": rnd.choice(("\n", "\r\n")).join(lines)})
+        self.both(requests)
+
     def test_lint(self):
         rnd = random.Random(SEED)
         rendered = probe([{"op": "workflow_render", "name": "factory.yml", "values": VALUES}], PY_PROBE)[0]["ok"]

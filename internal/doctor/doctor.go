@@ -12,6 +12,7 @@ import (
 	"io"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -22,6 +23,7 @@ import (
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pattern"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/repoblob"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/roles"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/shipped"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/workflow"
@@ -254,6 +256,7 @@ func Checks(repo string, environ map[string]string) ([]Result, error) {
 	}
 	var nulls []string
 	var problemList []config.Problem
+	jobMinutes := "" // known only from a config that passes the schema
 	if cfg != nil {
 		report, err := config.Validate(cfg, "")
 		if err != nil {
@@ -273,6 +276,12 @@ func Checks(repo string, environ map[string]string) ([]Result, error) {
 			effective, _, err := config.Effective(cfg)
 			if err != nil {
 				return nil, err
+			}
+			step := roles.Text(config.Section(effective.Value("caps")), "step_minutes")
+			// A number too large for int fills no job limit, as it matches no line.
+			jobMinutes = "none"
+			if n, err := strconv.Atoi(step); err == nil && n <= 9999 {
+				jobMinutes = strconv.Itoa(n + workflow.JobMargin)
 			}
 			env, _ := effective.Get("forbidden_env")
 			add(config.Truthy(effective.Value("forbidden_flags")) && env != nil, "forbidden lists present", "")
@@ -339,17 +348,17 @@ func Checks(repo string, environ map[string]string) ([]Result, error) {
 	}
 	out = append(out, owned)
 
-	// Workflow files (text lint). The events workflow turns GitHub issue events
-	// into runs; YouTrack runs start by hand, so it has none.
+	// Workflow files: the shipped template (ADR-0054), then the text lint. The
+	// events workflow turns GitHub issue events into runs; YouTrack runs start by
+	// hand, so it needs none. One that is there runs all the same.
 	githubTickets := true
 	if o, ok := cfg.(*strictjson.Object); ok {
 		githubTickets = config.Section(o.Value("tracker")).Value("type") != "youtrack"
 	}
-	files := workflows
-	if !githubTickets {
-		files = workflows[:1]
-	}
-	for _, path := range files {
+	for i, path := range workflows {
+		if _, listed := blobs.Index[path]; i > 0 && !githubTickets && !listed {
+			continue
+		}
 		body, found, err := blobs.ReadText(path)
 		if err != nil {
 			return nil, err
@@ -358,8 +367,21 @@ func Checks(repo string, environ map[string]string) ([]Result, error) {
 			add(false, "workflow "+path, "missing")
 			continue
 		}
-		lint := workflow.Lint(body, strings.HasSuffix(path, "/factory.yml"))
-		add(len(lint.Failures) == 0, "workflow "+path, strings.Join(first(lint.Failures, 5), "; "))
+		name := path[strings.LastIndexByte(path, '/')+1:]
+		line, err := workflow.FirstMismatch(name, body, jobMinutes)
+		if err != nil {
+			return nil, err
+		}
+		var failed []string
+		if line > 0 {
+			failed = append(failed, fmt.Sprintf("line %d differs from the shipped template", line))
+		}
+		if name == "factory.yml" && jobMinutes == "" {
+			failed = append(failed, "the job limit needs a config that passes the schema")
+		}
+		lint := workflow.Lint(body, name == "factory.yml")
+		failed = append(failed, lint.Failures...)
+		add(len(failed) == 0, "workflow "+path, strings.Join(first(failed, 5), "; "))
 		for _, warning := range lint.Warnings {
 			add(true, "workflow "+path, "warning: "+warning)
 		}

@@ -76,9 +76,14 @@ class DoctorTest(BlackBoxTest):
         self.assertEqual(rows[OWNERS], (False, f".factory/config.json, .factory/dod/build.md, {FACTORY_YML}, "
                                                f"{EVENTS_YML}, .github/CODEOWNERS"))
         self.assertFalse(rows[f"workflow {FACTORY_YML}"][0])
+        first = next(n for n, x in enumerate(rendered("factory.yml").split("\n"), 1) if CHECKOUT in x)
+        self.assertTrue(rows[f"workflow {FACTORY_YML}"][1].startswith(
+            f"line {first} differs from the shipped template; line "))
         self.assertIn("action not pinned by commit SHA: actions/checkout@v7", rows[f"workflow {FACTORY_YML}"][1])
-        self.assertEqual(rows[f"workflow {EVENTS_YML}"],
-                         (True, "warning: pull_request_target runs with secrets on outside code"))
+        out = self.doctor().out
+        self.assertIn(f"FAIL  workflow {EVENTS_YML}: line 1 differs from the shipped template\n", out)
+        self.assertIn(f"ok    workflow {EVENTS_YML}: warning: pull_request_target runs with secrets on outside code\n",
+                      out)
         self.assertFalse(rows["definition-of-done files"][0])
         self.assertIn("plan.md missing", rows["definition-of-done files"][1])
 
@@ -197,6 +202,72 @@ class DoctorTest(BlackBoxTest):
         self.assertNotIn(f"workflow {EVENTS_YML}", rows)
         self.assertTrue(rows[f"workflow {FACTORY_YML}"][0])
         self.assertFalse(any("triage access" in name for name in rows))
+
+    def test_youtrack_checks_an_events_workflow_that_is_there(self):
+        self.ready(repos.yt_config(slice_config()), **{EVENTS_YML: rendered("factory-events.yml") + "# own\n"})
+        self.assertIn(f"FAIL  workflow {EVENTS_YML}: line ", self.doctor().out)
+
+    def assertDiffers(self, path, text, line):
+        repos.commit(self.repo, {path: text})
+        self.assertIn(f"FAIL  workflow {path}: line {line} differs from the shipped template", self.doctor().out)
+
+    def test_every_edit_of_a_factory_workflow_fails(self):
+        self.ready()
+        good = rendered("factory.yml")
+        lines = good.split("\n")
+        at = lambda start: next(n for n, line in enumerate(lines) if line.startswith(start))
+        jobs, guard, top = at("jobs:"), at("  guard:"), at("permissions:")
+
+        def edit(n, *new):
+            return "\n".join(lines[:n] + list(new) + lines[n + 1:]), n + 1 + (new[0] == lines[n])
+
+        for name, (text, line) in {
+                "comment after jobs": edit(jobs, "jobs: # x"),
+                "anchor": edit(guard, "  guard: &g"),
+                "space before the colon": edit(guard, "  guard :"),
+                "write-all": edit(top, "permissions: write-all"),
+                "form feed": edit(guard, lines[guard] + "\f"),
+                "trailing space": edit(guard, lines[guard] + " "),
+                "local action": edit(guard, lines[guard], "    uses: ./x"),
+                "secret": edit(guard, lines[guard], "    env: { X: ${{ Secrets.X }} }"),
+                "added line": edit(guard, lines[guard], ""),
+                "lone CR": edit(guard, lines[guard] + "\r    run : x"),
+                "line separator": edit(guard, lines[guard] + "\u2028    x: 1"),
+                "another checksum": edit(at("          echo '"), lines[at("          echo '")].replace("b" * 64,
+                                                                                                        "c" * 64)),
+                "another job limit": edit(at("    timeout-minutes:"), "    timeout-minutes: 26")}.items():
+            with self.subTest(name):
+                if name == "another checksum":  # the first use sets the value, the second differs
+                    line = [n for n, x in enumerate(lines, 1) if "b" * 64 in x][1]
+                self.assertDiffers(FACTORY_YML, text, line)
+        self.assertDiffers(FACTORY_YML, good + "\n", len(lines) + 1)
+        self.assertDiffers(FACTORY_YML, good.removesuffix("\n"), len(lines))
+        repos.commit(self.repo, {FACTORY_YML: good.replace("\n", "\r\n")})
+        self.assertEqual(self.rows()[f"workflow {FACTORY_YML}"], (True, ""))
+
+    def test_a_secret_in_the_events_workflow_fails(self):
+        self.ready()
+        text = rendered("factory-events.yml").replace("          ACTOR:", "          T: ${{ secrets.X }}\n          ACTOR:")
+        line = next(n for n, x in enumerate(text.split("\n"), 1) if "secrets.X" in x)
+        self.assertDiffers(EVENTS_YML, text, line)
+
+    def test_the_job_limit_follows_the_config(self):
+        cfg = slice_config()
+        cfg["caps"] = {"step_minutes": 30}
+        self.ready(cfg)
+        self.assertIn("differs from the shipped template", self.rows()[f"workflow {FACTORY_YML}"][1])
+        longer = rendered("factory.yml").replace("timeout-minutes: 25", "timeout-minutes: 35")
+        repos.commit(self.repo, {FACTORY_YML: longer})
+        self.assertEqual(self.rows()[f"workflow {FACTORY_YML}"], (True, ""))
+
+    def test_the_factory_workflow_needs_a_config(self):
+        cfg = slice_config()
+        cfg["surprise"] = 1
+        self.ready(cfg)
+        rows = self.rows()
+        self.assertEqual(rows[f"workflow {FACTORY_YML}"],
+                         (False, "the job limit needs a config that passes the schema"))
+        self.assertEqual(rows[f"workflow {EVENTS_YML}"], (True, ""))
 
     def test_codeowners(self):
         self.ready(**{".github/CODEOWNERS": None})

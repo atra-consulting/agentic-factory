@@ -31,6 +31,13 @@ func setupOp(q request) (any, bool, error) {
 		out.Set("failures", append([]string{}, report.Failures...))
 		out.Set("warnings", append([]string{}, report.Warnings...))
 		return out, true, nil
+	case "first_mismatch":
+		minutes, _ := q.Value("job_minutes").(string)
+		line, err := workflow.FirstMismatch(q.str("name"), q.str("text"), minutes)
+		if err != nil || line == 0 {
+			return nil, true, err
+		}
+		return line, true, nil
 	case "codeowners_cover":
 		out := []any{}
 		for _, path := range toStrings(q.Value("paths")) {

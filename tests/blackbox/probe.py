@@ -62,6 +62,7 @@ def _raw(hex_text):
 OPS = {
     "workflow_render": lambda q: workflow.render(q["name"], q["values"]),
     "workflow_lint": _lint,
+    "first_mismatch": lambda q: workflow.first_mismatch(q["name"], q["text"], q["job_minutes"]),
     "codeowners_cover": lambda q: [doctor.codeowners_cover(q["text"], p) for p in q["paths"]],
     "udiff": lambda q: init_cmd.shown_diff(q["old"], q["new"], "x"),
     "printable": lambda q: paths.printable(_raw(q["hex"])),
