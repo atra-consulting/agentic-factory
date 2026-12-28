@@ -1,6 +1,6 @@
 # ADR-0054: The Factory Workflows Must Match the Shipped Templates
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-28
 - **Design source:** `docs/factory/02b-slice-runtime.md`, sections 12.11 and 13.3
 - **First slice:** yes

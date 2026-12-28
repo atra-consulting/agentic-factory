@@ -1,6 +1,6 @@
 # ADR-0057: A Linked `.claude` Folder Fails the Config Scan
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-28
 - **Design source:** `docs/factory/02b-slice-runtime.md`, sections 9.3 and 12.8
 - **First slice:** yes

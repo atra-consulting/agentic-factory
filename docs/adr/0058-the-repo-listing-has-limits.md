@@ -1,6 +1,6 @@
 # ADR-0058: The Repo Listing Has Limits
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-28
 - **Design source:** `docs/factory/02b-slice-runtime.md`, section 13.5
 - **First slice:** yes

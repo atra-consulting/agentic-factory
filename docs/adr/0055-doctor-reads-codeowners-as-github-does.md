@@ -1,6 +1,6 @@
 # ADR-0055: `doctor` Reads CODEOWNERS as GitHub Does
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-28
 - **Design source:** `docs/factory/02b-slice-runtime.md`, sections 13.1 and 13.3
 - **First slice:** yes

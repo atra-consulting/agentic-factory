@@ -1,6 +1,6 @@
 # ADR-0053: `init` Refuses a Committed Config It Cannot Read
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-28
 - **Design source:** `docs/factory/02b-slice-runtime.md`, sections 13.5 and 13.7
 - **First slice:** yes
