@@ -1,10 +1,10 @@
 {
   "version": 1,
   "task_key": "GH-41-GO-INIT-DOCTOR",
-  "status": "in_progress",
-  "current_step": "4.5",
+  "status": "completed",
+  "current_step": "13.2",
   "started": "2026-12-28T13:12:18Z",
-  "updated": "2026-12-28T13:13:35Z",
+  "updated": "2026-12-28T15:14:23Z",
   "config": {
     "input_mode": "freeform",
     "user_description": "GH-41: Go port 7/8: init, doctor and workflow rendering",
@@ -14,14 +14,19 @@
     "branch_name": "gh-41-go-init-doctor",
     "original_branch": "main",
     "docs_folder": "docs",
-    "workflow_scope": null,
+    "workflow_scope": "full",
     "keep_settings": {
       "prd": "always",
       "plan": "always",
       "review": "always",
       "state": "never"
     },
-    "keep_files": null,
+    "keep_files": {
+      "prd": true,
+      "plan": true,
+      "review": true,
+      "state": false
+    },
     "open_md_setting": "always",
     "auto_open_md": true,
     "unattended": true,
@@ -49,22 +54,163 @@
     "youtrack_on_resolve": null
   },
   "artifacts": {
-    "prd_skipped": null,
-    "prd_file": null,
-    "plan_file": null,
+    "prd_skipped": false,
+    "prd_file": "docs/prds/PRD-GH-41-GO-INIT-DOCTOR.md",
+    "plan_file": "docs/plans/PLAN-GH-41-GO-INIT-DOCTOR.md",
     "profile_path": "/Users/karsten/workspaces/claude/ksilz-atra-agent-factory/docs/profiles/plan-and-do/PROFILE-GH-41-GO-INIT-DOCTOR-20261228T131218Z.json",
     "pr_url": null,
-    "last_test_run": null,
+    "last_test_run": {
+      "ran_full": true,
+      "scopes_run": []
+    },
     "branch_sync": null,
     "ci": null,
     "blocker": null,
-    "critical_findings": []
+    "critical_findings": [
+      {
+        "description": "init reads a committed config that is over 1 MB, not UTF-8 or a symlink as \"no config\", then writes a skeleton without its protected_paths (Python; Go copies it). A fix changes the init contract and needs an ADR.",
+        "file": "factory/init_cmd.py",
+        "found_at_step": "6.2"
+      },
+      {
+        "description": "The workflow lint passes several YAML forms (run: with a comment, flow style, quoted uses, secrets[...], secrets: inherit). A fix changes what doctor passes and needs an ADR.",
+        "file": "factory/workflow.py",
+        "found_at_step": "6.2"
+      },
+      {
+        "description": "init prints the diff of work-tree files, and doctor prints config keys, without escaping control characters. A repo can forge lines in the review output. Python does the same. A fix changes both programs and needs an ADR.",
+        "file": "factory/doctor.py",
+        "found_at_step": "8"
+      },
+      {
+        "description": "doctor reads CODEOWNERS with shell globs (`*` crosses `/`, `[...]` is a set) and skips an unreadable file, so the coverage check can pass where GitHub protects nothing. A fix changes what doctor passes and needs an ADR.",
+        "file": "factory/doctor.py",
+        "found_at_step": "8"
+      }
+    ]
   },
   "delegation": {
-    "assignments": [],
+    "assignments": [
+      {
+        "step": "PRD draft",
+        "agent": "direct",
+        "model": "session",
+        "verification": "reviewed"
+      },
+      {
+        "step": "PRD review: parity-reviewer",
+        "agent": "parity-reviewer",
+        "model": "sonnet",
+        "verification": "findings applied"
+      },
+      {
+        "step": "PRD review: security-reviewer",
+        "agent": "security-reviewer",
+        "model": "sonnet",
+        "verification": "findings applied"
+      },
+      {
+        "step": "Plan draft: profile digest",
+        "agent": "general-purpose",
+        "model": "haiku",
+        "verification": "n/a"
+      },
+      {
+        "step": "Plan draft",
+        "agent": "direct",
+        "model": "session",
+        "verification": "reviewed"
+      },
+      {
+        "step": "Plan review: security-reviewer",
+        "agent": "security-reviewer",
+        "model": "sonnet",
+        "verification": "findings applied"
+      },
+      {
+        "step": "Plan review: parity-reviewer",
+        "agent": "parity-reviewer",
+        "model": "sonnet",
+        "verification": "findings applied"
+      },
+      {
+        "step": "Plan fix",
+        "agent": "direct",
+        "model": "session",
+        "verification": "n/a"
+      },
+      {
+        "step": "Implementation (task groups 1-7)",
+        "agent": "direct",
+        "model": "n/a",
+        "verification": "scripts/check.sh, cross builds, parity tests with 3 seeds"
+      },
+      {
+        "step": "Review fix",
+        "agent": "direct",
+        "model": "n/a",
+        "verification": "failing test first, scripts/check.sh, re-review"
+      },
+      {
+        "step": "Post-review testing: parity-reviewer",
+        "agent": "parity-reviewer",
+        "model": "sonnet",
+        "verification": "orchestrator read report"
+      }
+    ],
     "escalations": []
   },
-  "unattended_log": [],
+  "unattended_log": [
+    {
+      "step": "5.1",
+      "checkpoint": "Create PRD first / skip",
+      "choice": "Create specifications (PRD) first",
+      "reason": "unattended default - better follow-up context",
+      "timestamp": "2026-12-28T13:13:36Z"
+    },
+    {
+      "step": "6.4",
+      "checkpoint": "Standard Checkpoint (PRD approval)",
+      "choice": "Continue",
+      "reason": "unattended default",
+      "timestamp": "2026-12-28T13:18:08Z"
+    },
+    {
+      "step": "7.5",
+      "checkpoint": "Plan Approval",
+      "choice": "Implement, test, review, create PR, and merge",
+      "reason": "unattended override - always fullest scope; no ADR needed: a port under ADR-0035",
+      "timestamp": "2026-12-28T13:20:31Z"
+    },
+    {
+      "step": "7.5b",
+      "checkpoint": "Keep/delete PRD/plan/review/state",
+      "choice": "Keep all",
+      "reason": "unattended default; no file is 'ask': config says prd, plan, review always, state never",
+      "timestamp": "2026-12-28T13:20:31Z"
+    },
+    {
+      "step": "10.3",
+      "checkpoint": "Code review findings",
+      "choice": "Fix findings",
+      "reason": "unattended default",
+      "timestamp": "2026-12-28T14:18:55Z"
+    },
+    {
+      "step": "10.3",
+      "checkpoint": "Code review findings, round 2",
+      "choice": "Fix findings",
+      "reason": "unattended default",
+      "timestamp": "2026-12-28T14:46:37Z"
+    },
+    {
+      "step": "12.1",
+      "checkpoint": "Documentation update",
+      "choice": "No changes; no new agents or specs",
+      "reason": "AGENTS.md updated in implementation; CLAUDE.md and agent claims verified; project keeps no spec folder",
+      "timestamp": "2026-12-28T15:13:53Z"
+    }
+  ],
   "completed_steps": [],
   "reference_files_read": [
     "bpf-plan-and-do-setup.md",
