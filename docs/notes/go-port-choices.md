@@ -113,15 +113,12 @@ Go differs only here, and there it refuses or is safer:
 | `key_pattern` or `build_paths` answer outside the shared regex subset | takes it; `config validate` rejects it later | asks again |
 | `init` with an empty or relative `HOME` | writes the draft under `/` or the work folder | exit 2 |
 | Planted link at the draft's temp name | writes through it | writes a fresh temp file |
-| `python3 -I` under a locale that refuses a byte that is not UTF-8 | exit 1 when it prints the path | prints the bytes |
-| `doctor` with a config key `\udc80` to `\udcff`, under a locale that takes the byte | prints the byte | exit 1 |
 | Answer that is not UTF-8, under a locale that takes the bytes | asks again when the pattern refuses it | exit 1 |
 | `build_paths` regex in `doctor` that only one side reads, other than a lookaround (backreference, possessive, `\Z`, `\z`, `\pL`) | exit 3 or 1 | exit 1 or 3 |
 | `build_paths` regex over 1,000 characters that RE2 cannot compile, in `doctor` | exit 3 | exit 1 |
 | `build_paths` lookaround that `re` also refuses, such as `(?<=a*)b`, in `doctor` | exit 1 | exit 3 |
-| Lone surrogate in a regex value of a committed config | `doctor` 3, `init --scan` 0, `init` 1 | refuses the pattern: `doctor` 1, `init` 4 |
 | `TMPDIR` that is not a folder | uses another temp folder | exit 1 |
-| JSON nested deeper than about 1,000 levels, or 500 in `.claude/settings.json` | exit 1 | reads it |
+| `.claude/settings.json` nested deeper than about 500 levels | exit 1 | reads it |
 | `Infinity` in a hand-made draft | keeps it | writes `NaN`; exit 2 |
 | `--` after `init` or `doctor`, `-hx`, or a value that starts with `-` and holds a space | refuses, prints help, takes the value | the other way around |
 | A file extension with `Σ` after U+02B0 or U+037A | writes `σ` | writes `ς`; another draft hash |
@@ -132,17 +129,13 @@ Go differs only here, and there it refuses or is safer:
 
 - A committed `build_paths` pattern outside the subset is compiled with RE2 alone. If that fails on a lookaround, `doctor` leaves the pattern out. It only drives a `gap`, and the schema row already fails. Any other pattern that does not compile crashes the program, as in Python.
 - The templates and definition-of-done files of the Go program are copies in `internal/shipped/files/`, written by `scripts/export_shipped.py`.
-- `difflib` and `fnmatch` are ported into `internal/pycompat`.
+- `difflib` is ported into `internal/pycompat`.
 
-Gaps that both programs have. Each fix changes what `init`, `doctor` or the lint does, so it needs an ADR:
+GH-99 fixed the gaps that both programs had in `init`, `doctor` and the workflow lint (ADR-0053 to ADR-0058). What stays:
 
-- `init` reads a committed config that is over 1 MB, not UTF-8 or a symlink as no config. It then writes a skeleton without its `protected_paths`.
-- The workflow lint passes some YAML forms: `run: |` with a comment or an unusual block header, flow style, quoted `run` or `uses` keys, `secrets[...]`, `secrets: inherit`, and jobs indented by other than two spaces.
-- `doctor` reads CODEOWNERS patterns with shell globs: `*` crosses `/`, and `[...]` is a set. GitHub does neither. It does not check that an owner is a user or team.
-- A CODEOWNERS file that is a symlink, too large or not UTF-8 is skipped, and the next location counts.
-- The assessment does not escape file extensions. `init` prints the diff of work-tree files, and `doctor` prints config keys, without escaping control characters.
-- A linked `.claude` folder passes the harness config scan.
-- `init` follows symlinks at `.git/HEAD`, `.git/config` and `.git/objects`.
+- **Accepted:** `init` follows symlinks at `.git/HEAD`, `.git/config` and `.git/objects`. `git clone` creates none (ADR-0057).
+- **Accepted:** the differences in the table above. No row weakens a trust rule, and the Python program will be removed.
+- **Not decided:** the questions of `init` show committed values, such as `test_command`, unescaped. ADR-0056 does not list them.
 
 ## Agent and Model Proxy
 

@@ -1,13 +1,13 @@
 # GitHub Setup for the First Slice
 
-What a person sets up once per repo, after `factory init` (13.2). `init` writes no workflow file: the factory owners render the two templates with `factory.workflow.render` and merge them through a PR. `factory doctor` lints them.
+What a person sets up once per repo, after `factory init` (13.2). `init` writes no workflow file: the factory owners render the two templates with `factory.workflow.render` and merge them through a PR. `factory doctor` compares them with the templates it ships and lints them.
 
 ## Workflows
 
 - `.github/workflows/factory.yml`: the seven jobs of 11.4. Dispatched with the ticket key.
 - `.github/workflows/factory-events.yml`: turns label moves, ticket edits, comments and PR reviews into a dispatch. No secrets. Drops comments from accounts below triage access.
 
-Both pin actions by commit SHA, the core by sha256, and images by digest. `factory doctor` lints them (`factory.workflow.lint`).
+Both pin actions by commit SHA, the core by sha256, and images by digest. Do not edit them by hand: `factory doctor` fails a file that differs from its shipped template (ADR-0054). Put own steps in own workflow files, or in the test image. After a factory update, render both again. The job limit follows `caps.step_minutes`.
 
 ## Environments
 
