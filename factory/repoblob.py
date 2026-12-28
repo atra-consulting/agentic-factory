@@ -19,7 +19,7 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from factory import jsonio
 from factory.exits import Exit, FactoryExit
@@ -130,8 +130,8 @@ class Blobs:
         #: Every path but the folders, in Git's order.
         self.entries = self._ls_tree()
 
-    def build_matches(self, names: list[str], patterns: list[re.Pattern]) -> set[str]:
-        """The names that a `build_paths` pattern matches. Python's `re` can
+    def build_matches(self, names: list[str], matches: Callable[[str], bool]) -> set[str]:
+        """The names that `matches` takes, for `build_paths` patterns. Python's `re` can
         backtrack for hours, so all calls of one run share a time limit. Main
         thread only: the limit is an alarm signal."""
         def late(*_):
@@ -141,7 +141,7 @@ class Blobs:
         start = time.monotonic()
         try:
             signal.setitimer(signal.ITIMER_REAL, max(self.build_seconds, 0.001))
-            return {n for n in names if any(rx.search(n) for rx in patterns)}
+            return {n for n in names if matches(n)}
         finally:
             signal.setitimer(signal.ITIMER_REAL, 0)
             signal.signal(signal.SIGALRM, previous or signal.SIG_DFL)

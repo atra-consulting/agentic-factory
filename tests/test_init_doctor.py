@@ -94,10 +94,11 @@ class BuildMatchTest(RepoCase):
         git(self.repo, "init", "-q", "-b", "main")
         git(self.repo, "commit", "-q", "--allow-empty", "-m", "c")
         with mock.patch.object(repoblob, "BUILD_SECONDS", 1), Blobs(self.repo) as blobs:
-            self.assertEqual(blobs.build_matches(["a", "b"], [re.compile("^(a+)+$")]), {"a"})
+            slow = re.compile("^(a+)+$").search
+            self.assertEqual(blobs.build_matches(["a", "b"], slow), {"a"})
             self.assertLess(blobs.build_seconds, 1)  # all calls of one run share the limit
             with self.assertRaises(FactoryExit) as caught:
-                blobs.build_matches(["a" * 40 + "!"], [re.compile("^(a+)+$")])
+                blobs.build_matches(["a" * 40 + "!"], slow)
         self.assertEqual(caught.exception.code, Exit.CRASH)
         self.assertEqual(str(caught.exception), "build_paths: matching takes more than 1 seconds")
 

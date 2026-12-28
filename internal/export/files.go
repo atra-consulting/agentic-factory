@@ -7,6 +7,8 @@ import (
 	"os"
 	"slices"
 	"strings"
+
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
 )
 
 // MaxFile is the largest file a content rule reads.
@@ -38,8 +40,8 @@ func ReadFiles(tarPath string) (files []File, skipped, links []string, err error
 			if source.n == 0 {
 				return nil, nil, nil, errors.New("empty file")
 			}
-			slices.Sort(skipped)
-			slices.Sort(links)
+			slices.SortFunc(skipped, pycompat.ComparePaths) // Python's order
+			slices.SortFunc(links, pycompat.ComparePaths)
 			return files, skipped, links, nil
 		}
 		if err != nil {

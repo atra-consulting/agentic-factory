@@ -53,6 +53,7 @@ class Rule:
     parts: tuple[str, ...]
     folder_only: bool
     owned: bool
+    wild: bool  # the last part has `*` or `?`; found once, not at each match
 
 
 def codeowners_rules(text: str) -> list[Rule]:
@@ -72,7 +73,7 @@ def codeowners_rules(text: str) -> list[Rule]:
         if not pattern.startswith("/") and len(parts) == 1:
             parts.insert(0, "**")  # no leading or inner slash: at any depth
         owned = bool(owners) and all(_OWNER.fullmatch(o) for o in owners)
-        rules.append(Rule(tuple(parts), pattern.endswith("/"), owned))
+        rules.append(Rule(tuple(parts), pattern.endswith("/"), owned, "*" in parts[-1] or "?" in parts[-1]))
     return rules
 
 
@@ -116,8 +117,7 @@ def _rule_matches(rule: Rule, names: list[str], left: list[int]) -> bool:
             ends = {k + 1 for k in ends if k < len(names) and _segment_matches(part, names[k], left)}
     if rule.folder_only:
         return any(k < len(names) for k in ends)
-    last = rule.parts[-1]
-    if rule.owned and ("*" in last or "?" in last):
+    if rule.owned and rule.wild:
         return len(names) in ends  # a wildcard names files; without owner, folders too
     return bool(ends)
 
@@ -144,7 +144,7 @@ def _codeowners(blobs: Blobs, cfg, problems) -> Result:
     if any(p.path.split("[")[0].split(".")[0] == "build_paths" for p in problems):
         return Result(False, check, "build_paths is not valid")
     build = [paths.compile_path_regex(p) for p in (cfg or {}).get("build_paths") or ()]
-    built = blobs.build_matches([e.path for e in blobs.entries], build)
+    built = blobs.build_matches([e.path for e in blobs.entries], lambda name: paths.matches_any(name, build))
     committed = [e.path for e in blobs.entries
                  if e.path.startswith((".factory/", ".github/workflows/")) or e.path in built]
     uncovered, left = [], [MAX_STEPS]  # one budget for the whole row

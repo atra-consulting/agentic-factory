@@ -309,6 +309,22 @@ class DoctorTest(BlackBoxTest):
         self.ready(cfg, **{".github/CODEOWNERS": "* @o\n"})
         self.assertIn(f"FAIL  {OWNERS}: build_paths is not valid\n", self.doctor().out)
 
+    def test_a_build_path_is_matched_in_its_normalized_form(self):
+        owners = "/src/ @o\n/tests/ @o\n/.factory/ @o\n/.github/ @o\n"
+        self.ready(**{".github/CODEOWNERS": owners})
+        self.assertEqual(self.rows()[OWNERS], (True, ""))
+        repos.add_entry(self.repo, "\uff33rc/x.py".encode())  # NFKC gives Src/x.py
+        self.assertEqual(self.rows()[OWNERS], (False, "\uff33rc/x.py"))
+
+    def test_a_youtrack_comment_authors_of_the_wrong_type(self):
+        self.ready()
+        for value in (5, True):
+            with self.subTest(value):
+                cfg = repos.yt_config(slice_config())
+                cfg["tracker"]["comment_authors"] = value
+                repos.commit(self.repo, {CONFIG: json.dumps(cfg)})
+                self.assertIn("comment_authors", self.rows()["config schema"][1])
+
     def test_codeowners_work_limit(self):
         def deep(number):  # one walk of a rule costs a step for each part
             repos.add_entry(self.repo, b".factory/%d/" % number + b"a/" * 1500 + b"f")

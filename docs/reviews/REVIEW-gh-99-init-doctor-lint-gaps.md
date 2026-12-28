@@ -4,13 +4,13 @@
 **Branch**: gh-99-init-doctor-lint-gaps
 **Base**: main
 **Files Reviewed**: 56
-**Review Rounds**: 1
+**Review Rounds**: 2
 
 ## Summary
 
 Branch closes six gaps in `init`, `doctor`, the assessment, the config scan, the repo listing and `config` output, in Python and Go.
 
-- One round. Reviewers `security-reviewer` (opus) and `parity-reviewer` (opus). No fix agents in this project.
+- Two rounds (the second on the fix commit `5d136a7` only). Reviewers `security-reviewer` (opus) and `parity-reviewer` (opus). No fix agents in this project.
 - No critical finding. No repo found that gets a wrong pass, forges output or hides a config.
 - No difference in verdict, hash or stdout between Python and Go for healthy or odd input in the changed areas, apart from findings 3 and 8.
 - Warnings: two slow or hanging `doctor` runs on crafted repos, one `check` crash, one older slow lint.
@@ -33,13 +33,28 @@ Branch closes six gaps in `init`, `doctor`, the assessment, the config scan, the
 | 7 | SUGGESTION | `factory/doctor.py:152`; `internal/doctor/doctor.go:248` | On `main`. Committed config `null`: no `config` row. `doctor` still exits 3 | security-reviewer (opus), parity-reviewer (opus) | `config` row `not a JSON object` | orchestrator (direct) |
 | 8 | SUGGESTION | tar unpacking used by `check` | `base.tar` with `.claude` twice and a non-empty patch: Go refuses the tar and writes no `verdict.json`, Python writes one. Both exit 3. Not run on `main`; not in the notes | parity-reviewer (opus) | Accepted; recorded in the notes | — |
 
+### Round 2
+
+Scope: commit `5d136a7` only.
+
+**Issues found**: 5 | **Fixes applied**: 4
+
+| # | Severity | File | Issue | Found by | Fix | Fixed by |
+|---|----------|------|-------|----------|-----|----------|
+| 9 | CRITICAL | `factory/repoblob.py:144` | Added by the first fix. Python `doctor` searched raw paths instead of the NFKC form: a file such as `Ｓrc/x.py` under `build_paths` needed no owner. Go was right | security-reviewer (opus), parity-reviewer (opus), background security check | Python `doctor` matches the NFKC form again; test with a fullwidth path | orchestrator (direct) |
+| 10 | WARNING | `internal/doctor/doctor.go:138` | The step limit did not count work in the length of a pattern. One 900,000-character line: 27.5 s in Go, row ok | security-reviewer (opus), background security check | `**` and wildcard tests do no work in the pattern's length (0.6 s) | orchestrator (direct) |
+| 11 | WARNING | `internal/export/files.go:41` | `check` listed link rows in byte order, Python in name order. Older sort, visible since the first fix | parity-reviewer (opus) | Go sorts as Python does | orchestrator (direct) |
+| 12 | SUGGESTION | `factory/config.py:303`; `internal/config/validate.go:394` | On `main`. `comment_authors: 5` with a YouTrack tracker crashed both programs | security-reviewer (opus), parity-reviewer (opus) | A number or bool counts as empty here; the type check reports it | orchestrator (direct) |
+| 13 | SUGGESTION | `internal/doctor/doctor.go` | Go has no limit on `build_paths` matching: 20,001 patterns and 10,000 links took 42.8 s. ADR-0055 says Go needs no limit because it cannot backtrack | security-reviewer (opus) | — | — |
+
 ## Remaining Issues
 
 - 8: accepted. Recorded in `docs/notes/go-port-choices.md`.
+- 13: open, for a person to decide.
 - `check` still matches `build_paths` without a time limit. The job timeout stops it (ADR-0055).
 - Correction: the orchestrator first reported that the question prompts of `init` show committed values unescaped. That was wrong. The prompts show only detected defaults, which are fixed strings or restricted by a pattern. A committed config with terminal escape codes gave no control character in output or prompts. No change.
 - Not tested by the reviewers: real GitHub behavior (for example, whether `* @o#x` counts as owned), Linux, Python 3.12, `publish` and `guard` end to end, the 60-second listing limit in a security run.
-- The fixes after the review were not reviewed again by an agent at the time of writing.
+- The fixes for round 2 were not reviewed again by an agent at the time of writing.
 
 ## Project Context Validation
 

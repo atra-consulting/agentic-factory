@@ -300,12 +300,15 @@ def _check_youtrack_identities(ctx: _Ctx, cfg: dict) -> None:
     tracker = cfg.get("tracker") if isinstance(cfg.get("tracker"), dict) else {}
     if tracker.get("type") != "youtrack":
         return
-    if "codeowners" in (tracker.get("comment_authors") or []):
+    authors = tracker.get("comment_authors")
+    if not isinstance(authors, (list, str, dict)):  # a number or bool: the type check reports it
+        authors = []
+    if "codeowners" in authors:
         ctx.add("tracker.comment_authors", "codeowners names GitHub logins; not usable with youtrack")
     gates = cfg.get("gates") if isinstance(cfg.get("gates"), dict) else {}
     specs = {"tracker.gate1_actors": tracker.get("gate1_actors"), "tracker.reporters": tracker.get("reporters"),
              **{f"gates.{k}": gates.get(k) for k in ("intent_approvers", "spec_approvers", "plan_approvers")}}
-    for i, e in enumerate(tracker.get("comment_authors") or []):
+    for i, e in enumerate(authors):
         specs[f"tracker.comment_authors[{i}]"] = e
     for path, v in specs.items():
         if isinstance(v, str) and v.startswith("group:"):

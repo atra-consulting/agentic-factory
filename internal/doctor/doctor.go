@@ -60,6 +60,7 @@ type Result struct {
 type rule struct {
 	parts             [][]rune
 	folderOnly, owned bool
+	wild              bool // the last part has `*` or `?`; found once
 }
 
 // codeownersRules reads CODEOWNERS as GitHub does (ADR-0055). Unclear syntax
@@ -93,6 +94,8 @@ func codeownersRules(text string) ([]rule, error) {
 			r.parts = append(r.parts, pycompat.PathRunes(p))
 		}
 		r.owned = len(owners) > 0 && !slices.ContainsFunc(owners, func(o string) bool { return !ownerWord.MatchString(o) })
+		last := parts[len(parts)-1]
+		r.wild = strings.ContainsAny(last, "*?")
 		rules = append(rules, r)
 	}
 	return rules, nil
@@ -135,7 +138,7 @@ func (r rule) matches(names [][]rune, left *int) bool {
 			return false
 		}
 		next := make([]bool, len(names)+1)
-		if string(part) == "**" {
+		if len(part) == 2 && part[0] == '*' && part[1] == '*' { // no work in the pattern's length
 			if i == len(r.parts)-1 { // at the end it needs at least one part
 				low++
 			}
@@ -152,7 +155,7 @@ func (r rule) matches(names [][]rune, left *int) bool {
 	if r.folderOnly {
 		return slices.Contains(ends[:len(names)], true)
 	}
-	if last := r.parts[len(r.parts)-1]; r.owned && (slices.Contains(last, '*') || slices.Contains(last, '?')) {
+	if r.owned && r.wild {
 		return ends[len(names)] // a wildcard names files; without owner, folders too
 	}
 	return slices.Contains(ends, true)

@@ -417,6 +417,13 @@ class CheckTest(CheckFixture):
         self.assertIn("t/\\udcff/.claude: a link named .claude hides harness settings",
                       [f["detail"] for f in verdict["failures"]])
 
+    def test_link_rows_keep_the_order_of_python_names(self):
+        links = (("\ufffd/.claude", "x"), ("\udcff/.claude", "x"))  # U+DCFF sorts before U+FFFD
+        self.assertExit(self.check(phase="build", patch=b"", links=links), 3)
+        verdict = json.loads((self.work / "out" / "verdict.json").read_text(encoding="utf-8"))
+        rows = [f["detail"] for f in verdict["failures"] if f["check"] == "harness_config_scan"]
+        self.assertEqual([row.split("/")[0] for row in rows], ["\\udcff", "\ufffd"])
+
     def test_missing_patch(self):
         result = self.check(phase="build", patch=None)
         self.assertExit(result, 3)
