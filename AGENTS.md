@@ -31,13 +31,13 @@ First slice: GitHub Issues, GitHub, Claude Code and OpenSpec, cloud only. A YouT
 The core is moving from Python 3.12 to Go (ADR-0035, epic #2, tickets #35 to #42 in order).
 
 - **Python in `factory/` is the reference** until Go passes the contract tests. Then it is removed.
-- Go lives in `cmd/factory/` and `internal/` (the command line is `internal/cli`). Ported so far: `--version`, config, markers, file formats, `config show`, `config validate` and the init gate (#36), web requests, both trackers and the GitHub code host (#37), `guard` and `fetch` (#38), `agent` and `proxy` (#39), `check`, `run-tests`, `publish` and `publish --failure` (#40).
+- Go lives in `cmd/factory/` and `internal/` (the command line is `internal/cli`). Ported so far: `--version`, config, markers, file formats, `config show`, `config validate` and the init gate (#36), web requests, both trackers and the GitHub code host (#37), `guard` and `fetch` (#38), `agent` and `proxy` (#39), `check`, `run-tests`, `publish` and `publish --failure` (#40), `init`, `doctor`, the assessment, the repo reader and the workflow templates and lint (#41).
 - Port a part only after its outside-in tests in `tests/blackbox/` pass on Python.
 - Add a ported test module to `GO_MODULES` in `scripts/check.sh`.
 - Both programs give the same output, markers, hashes and exit codes. Change behavior in both.
 - Go uses the standard library only, plus `golang.org/x/text` (ADR-0037). A new dependency needs a new ADR.
 - Config regexes use only syntax that Python `re` and RE2 read the same way (`factory/regexsubset.py`, `internal/pattern`, ADR-0038).
-- After a change to `factory/shipped.py`, run `python3 -I scripts/export_shipped.py`.
+- After a change to `factory/shipped.py`, `factory/templates/github/` or `factory/defaults/dod/`, run `python3 -I scripts/export_shipped.py`.
 - `cmd/factory-probe` is test only. Never release it.
 
 ## Test Commands

@@ -102,6 +102,33 @@ Ticket #40. Both programs give the same verdict, markers, writes and exit codes 
 - Open, in both programs: with a `text` rule in `.gitattributes`, the export of `check` and `run-tests` turns CRLF into LF. So `run-tests` can test other content than `publish` commits. `publish` judges its own commit.
 - Open, in both programs: a hunk count of thousands of digits crashes Python. The parser takes an `old mode` line without a `new mode` line. Both fail closed or are refused by `publish`.
 
+## Init, Doctor and Workflow Files
+
+Ticket #41. Both programs write the same files, draft hash and output, and give the same exit codes, on the cases in `tests/blackbox/`. A draft of one program applies with the other.
+
+Go differs only here, and there it refuses or is safer:
+
+| Case | Python | Go |
+|---|---|---|
+| `key_pattern` or `build_paths` answer outside the shared regex subset | takes it; `config validate` rejects it later | asks again |
+| `init` with an empty or relative `HOME` | writes the draft under `/` or the work folder | exit 2 |
+| Planted link at the draft's temp name | writes through it | writes a fresh temp file |
+| `python3 -I` under a locale that refuses a byte that is not UTF-8 | exit 1 when it prints the path | prints the bytes |
+
+- A committed `build_paths` pattern outside the subset is compiled with RE2 alone. If that fails, both programs crash.
+- The templates and definition-of-done files of the Go program are copies in `internal/shipped/files/`, written by `scripts/export_shipped.py`.
+- `difflib` and `fnmatch` are ported into `internal/pycompat`.
+
+Gaps that both programs have. Each fix changes what `init`, `doctor` or the lint does, so it needs an ADR:
+
+- `init` reads a committed config that is over 1 MB, not UTF-8 or a symlink as no config. It then writes a skeleton without its `protected_paths`.
+- The workflow lint passes some YAML forms: `run: |` with a comment or an unusual block header, flow style, quoted `run` or `uses` keys, `secrets[...]`, `secrets: inherit`, and jobs indented by other than two spaces.
+- `doctor` reads CODEOWNERS patterns with shell globs: `*` crosses `/`, and `[...]` is a set. GitHub does neither. It does not check that an owner is a user or team.
+- A CODEOWNERS file that is a symlink, too large or not UTF-8 is skipped, and the next location counts.
+- The assessment does not escape file extensions. `init` prints the diff of work-tree files, and `doctor` prints config keys, without escaping control characters.
+- A linked `.claude` folder passes the harness config scan.
+- `init` follows symlinks at `.git/HEAD`, `.git/config` and `.git/objects`.
+
 ## Agent and Model Proxy
 
 Ticket #39. Both programs give the same patch, result, harness record, command and child environment. Go differs only on input that no real run produces, and there it refuses:
