@@ -73,8 +73,8 @@ class DoctorTest(BlackBoxTest):
                       ".factory/dod/plan.md": None})
         rows = self.rows()
         self.assertEqual(rows["init completed (13.8)"], (False, ".factory/assessment.md"))
-        self.assertEqual(rows[OWNERS], (False, ".factory/config.json, .github/workflows/factory.yml, "
-                                               ".github/CODEOWNERS"))
+        self.assertEqual(rows[OWNERS], (False, f".factory/config.json, .factory/dod/build.md, {FACTORY_YML}, "
+                                               f"{EVENTS_YML}, .github/CODEOWNERS"))
         self.assertFalse(rows[f"workflow {FACTORY_YML}"][0])
         self.assertIn("action not pinned by commit SHA: actions/checkout@v7", rows[f"workflow {FACTORY_YML}"][1])
         self.assertEqual(rows[f"workflow {EVENTS_YML}"],
@@ -206,13 +206,49 @@ class DoctorTest(BlackBoxTest):
         repos.commit(self.repo, {".github/CODEOWNERS": ""})  # an empty file still wins
         self.assertEqual(self.rows()[OWNERS][0], False)
 
-    def test_an_unreadable_codeowners_falls_through(self):  # gaps that Python has
-        self.ready(**{".github/CODEOWNERS": b"\xff @o\n", "CODEOWNERS": "* @o\n"})
-        self.assertEqual(self.rows()[OWNERS], (True, ""))
-        (self.repo / ".github" / "CODEOWNERS").unlink()
+    def test_an_unreadable_codeowners_does_not_fall_through(self):
+        big = "* @o\n" + "# x\n" * 250_000
+        for name, path, content in (("latin", ".github/CODEOWNERS", b"\xff @o\n"),
+                                    ("big", ".github/CODEOWNERS", big),
+                                    ("folder", ".github/CODEOWNERS/x", "* @o\n")):
+            with self.subTest(name):
+                repo = self.tmp / name
+                files = {**repos.HEALTHY, CONFIG: json.dumps(slice_config()), "CODEOWNERS": "* @o\n"}
+                del files[".github/CODEOWNERS"]
+                repos.make(repo, {**files, path: content})
+                self.assertIn(f"FAIL  {OWNERS}: .github/CODEOWNERS is not a UTF-8 file of at most 1000000 bytes\n",
+                              self.doctor(repo).out)
+
+    def test_a_linked_codeowners_does_not_fall_through(self):
+        self.ready(**{".github/CODEOWNERS": None, "CODEOWNERS": "* @o\n"})
         os.symlink("../CODEOWNERS", self.repo / ".github" / "CODEOWNERS")
         repos.commit(self.repo)
-        self.assertEqual(self.rows()[OWNERS], (True, ""))
+        self.assertEqual(self.rows()[OWNERS][0], False)
+
+    def test_an_unsupported_codeowners_line(self):
+        self.ready(**{".github/CODEOWNERS": "* @o\n# [x] !y \\ \u2028\n\r\n[Docs] @o\n"})
+        self.assertEqual(self.rows()[OWNERS], (False, ".github/CODEOWNERS: line 4 is not supported"))
+
+    def test_codeowners_needs_committed_files(self):
+        self.ready(**{".github/CODEOWNERS": "/src/*.txt @o\n/src/a/ @o\n/.factory/config.json @o\n"
+                                            "/.factory/dod/build.md @o\n/.github/workflows/factory*.yml @o\n"
+                                            "/.github/CODEOWNERS @o\n",
+                      "tests/test_x.py": "x\n", ".github/workflows/ci.yml": "on: push\n", "other/x": "x\n"})
+        self.assertEqual(self.rows()[OWNERS], (False, ".factory/assessment.md, .factory/dod/intent.md, "
+                                                      ".factory/dod/plan.md, .factory/dod/pr.md, "
+                                                      ".factory/dod/spec.md"))
+        repos.commit(self.repo, {".github/CODEOWNERS": "* @o\n/.factory/\n/.factory/* @o\n"})
+        self.assertEqual(self.rows()[OWNERS], (False, ".factory/dod/build.md, .factory/dod/intent.md, "
+                                                      ".factory/dod/plan.md, .factory/dod/pr.md, "
+                                                      ".factory/dod/spec.md"))
+        repos.commit(self.repo, {".github/CODEOWNERS": "* @o\n/tests/\n/.github/workflows/ci.yml\n"})
+        self.assertEqual(self.rows()[OWNERS], (False, ".github/workflows/ci.yml, tests/test_app.py, tests/test_x.py"))
+
+    def test_codeowners_and_invalid_build_paths(self):
+        cfg = slice_config()
+        cfg["build_paths"] = ["^src/(?=x)"]  # Python reads it, the shared subset does not
+        self.ready(cfg, **{".github/CODEOWNERS": "* @o\n"})
+        self.assertIn(f"FAIL  {OWNERS}: build_paths is not valid\n", self.doctor().out)
 
     def test_an_empty_definition_of_done(self):
         self.ready(**{".factory/dod/pr.md": ""})
@@ -220,24 +256,49 @@ class DoctorTest(BlackBoxTest):
 
 
 class CodeownersTest(unittest.TestCase):
+    PATHS = [".factory/config.json", "src/x.py", "src/a/b.py", "docs/x.md", "a/docs/y/z.md", "apps/w", "x/logs/1"]
+
     def test_matching(self):
-        paths = [".factory/config.json", "src/x.py", "src/a/b.py", ".github/workflows/factory.yml", "a/[x]"]
+        no, yes = False, True
         cases = {
-            "* @all\n/docs/ @docs\n.factory/ @ops\n": [True, True, True, True, True],
-            "/src/ @a\n": [False, True, True, False, False],
-            "* @a\n.factory/\n": [False, True, True, True, True],
-            "src/*.py @a\n": [False, True, True, False, False],
-            "*.py @a # @b\n": [False, True, True, False, False],
-            "a/[x] @a\n": [False, False, False, False, False],
-            "a/[[]x] @a\n": [False, False, False, False, True],
-            "[!s]* @a\n": [True, True, True, True, True],  # also the base name
-            "config.json @a\n": [True, False, False, False, False],
-            ".github/ @a\u2028* # x\n": [False] * 5,  # U+2028 ends a line: `*` has no owner
+            "* @all\n/docs/ @docs\n.factory/ @ops\n": [yes] * 7,
+            "* @a\n.factory/\n": [no, yes, yes, yes, yes, yes, yes],
+            "/src/ @a\n": [no, yes, yes, no, no, no, no],
+            "src/* @a\n": [no, yes, no, no, no, no, no],
+            "docs/* @a\n": [no, no, no, yes, no, no, no],
+            "docs/ @a\n": [no, no, no, yes, yes, no, no],
+            "docs @a\n": [no, no, no, yes, yes, no, no],
+            "/docs @a\n": [no, no, no, yes, no, no, no],
+            "apps/ @a\n": [no, no, no, no, no, yes, no],
+            "**/logs @a\n": [no, no, no, no, no, no, yes],
+            "a/**/z.md @a\n": [no, no, no, no, yes, no, no],
+            "src/**/x.py @a\n": [no, yes, no, no, no, no, no],
+            "src/** @a\n": [no, yes, yes, no, no, no, no],
+            "*.py @a # @b\n": [no, yes, yes, no, no, no, no],
+            "src/?.py @a\n": [no, yes, no, no, no, no, no],
+            "s?? @a\n": [no] * 7,  # a wildcard names a file only
+            "* @a\ns??\n": [yes, no, no, yes, yes, yes, yes],  # without owner it names folders too
+            "* @a\n*.py nobody\n": [yes, no, no, yes, yes, yes, yes],
+            "* @a b@c.example\n": [yes] * 7,
+            "* @org/team-1.x @u_x\r\n": [yes] * 7,
+            "* @a owner\n": [no] * 7,
+            "* owner\n": [no] * 7,
+            "* @\n": [no] * 7,
+            "*\t@a\n": [yes] * 7,
+            "**" + "/*" * 40 + "/nothing @a\n" + "a*" * 2000 + "b @a\n": [no] * 7,  # no backtracking
         }
-        answers = probe([{"op": "codeowners_cover", "text": t, "paths": paths} for t in cases])
+        answers = probe([{"op": "codeowners_cover", "text": t, "paths": self.PATHS} for t in cases])
         for (text, want), answer in zip(cases.items(), answers):
+            with self.subTest(text[:60]):
+                self.assertEqual(answer.get("ok"), want, answer)
+
+    def test_unsupported(self):
+        cases = ["!x @a", "[x] @a", "a\\ b @a", "a**/x @a", "x** @a", "/ @a", "a//b @a", "x\u00a0@a",
+                 "x @a\u2028* @b", "x @a\fy", "x\r\r\n", "x\x00 @a"]
+        answers = probe([{"op": "codeowners_cover", "text": "* @o\n" + t, "paths": ["x"]} for t in cases])
+        for text, answer in zip(cases, answers):
             with self.subTest(text):
-                self.assertEqual(answer["ok"], want)
+                self.assertEqual(answer, {"error": "line 2 is not supported"})
 
 
 if __name__ == "__main__":

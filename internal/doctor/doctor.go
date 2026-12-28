@@ -10,13 +10,16 @@ package doctor
 import (
 	"fmt"
 	"io"
+	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/assess"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/config"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/dod"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/exits"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pattern"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/repoblob"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/shipped"
@@ -28,9 +31,12 @@ const assessmentRel = ".factory/assessment.md"
 
 var (
 	workflows = []string{".github/workflows/factory.yml", ".github/workflows/factory-events.yml"}
-	// What CODEOWNERS must cover (13.1): code, the factory folder, CI files,
-	// and itself.
-	mustOwn  = []string{"src/example.txt", ".factory/config.json", ".github/workflows/factory.yml"}
+	// What CODEOWNERS must cover (13.1): code, the factory folder and CI files.
+	// Then itself, and every committed file of those kinds.
+	mustOwn = []string{"src/example.txt", "src/a/example.txt", ".factory/config.json", ".factory/dod/build.md",
+		".github/workflows/factory.yml", ".github/workflows/factory-events.yml"}
+	ownerWord = regexp.MustCompile(`\A(?:@[A-Za-z0-9][A-Za-z0-9_-]*|@[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+` +
+		`|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})\z`)
 	hostOnly = []string{
 		"Required factory status, project checks and code-owner review on the default branch",
 		"No repo or org secrets outside default-branch-only environments; read-only default workflow token",
@@ -48,42 +54,180 @@ type Result struct {
 	Check, Detail string
 }
 
-// ownerMatches reads a CODEOWNERS pattern, gitignore-like, simplified and
-// fail-closed.
-func ownerMatches(pattern, path string) bool {
-	anchored := strings.HasPrefix(pattern, "/")
-	pat := strings.TrimLeft(pattern, "/")
-	if strings.HasSuffix(pat, "/") {
-		pat += "**"
-	}
-	if pat == "*" || pat == "**" {
-		return true
-	}
-	candidates := []string{path}
-	if !anchored && !strings.Contains(strings.TrimRight(pat, "*"), "/") {
-		for rest, ok := path, true; ; {
-			if _, rest, ok = strings.Cut(rest, "/"); !ok {
-				break
-			}
-			candidates = append(candidates, rest)
-		}
-	}
-	return slices.ContainsFunc(candidates, func(c string) bool {
-		return pycompat.FnMatch(c, pat) || strings.HasSuffix(pat, "/**") && strings.HasPrefix(c, pat[:len(pat)-2])
-	})
+// rule is one CODEOWNERS line: the pattern's parts, and whether it names owners.
+type rule struct {
+	parts             [][]rune
+	folderOnly, owned bool
 }
 
-// CodeownersCover: the last matching line wins; it must name at least one
-// owner.
-func CodeownersCover(text, path string) bool {
-	owned := false
-	for _, line := range pycompat.SplitLines(text) {
-		line, _, _ = strings.Cut(line, "#")
-		if parts := pycompat.Fields(line); len(parts) > 0 && ownerMatches(parts[0], path) {
-			owned = len(parts) > 1
+// codeownersRules reads CODEOWNERS as GitHub does (ADR-0055). Unclear syntax
+// is an error.
+func codeownersRules(text string) ([]rule, error) {
+	var rules []rule
+	for number, line := range strings.Split(text, "\n") {
+		unsupported := fmt.Errorf("line %d is not supported", number+1)
+		code, _, _ := strings.Cut(strings.TrimSuffix(line, "\r"), "#")
+		if strings.ContainsFunc(code, func(r rune) bool {
+			// Control and whitespace characters.
+			return strings.ContainsRune(`![\`, r) ||
+				r != ' ' && r != '\t' && unicode.In(r, unicode.Cc, unicode.Zs, unicode.Zl, unicode.Zp)
+		}) {
+			return nil, unsupported
+		}
+		words := strings.FieldsFunc(code, func(r rune) bool { return r == ' ' || r == '\t' })
+		if len(words) == 0 {
+			continue
+		}
+		pat, owners := words[0], words[1:]
+		parts := strings.Split(strings.TrimSuffix(strings.TrimPrefix(pat, "/"), "/"), "/")
+		if slices.ContainsFunc(parts, func(p string) bool { return p == "" || strings.Contains(p, "**") && p != "**" }) {
+			return nil, unsupported
+		}
+		if !strings.HasPrefix(pat, "/") && len(parts) == 1 {
+			parts = append([]string{"**"}, parts...) // no leading or inner slash: at any depth
+		}
+		r := rule{folderOnly: strings.HasSuffix(pat, "/")}
+		for _, p := range parts {
+			r.parts = append(r.parts, pycompat.PathRunes(p))
+		}
+		r.owned = len(owners) > 0 && !slices.ContainsFunc(owners, func(o string) bool { return !ownerWord.MatchString(o) })
+		rules = append(rules, r)
+	}
+	return rules, nil
+}
+
+// segmentMatches is `*` and `?` inside one path part. It goes back to the last
+// `*` only.
+func segmentMatches(pat, name []rune) bool {
+	i, j, star, mark := 0, 0, -1, 0
+	for j < len(name) {
+		switch {
+		case i < len(pat) && pat[i] == '*':
+			star, mark = i, j
+			i++
+		case i < len(pat) && (pat[i] == '?' || pat[i] == name[j]):
+			i, j = i+1, j+1
+		case star >= 0:
+			mark++
+			i, j = star+1, mark
+		default:
+			return false
 		}
 	}
-	return owned
+	return !slices.ContainsFunc(pat[i:], func(r rune) bool { return r != '*' })
+}
+
+func (r rule) matches(names [][]rune) bool {
+	// ends[k]: the pattern parts so far can cover the first k path parts.
+	ends := make([]bool, len(names)+1)
+	ends[0] = true
+	for i, part := range r.parts {
+		low := slices.Index(ends, true)
+		if low < 0 {
+			return false
+		}
+		next := make([]bool, len(names)+1)
+		if string(part) == "**" {
+			if i == len(r.parts)-1 { // at the end it needs at least one part
+				low++
+			}
+			for k := low; k <= len(names); k++ {
+				next[k] = true
+			}
+		} else {
+			for k, name := range names {
+				next[k+1] = ends[k] && segmentMatches(part, name)
+			}
+		}
+		ends = next
+	}
+	if r.folderOnly {
+		return slices.Contains(ends[:len(names)], true)
+	}
+	if last := r.parts[len(r.parts)-1]; r.owned && (slices.Contains(last, '*') || slices.Contains(last, '?')) {
+		return ends[len(names)] // a wildcard names files; without owner, folders too
+	}
+	return slices.Contains(ends, true)
+}
+
+// covered: the last matching line wins; it must name an owner.
+func covered(rules []rule, path string) bool {
+	var names [][]rune
+	for _, p := range strings.Split(path, "/") {
+		names = append(names, pycompat.PathRunes(p))
+	}
+	for i := len(rules) - 1; i >= 0; i-- {
+		if rules[i].matches(names) {
+			return rules[i].owned
+		}
+	}
+	return false
+}
+
+// CodeownersCover says whether this CODEOWNERS text gives path an owner.
+func CodeownersCover(text, path string) (bool, error) {
+	rules, err := codeownersRules(text)
+	return covered(rules, path), err
+}
+
+// codeowners is the row for CODEOWNERS on the default branch (13.1). The first
+// one there counts.
+func codeowners(blobs *repoblob.Blobs, cfg any, problems []config.Problem) (Result, error) {
+	i := slices.IndexFunc(assess.CodeownersPaths, func(p string) bool { _, listed := blobs.Index[p]; return listed })
+	if i < 0 {
+		return Result{false, "CODEOWNERS", "no CODEOWNERS file"}, nil
+	}
+	own := assess.CodeownersPaths[i]
+	const check = "CODEOWNERS covers code, .factory/, CI files and itself"
+	text, found, err := blobs.ReadText(own)
+	if err != nil {
+		return Result{}, err
+	}
+	if !found {
+		return Result{false, check, fmt.Sprintf("%s is not a UTF-8 file of at most %d bytes", own, repoblob.MaxBlob)}, nil
+	}
+	if slices.ContainsFunc(problems, func(p config.Problem) bool {
+		key, _, _ := strings.Cut(p.Path, "[")
+		key, _, _ = strings.Cut(key, ".")
+		return key == "build_paths"
+	}) {
+		return Result{false, check, "build_paths is not valid"}, nil
+	}
+	rules, err := codeownersRules(text)
+	if err != nil {
+		return Result{false, check, own + ": " + err.Error()}, nil
+	}
+	var build []*pattern.Regex
+	o, _ := cfg.(*strictjson.Object)
+	if v := config.Section(o).Value("build_paths"); config.Truthy(v) {
+		for _, item := range config.Iterate(v) {
+			p, _ := item.(string)
+			rx, why := pattern.Compile(p, true)
+			if why != "" {
+				return Result{false, check, "build_paths is not valid"}, nil
+			}
+			build = append(build, rx)
+		}
+	}
+	required := append(slices.Clone(mustOwn), own)
+	for _, e := range blobs.Entries {
+		if strings.HasPrefix(e.Path, ".factory/") || strings.HasPrefix(e.Path, ".github/workflows/") ||
+			pattern.MatchesAny(e.Path, build) {
+			required = append(required, e.Path)
+		}
+	}
+	var uncovered []string
+	seen := map[string]bool{}
+	for _, path := range required {
+		if !seen[path] && !covered(rules, path) {
+			uncovered = append(uncovered, path)
+			if len(uncovered) == 5 {
+				break
+			}
+		}
+		seen[path] = true
+	}
+	return Result{len(uncovered) == 0, check, strings.Join(uncovered, ", ")}, nil
 }
 
 func first[T any](items []T, n int) []T { return items[:min(n, len(items))] }
@@ -109,12 +253,13 @@ func Checks(repo string, environ map[string]string) ([]Result, error) {
 		add(false, "config", "no committed .factory/config.json")
 	}
 	var nulls []string
+	var problemList []config.Problem
 	if cfg != nil {
 		report, err := config.Validate(cfg, "")
 		if err != nil {
 			return nil, err
 		}
-		nulls = report.Nulls
+		nulls, problemList = report.Nulls, report.Problems
 		var problems []string
 		for _, p := range first(report.Problems, 5) {
 			problems = append(problems, p.String())
@@ -188,35 +333,11 @@ func Checks(repo string, environ map[string]string) ([]Result, error) {
 	}
 	add(len(bad) == 0, "definition-of-done files", strings.Join(first(bad, 5), "; "))
 
-	// CODEOWNERS on the default branch (13.1).
-	owners, hasOwners, ownPath := "", false, ""
-	for _, path := range assess.CodeownersPaths {
-		if !hasOwners {
-			if owners, hasOwners, err = blobs.ReadText(path); err != nil {
-				return nil, err
-			}
-		}
-		if ownPath == "" {
-			_, found, err := blobs.Read(path, repoblob.MaxBlob)
-			if err != nil {
-				return nil, err
-			}
-			if found {
-				ownPath = path
-			}
-		}
+	owned, err := codeowners(blobs, cfg, problemList)
+	if err != nil {
+		return nil, err
 	}
-	if !hasOwners {
-		add(false, "CODEOWNERS", "no CODEOWNERS file")
-	} else {
-		var uncovered []string
-		for _, path := range append(slices.Clone(mustOwn), ownPath) {
-			if !CodeownersCover(owners, path) {
-				uncovered = append(uncovered, path)
-			}
-		}
-		add(len(uncovered) == 0, "CODEOWNERS covers code, .factory/, CI files and itself", strings.Join(uncovered, ", "))
-	}
+	out = append(out, owned)
 
 	// Workflow files (text lint). The events workflow turns GitHub issue events
 	// into runs; YouTrack runs start by hand, so it has none.

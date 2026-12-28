@@ -8,19 +8,24 @@ fails. Exit 0 when all pass, 3 when any fails.
 
 from __future__ import annotations
 
-import fnmatch
+import re
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
-from factory import assess, config, dod, shipped, workflow
+from factory import assess, config, dod, paths, shipped, workflow
 from factory.exits import Exit
 from factory.paths import printable
-from factory.repoblob import Blobs
+from factory.repoblob import MAX_BLOB, Blobs
 
 CODEOWNERS = (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS")
 WORKFLOWS = (".github/workflows/factory.yml", ".github/workflows/factory-events.yml")
-# What CODEOWNERS must cover (13.1): code, the factory folder, CI files, and itself.
-MUST_OWN = ("src/example.txt", ".factory/config.json", ".github/workflows/factory.yml")
+# What CODEOWNERS must cover (13.1): code, the factory folder and CI files. Then
+# itself, and every committed file of those kinds.
+MUST_OWN = ("src/example.txt", "src/a/example.txt", ".factory/config.json", ".factory/dod/build.md", *WORKFLOWS)
+_OWNER = re.compile(r"@[A-Za-z0-9][A-Za-z0-9_-]*|@[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+"
+                    r"|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+_ODD = ("Cc", "Zs", "Zl", "Zp")  # control and whitespace characters
 
 HOST_ONLY = (
     "Required factory status, project checks and code-owner review on the default branch",
@@ -40,33 +45,104 @@ class Result:
     detail: str = ""
 
 
-def _owner_matches(pattern: str, path: str) -> bool:
-    """CODEOWNERS patterns, gitignore-like, simplified and fail-closed."""
-    anchored = pattern.startswith("/")
-    pat = pattern.lstrip("/")
-    if pat.endswith("/"):
-        pat += "**"
-    if pat in ("*", "**"):
-        return True
-    candidates = [path] if anchored or "/" in pat.rstrip("*") else [path] + [path.split("/", i)[-1]
-                                                                            for i in range(1, path.count("/") + 1)]
-    for cand in candidates:
-        if fnmatch.fnmatchcase(cand, pat) or (pat.endswith("/**") and cand.startswith(pat[:-2])):
-            return True
-    return False
+@dataclass(frozen=True)
+class Rule:
+    """One CODEOWNERS line: the pattern's parts, and whether it names owners."""
+    parts: tuple[str, ...]
+    folder_only: bool
+    owned: bool
+
+
+def codeowners_rules(text: str) -> list[Rule]:
+    """CODEOWNERS as GitHub reads it (ADR-0055). Unclear syntax raises."""
+    rules = []
+    for number, line in enumerate(text.split("\n"), 1):
+        code = line.removesuffix("\r").split("#", 1)[0]
+        if any(ch in "![\\" or ch not in " \t" and unicodedata.category(ch) in _ODD for ch in code):
+            raise ValueError(f"line {number} is not supported")
+        words = [w for w in code.replace("\t", " ").split(" ") if w]
+        if not words:
+            continue
+        pattern, owners = words[0], words[1:]
+        parts = pattern.removeprefix("/").removesuffix("/").split("/")
+        if any(part == "" or "**" in part and part != "**" for part in parts):
+            raise ValueError(f"line {number} is not supported")
+        if not pattern.startswith("/") and len(parts) == 1:
+            parts.insert(0, "**")  # no leading or inner slash: at any depth
+        owned = bool(owners) and all(_OWNER.fullmatch(o) for o in owners)
+        rules.append(Rule(tuple(parts), pattern.endswith("/"), owned))
+    return rules
+
+
+def _segment_matches(pattern: str, name: str) -> bool:
+    """`*` and `?` inside one path part. Goes back to the last `*` only."""
+    i = j = mark = 0
+    star = -1
+    while j < len(name):
+        if i < len(pattern) and pattern[i] == "*":
+            star, mark, i = i, j, i + 1
+        elif i < len(pattern) and pattern[i] in ("?", name[j]):
+            i, j = i + 1, j + 1
+        elif star >= 0:
+            i, mark = star + 1, mark + 1
+            j = mark
+        else:
+            return False
+    return pattern[i:].strip("*") == ""
+
+
+def _rule_matches(rule: Rule, names: list[str]) -> bool:
+    ends = {0}  # how many leading path parts the pattern parts so far can cover
+    for i, part in enumerate(rule.parts):
+        if not ends:
+            return False
+        if part == "**":  # at the end it needs at least one part
+            ends = set(range(min(ends) + (i == len(rule.parts) - 1), len(names) + 1))
+        else:
+            ends = {k + 1 for k in ends if k < len(names) and _segment_matches(part, names[k])}
+    if rule.folder_only:
+        return any(k < len(names) for k in ends)
+    last = rule.parts[-1]
+    if rule.owned and ("*" in last or "?" in last):
+        return len(names) in ends  # a wildcard names files; without owner, folders too
+    return bool(ends)
+
+
+def _covered(rules: list[Rule], path: str) -> bool:
+    """The last matching line wins; it must name an owner."""
+    names = path.split("/")
+    return next((rule.owned for rule in reversed(rules) if _rule_matches(rule, names)), False)
 
 
 def codeowners_cover(text: str, path: str) -> bool:
-    """The last matching line wins; it must name at least one owner."""
-    owners = None
-    for line in text.splitlines():
-        line = line.split("#", 1)[0].strip()
-        if not line:
-            continue
-        parts = line.split()
-        if _owner_matches(parts[0], path):
-            owners = parts[1:]
-    return bool(owners)
+    return _covered(codeowners_rules(text), path)
+
+
+def _codeowners(blobs: Blobs, cfg, problems) -> Result:
+    """CODEOWNERS on the default branch (13.1). The first one there counts."""
+    own = next((p for p in CODEOWNERS if p in blobs.index), None)
+    if own is None:
+        return Result(False, "CODEOWNERS", "no CODEOWNERS file")
+    check = "CODEOWNERS covers code, .factory/, CI files and itself"
+    text = blobs.read_text(own)
+    if text is None:
+        return Result(False, check, f"{own} is not a UTF-8 file of at most {MAX_BLOB} bytes")
+    if any(p.path.split("[")[0].split(".")[0] == "build_paths" for p in problems):
+        return Result(False, check, "build_paths is not valid")
+    try:
+        rules = codeowners_rules(text)
+    except ValueError as exc:
+        return Result(False, check, f"{own}: {exc}")
+    build = [paths.compile_path_regex(p) for p in (cfg or {}).get("build_paths") or ()]
+    committed = [e.path for e in blobs.entries
+                 if e.path.startswith((".factory/", ".github/workflows/")) or paths.matches_any(e.path, build)]
+    uncovered = []
+    for path in dict.fromkeys((*MUST_OWN, own, *committed)):
+        if not _covered(rules, path):
+            uncovered.append(path)
+            if len(uncovered) == 5:
+                break
+    return Result(not uncovered, check, ", ".join(uncovered))
 
 
 def checks(repo: Path) -> list[Result]:
@@ -117,15 +193,7 @@ def checks(repo: Path) -> list[Result]:
                 bad.append(f"{name}: {exc}")
         out.append(Result(not bad, "definition-of-done files", "; ".join(bad[:5])))
 
-        # CODEOWNERS on the default branch (13.1).
-        owners_text = next((t for t in (blobs.read_text(p) for p in CODEOWNERS) if t is not None), None)
-        if owners_text is None:
-            out.append(Result(False, "CODEOWNERS", "no CODEOWNERS file"))
-        else:
-            own_path = next(p for p in CODEOWNERS if blobs.read(p) is not None)
-            uncovered = [p for p in (*MUST_OWN, own_path) if not codeowners_cover(owners_text, p)]
-            out.append(Result(not uncovered, "CODEOWNERS covers code, .factory/, CI files and itself",
-                              ", ".join(uncovered)))
+        out.append(_codeowners(blobs, cfg, report.problems if cfg is not None else ()))
 
         # Workflow files (text lint). The events workflow turns GitHub issue
         # events into runs; YouTrack runs start by hand, so it has none.

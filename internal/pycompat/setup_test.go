@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// The wanted values come from Python (difflib, fnmatch, str, pathlib).
+// The wanted values come from Python (difflib, str, pathlib).
 // tests/blackbox/test_setup_parity.py compares many more.
 
 func TestUnifiedDiff(t *testing.T) {
@@ -21,19 +21,6 @@ func TestUnifiedDiff(t *testing.T) {
 	}
 	if got := strings.Join(UnifiedDiff(old, old, "a/x", "b/x"), ""); got != "" {
 		t.Errorf("%q", got)
-	}
-}
-
-func TestFnMatch(t *testing.T) {
-	for _, c := range []struct {
-		name, pattern string
-		want          bool
-	}{{"a/b/c.py", "*.py", true}, {"ab", "a?", true}, {"a", "[!a]", false}, {"b", "[!a]", true}, {"[", "[", true},
-		{"a[x]", "a[x]", false}, {"ax", "a[x]", true}, {"m", "[a-z]", true}, {"-", "[a-]", true}, {"a", "[z-a]", false},
-		{"q", "[!z-a]", true}, {"]", "[]]", true}, {`\`, `[\]`, true}, {"", "*", true}, {"ab", "*b*", true}} {
-		if got := FnMatch(c.name, c.pattern); got != c.want {
-			t.Errorf("%q %q: %v", c.name, c.pattern, got)
-		}
 	}
 }
 

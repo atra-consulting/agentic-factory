@@ -34,13 +34,11 @@ func setupOp(q request) (any, bool, error) {
 	case "codeowners_cover":
 		out := []any{}
 		for _, path := range toStrings(q.Value("paths")) {
-			out = append(out, doctor.CodeownersCover(q.str("text"), path))
-		}
-		return out, true, nil
-	case "fnmatch":
-		out := []any{}
-		for _, name := range toStrings(q.Value("names")) {
-			out = append(out, pycompat.FnMatch(name, q.str("pattern")))
+			covered, err := doctor.CodeownersCover(q.str("text"), path)
+			if err != nil {
+				return nil, true, err
+			}
+			out = append(out, covered)
 		}
 		return out, true, nil
 	case "udiff":

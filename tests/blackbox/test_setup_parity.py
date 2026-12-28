@@ -86,21 +86,15 @@ class ProbeParityTest(unittest.TestCase):
             requests.append({"op": "udiff", "old": old, "new": new})
         self.both(requests)
 
-    def test_globs(self):
-        rnd = random.Random(SEED)
-
-        def glob(n):
-            return "".join(rnd.choice(GLOB) for _ in range(rnd.randrange(n)))
-
-        self.both([{"op": "fnmatch", "pattern": glob(8), "names": [glob(6) for _ in range(12)]}
-                   for _ in range(ROUNDS * 4)])
-
     def test_codeowners(self):
         rnd = random.Random(SEED)
-        parts = [*GLOB, "src", "x.py", ".factory", " ", " ", "\n", " @a", " #", "\u2028", "\t", "\x1c"]
+        plain = ["a", "b", "c", ".", "/", "/", "*", "*", "**", "?", "x.py", "src", ".factory", "é", "-", "{"]
+        parts = [*plain, " ", " ", "\n", " @a", " @a", " @o/t", " a@b.example", " b", " #", "\t", "\r\n"]
+        odd = [*GLOB, *parts, "\u2028", "\x1c", "\xa0", "\r", "\ufeff"]
         paths = ["src/x.py", ".factory/config.json", ".github/CODEOWNERS", "a/b/c", "x", "a", "[", "é/a.b"]
         self.both([{"op": "codeowners_cover", "paths": paths,
-                    "text": "".join(rnd.choice(parts) for _ in range(rnd.randrange(14)))} for _ in range(ROUNDS * 4)])
+                    "text": "".join(rnd.choice(parts if i % 4 else odd) for _ in range(rnd.randrange(14)))}
+                   for i in range(ROUNDS * 4)])
 
     def test_lint(self):
         rnd = random.Random(SEED)

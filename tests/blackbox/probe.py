@@ -5,7 +5,6 @@ Reads a JSON list of requests on stdin, writes a JSON list of answers:
 Never part of a release.
 """
 
-import fnmatch
 import io
 import json
 import re
@@ -64,7 +63,6 @@ OPS = {
     "workflow_render": lambda q: workflow.render(q["name"], q["values"]),
     "workflow_lint": _lint,
     "codeowners_cover": lambda q: [doctor.codeowners_cover(q["text"], p) for p in q["paths"]],
-    "fnmatch": lambda q: [fnmatch.fnmatchcase(n, q["pattern"]) for n in q["names"]],
     "udiff": lambda q: init_cmd.shown_diff(q["old"], q["new"], "x"),
     "printable": lambda q: paths.printable(_raw(q["hex"])),
     "escape": lambda q: assess.escape(_raw(q["hex"])),
