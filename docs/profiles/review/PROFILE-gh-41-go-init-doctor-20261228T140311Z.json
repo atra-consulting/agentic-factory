@@ -1,0 +1,112 @@
+{
+  "meta": {
+    "schema_version": "1.3",
+    "skill": "bpf-review",
+    "skill_version": "1.10.0",
+    "command": "/bpf-review",
+    "mode": "embedded",
+    "task_key": "gh-41-go-init-doctor",
+    "branch": "gh-41-go-init-doctor",
+    "repo": "git@github.com:atra-consulting/ksilz-atra-agent-factory.git",
+    "repo_source": "remote",
+    "started_at": "2026-12-28T14:03:11Z",
+    "ended_at": "2026-12-28T14:46:37Z",
+    "audience": "technical",
+    "audience_source": "global",
+    "git_user": "redacted",
+    "git_user_source": "user.email",
+    "unattended": true,
+    "parent_profile": "/Users/karsten/workspaces/claude/ksilz-atra-agent-factory/docs/profiles/plan-and-do/PROFILE-GH-41-GO-INIT-DOCTOR-20261228T131218Z.json"
+  },
+  "reads": [
+    {
+      "step": "3.4",
+      "file": "bpf-review-templates.md",
+      "lines": 159,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    }
+  ],
+  "dispatches": [
+    {
+      "step": "5.1.1",
+      "slice": "review",
+      "agent": "parity-reviewer",
+      "model": "opus",
+      "subagent_tokens": 216224,
+      "duration_s": 806,
+      "verdict": "PASS",
+      "attempt": 1,
+      "escalated_from": null
+    },
+    {
+      "step": "5.1.1",
+      "slice": "review",
+      "agent": "security-reviewer",
+      "model": "opus",
+      "subagent_tokens": 123271,
+      "duration_s": 881,
+      "verdict": "PASS",
+      "attempt": 1,
+      "escalated_from": null
+    },
+    {
+      "step": "5.1.1",
+      "slice": "re-review",
+      "agent": "parity-reviewer",
+      "model": "sonnet",
+      "subagent_tokens": 100168,
+      "duration_s": 271,
+      "verdict": "PASS",
+      "attempt": 1,
+      "escalated_from": null
+    },
+    {
+      "step": "5.1.1",
+      "slice": "re-review",
+      "agent": "security-reviewer",
+      "model": "sonnet",
+      "subagent_tokens": 65412,
+      "duration_s": 77,
+      "verdict": "PASS",
+      "attempt": 1,
+      "escalated_from": null
+    }
+  ],
+  "checkpoints": [],
+  "steps": [],
+  "tests": [],
+  "review": {
+    "rounds": 2,
+    "findings": [
+      {
+        "round": 1,
+        "critical": 0,
+        "warning": 7,
+        "suggestion": 9
+      },
+      {
+        "round": 2,
+        "critical": 0,
+        "warning": 4,
+        "suggestion": 3
+      }
+    ],
+    "fix_cycles": 2,
+    "escalations": 0
+  },
+  "tickets": [],
+  "children": [],
+  "totals": {
+    "dispatches": 4,
+    "subagent_tokens": 505075,
+    "reference_lines": 159,
+    "blocked": false
+  }
+}

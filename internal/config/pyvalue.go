@@ -164,3 +164,26 @@ func anys(list []string) []any {
 	}
 	return out
 }
+
+// The same helpers for `init` and `doctor`, which read the config as Python does.
+
+// Truthy is Python's bool(v).
+func Truthy(v any) bool { return truthy(v) }
+
+// Iterate is list(v or []). It panics with PyError.
+func Iterate(v any) []any { return iterate(v) }
+
+// Contains is `item in v`. It panics with PyError.
+func Contains(v any, item string) bool { return contains(v, item) }
+
+// Section is `(v or {})` before a `.get`. It panics with PyError.
+func Section(v any) *strictjson.Object {
+	if !truthy(v) {
+		return strictjson.NewObject()
+	}
+	o, ok := v.(*strictjson.Object)
+	if !ok {
+		raise("AttributeError")
+	}
+	return o
+}

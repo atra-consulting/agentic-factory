@@ -13,6 +13,7 @@ import (
 	"math"
 	"math/big"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -62,6 +63,15 @@ func (o *Object) Set(key string, v any) {
 		o.Keys = append(o.Keys, key)
 	}
 	o.m[key] = v
+}
+
+// Delete removes a key, if it is there.
+func (o *Object) Delete(key string) {
+	if _, ok := o.m[key]; !ok {
+		return
+	}
+	delete(o.m, key)
+	o.Keys = slices.DeleteFunc(o.Keys, func(k string) bool { return k == key })
 }
 
 // Len is the number of keys.

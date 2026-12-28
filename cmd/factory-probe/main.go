@@ -107,6 +107,9 @@ func answerOp(q request) (any, error) {
 	if v, ok, err := guardOp(q); ok {
 		return v, err
 	}
+	if v, ok, err := setupOp(q); ok {
+		return v, err
+	}
 	switch q.str("op") {
 	case "marker_format":
 		var fields []markers.Field

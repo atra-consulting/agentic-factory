@@ -5,6 +5,8 @@ Reads a JSON list of requests on stdin, writes a JSON list of answers:
 Never part of a release.
 """
 
+import difflib
+import fnmatch
 import io
 import json
 import re
@@ -15,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from factory import config, dod, jsonio, markers, paths, runfiles  # noqa: E402
+from factory import assess, config, doctor, dod, jsonio, markers, paths, runfiles, workflow  # noqa: E402
 from tests.blackbox import probe_connect, probe_guard  # noqa: E402
 
 
@@ -49,7 +51,24 @@ def _config(q):
     return out
 
 
+def _lint(q):
+    report = workflow.lint(q["text"], factory_workflow=q["factory"])
+    return {"failures": report.failures, "warnings": report.warnings}
+
+
+def _raw(hex_text):
+    """A string as Git paths read: bytes that are not UTF-8 become surrogates."""
+    return bytes.fromhex(hex_text).decode("utf-8", "surrogateescape")
+
+
 OPS = {
+    "workflow_render": lambda q: workflow.render(q["name"], q["values"]),
+    "workflow_lint": _lint,
+    "codeowners_cover": lambda q: [doctor.codeowners_cover(q["text"], p) for p in q["paths"]],
+    "fnmatch": lambda q: [fnmatch.fnmatchcase(n, q["pattern"]) for n in q["names"]],
+    "udiff": lambda q: "".join(difflib.unified_diff(q["old"].splitlines(keepends=True),
+                                                     q["new"].splitlines(keepends=True), "a/x", "b/x")),
+    "escape": lambda q: assess.escape(_raw(q["hex"])),
     "marker_format": lambda q: markers.format_marker(q["kind"], q["fields"]),
     "marker_parse": lambda q: _marker(markers.parse_line(q["line"])),
     "marker_extract": lambda q: _marker(markers.extract(q["comment"])),

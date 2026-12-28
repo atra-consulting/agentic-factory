@@ -91,3 +91,6 @@ func ChildEnv(environ map[string]string) map[string]string {
 	}
 	return out
 }
+
+// JobSecrets are the secrets a job may hold, none for an unknown job.
+func JobSecrets(job string) []string { return slices.Clone(jobSecrets[job]) }

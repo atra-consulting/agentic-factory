@@ -1,0 +1,56 @@
+package main
+
+// The `init` and `doctor` helpers that no command shows.
+
+import (
+	"encoding/hex"
+	"errors"
+
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/assess"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/doctor"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/workflow"
+)
+
+func setupOp(q request) (any, bool, error) {
+	switch q.str("op") {
+	case "workflow_render":
+		values := map[string]any{}
+		if o, ok := q.Value("values").(*strictjson.Object); ok {
+			for _, k := range o.Keys {
+				values[k] = o.Value(k)
+			}
+		}
+		text, err := workflow.Render(q.str("name"), values)
+		return text, true, err
+	case "workflow_lint":
+		report := workflow.Lint(q.str("text"), q.Value("factory") == true)
+		out := strictjson.NewObject()
+		out.Set("failures", append([]string{}, report.Failures...))
+		out.Set("warnings", append([]string{}, report.Warnings...))
+		return out, true, nil
+	case "codeowners_cover":
+		out := []any{}
+		for _, path := range toStrings(q.Value("paths")) {
+			out = append(out, doctor.CodeownersCover(q.str("text"), path))
+		}
+		return out, true, nil
+	case "fnmatch":
+		out := []any{}
+		for _, name := range toStrings(q.Value("names")) {
+			out = append(out, pycompat.FnMatch(name, q.str("pattern")))
+		}
+		return out, true, nil
+	case "udiff":
+		return pycompat.UnifiedDiff(pycompat.SplitLinesKeep(q.str("old")), pycompat.SplitLinesKeep(q.str("new")),
+			"a/x", "b/x"), true, nil
+	case "escape":
+		raw, err := hex.DecodeString(q.str("hex"))
+		if err != nil {
+			return nil, true, errors.New("bad hex")
+		}
+		return assess.Escape(string(raw)), true, nil
+	}
+	return nil, false, nil
+}

@@ -10,6 +10,7 @@ from __future__ import annotations
 import atexit
 import json
 import os
+import pty
 import shutil
 import subprocess
 import sys
@@ -27,6 +28,20 @@ TIMEOUT = 60
 NO_GITHUB = "http://127.0.0.1:9"  # nothing listens: a test without a fake reaches no one
 
 _program: list[str] | None = None
+_python: list[str] | None = None
+
+
+def python_program() -> list[str]:
+    """The Python program, built once and started through the test starter."""
+    global _python
+    if _python is None:
+        tmp = tempfile.mkdtemp(prefix="factory-blackbox-")
+        atexit.register(shutil.rmtree, tmp, ignore_errors=True)
+        pyz = Path(tmp) / "factory.pyz"
+        subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "build_pyz.py"), "--out", str(pyz)],
+                       check=True, capture_output=True, timeout=TIMEOUT)
+        _python = [sys.executable, "-I", str(LAUNCHER), str(pyz)]
+    return _python
 
 
 def program() -> list[str]:
@@ -40,12 +55,7 @@ def program() -> list[str]:
                 raise RuntimeError(f"FACTORY_UNDER_TEST is not an executable file: {chosen}")
             _program = [str(path)]
         else:
-            tmp = tempfile.mkdtemp(prefix="factory-blackbox-")
-            atexit.register(shutil.rmtree, tmp, ignore_errors=True)
-            pyz = Path(tmp) / "factory.pyz"
-            subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "build_pyz.py"), "--out", str(pyz)],
-                           check=True, capture_output=True, timeout=TIMEOUT)
-            _program = [sys.executable, "-I", str(LAUNCHER), str(pyz)]
+            _program = python_program()
     return _program
 
 
@@ -129,21 +139,46 @@ class BlackBoxTest(unittest.TestCase):
     def get(self, name: str) -> dict:
         return json.loads((self.work / name).read_text(encoding="utf-8"))
 
-    def factory(self, *args: str, env: dict[str, str] | None = None) -> Result:
-        """Run with a clean environment: the program refuses unknown variables."""
+    def command(self, args: tuple[str, ...], env: dict[str, str] | None,
+                program_: list[str] | None = None) -> tuple[list[str], dict[str, str]]:
+        """A clean environment: the program refuses unknown variables."""
         full = {"PATH": os.environ.get("PATH", os.defpath), "HOME": str(self.home),
                 "TMPDIR": str(self.tmp), "LANG": "C.UTF-8", **(env or {})}
         # `guard` and `fetch` call the tracker: without a redirect, a bug in a
         # test run could reach the real api.github.com.
         calls_out = self.fake is not None or any(c in args for c in ("guard", "fetch", "publish", "proxy"))
-        command = redirectable_program() if calls_out else program()
+        command = program_ or (redirectable_program() if calls_out else program())
         # The Python starter and the probe take the variable out again. The
         # release program refuses it, as any unknown FACTORY_* name.
-        if calls_out or not os.environ.get("FACTORY_UNDER_TEST"):
+        python = command == _python
+        if calls_out or python or not os.environ.get("FACTORY_UNDER_TEST"):
             full["FACTORY_TEST_GITHUB"] = self.fake.url if self.fake is not None else NO_GITHUB
-        proc = subprocess.run([*command, *args], cwd=self.tmp, env=full, stdin=subprocess.DEVNULL,
-                              capture_output=True, encoding="utf-8", timeout=TIMEOUT)
-        return Result(proc.returncode, proc.stdout, proc.stderr)
+        return [*command, *args], full
+
+    def factory(self, *args: str, env: dict[str, str] | None = None, program_: list[str] | None = None,
+                tty: bytes | None = None) -> Result:
+        """Run the program. `tty`: stdin is a terminal and this is typed into it.
+
+        Output that is not UTF-8 shows as surrogates, so a test can still compare it.
+        """
+        command, full = self.command(args, env, program_)
+        read, write = (None, None) if tty is None else pty.openpty()
+        try:
+            proc = subprocess.Popen(command, cwd=self.tmp, env=full, stdin=subprocess.DEVNULL if write is None else write,
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            if read is not None:
+                os.write(read, tty)  # the terminal keeps it until the program reads
+            try:
+                out, err = proc.communicate(timeout=TIMEOUT)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                out, err = proc.communicate()
+                raise AssertionError(f"timeout; stdout:\n{out!r}\nstderr:\n{err!r}") from None
+        finally:
+            for fd in (read, write):
+                if fd is not None:
+                    os.close(fd)
+        return Result(proc.returncode, out.decode("utf-8", "surrogateescape"), err.decode("utf-8", "surrogateescape"))
 
     def assertExit(self, result: Result, code: int) -> None:
         self.assertEqual(result.code, code, f"stdout:\n{result.out}\nstderr:\n{result.err}")
