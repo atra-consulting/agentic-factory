@@ -119,16 +119,20 @@ class Blobs:
         self.runner = runner
         self.build_seconds = float(BUILD_SECONDS)
         self.tmp = Path(tempfile.mkdtemp(prefix="factory-blobs-"))
-        self.env = {"PATH": os.environ.get("PATH", os.defpath), "HOME": str(self.tmp), "GIT_DIR": str(self.tmp / "g"),
-                    "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "LC_ALL": "C",
-                    "GIT_ATTR_NOSYSTEM": "1", "GIT_NO_REPLACE_OBJECTS": "1"}
-        self._git("init", "-q", "--bare", str(self.tmp / "g"))
-        objects = (git_dir(repo) / "objects").resolve()
-        (self.tmp / "g" / "objects" / "info" / "alternates").write_text(f"{objects}\n", encoding="utf-8")
-        #: Every path of the commit, folders included (mode 040000).
-        self.index: dict[str, Entry] = {}
-        #: Every path but the folders, in Git's order.
-        self.entries = self._ls_tree()
+        try:  # `__exit__` does not run when the constructor fails
+            self.env = {"PATH": os.environ.get("PATH", os.defpath), "HOME": str(self.tmp), "GIT_DIR": str(self.tmp / "g"),
+                        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "LC_ALL": "C",
+                        "GIT_ATTR_NOSYSTEM": "1", "GIT_NO_REPLACE_OBJECTS": "1"}
+            self._git("init", "-q", "--bare", str(self.tmp / "g"))
+            objects = (git_dir(repo) / "objects").resolve()
+            (self.tmp / "g" / "objects" / "info" / "alternates").write_text(f"{objects}\n", encoding="utf-8")
+            #: Every path of the commit, folders included (mode 040000).
+            self.index: dict[str, Entry] = {}
+            #: Every path but the folders, in Git's order.
+            self.entries = self._ls_tree()
+        except BaseException:
+            shutil.rmtree(self.tmp, ignore_errors=True)
+            raise
 
     def build_matches(self, names: list[str], matches: Callable[[str], bool]) -> set[str]:
         """The names that `matches` takes, for `build_paths` patterns. Python's `re` can

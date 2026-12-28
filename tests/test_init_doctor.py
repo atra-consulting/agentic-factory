@@ -73,6 +73,14 @@ class BlobsTest(RepoCase):
             self.assertEqual(b.read_text("README.md"), "# App\n")
         self.assertEqual(remote_repo(self.repo), "example-org/app")  # no credentials kept
 
+    def test_a_stopped_listing_leaves_no_temp_folder(self):
+        temp = self.tmp / "temp"
+        temp.mkdir()
+        with mock.patch.object(tempfile, "tempdir", str(temp)), mock.patch.object(repoblob, "MAX_RECORDS", 1):
+            with self.assertRaises(FactoryExit):
+                Blobs(self.repo)
+        self.assertEqual(list(temp.iterdir()), [])
+
     def test_repo_config_and_hooks_do_not_load(self):
         hook = self.repo / ".git" / "hooks" / "post-checkout"
         hook.write_text("#!/bin/sh\ntouch " + str(self.tmp / "pwned") + "\n")
