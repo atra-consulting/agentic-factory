@@ -23,12 +23,17 @@
    "failures": []
   }
  },
- "clean empty build": {
-  "exit": 0,
+ "empty build": {
+  "exit": 3,
   "verdict": {
    "version": 1,
-   "ok": true,
-   "failures": []
+   "ok": false,
+   "failures": [
+    {
+     "check": "build_scope",
+     "detail": "a build result needs a patch that changes a file"
+    }
+   ]
   }
  },
  "spec writes a plan file": {
@@ -333,6 +338,27 @@
    ]
   }
  },
+ "path out of the repo": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "../x: unsafe path"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    },
+    {
+     "check": "build_scope",
+     "detail": "../x: outside build_paths"
+    }
+   ]
+  }
+ },
  "path with invisible": {
   "exit": 3,
   "verdict": {
@@ -355,6 +381,10 @@
     {
      "check": "patch_validation",
      "detail": "src/sub: submodule"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
     }
    ]
   }
@@ -671,6 +701,363 @@
     {
      "check": "patch_only",
      "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "control tab in path": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: control character in path 'package.json\\t.ok'"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "control cr in path": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: control character in path 'package.json\\r.ok'"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "control vt in path": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: control character in path 'package.json\\x0b.ok'"
+    }
+   ]
+  }
+ },
+ "control del in path": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: control character in path 'package.json\\x7f.ok'"
+    }
+   ]
+  }
+ },
+ "control nel in path": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: control character in path 'package.json\\x85.ok'"
+    }
+   ]
+  }
+ },
+ "added with old mode lines": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "src/x: an added file has an old mode"
+    }
+   ]
+  }
+ },
+ "added with old mode 100644": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "src/x: an added file has an old mode"
+    }
+   ]
+  }
+ },
+ "added with index mode": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "src/x: an added file has an old mode"
+    }
+   ]
+  }
+ },
+ "deleted with new mode": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "src/x: a deleted file has a new mode"
+    }
+   ]
+  }
+ },
+ "empty added file": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "executable stays": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "no newline line inside a hunk": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: src/x: a line without a newline is not the last one"
+    }
+   ]
+  }
+ },
+ "no newline line twice": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: line 8: expected a diff header"
+    }
+   ]
+  }
+ },
+ "no newline line before the first line": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: src/x: bad hunk line"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "no newline line after a context line that is not last": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: src/x: a line without a newline is not the last one"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "no newline line before another hunk": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: src/x: a hunk after the end of the file"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "other digit in hunk header": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: src/x: bad hunk header"
+    },
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    }
+   ]
+  }
+ },
+ "quote in header path": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "cannot read the patch: quoted path in 'diff --git a/src/t \"b/src/t\" b/src/t \"b/src/t\"': unusual characters are refused"
+    }
+   ]
+  }
+ },
+ "no newline both sides": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "no newline kept last line": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "no newline new side only": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "no newline old side only": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "join by a mark on a context line": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "src/x: 2 lines after the patch, not 3"
+    }
+   ]
+  }
+ },
+ "join after a line without newline": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_validation",
+     "detail": "src/x: 2 lines after the patch, not 3"
+    }
+   ]
+  }
+ },
+ "very long path": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "patch_only",
+     "detail": "the patch does not apply to a fresh export: "
+    },
+    {
+     "check": "size",
+     "detail": "patch is 600090 bytes; the cap is 500000"
+    }
+   ]
+  }
+ },
+ "tasks moved": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "build_scope",
+     "detail": "openspec/changes/7/tasks.md: approved intent, spec and plan files stay as approved (7.4)"
+    }
+   ]
+  }
+ },
+ "tasks checked off twice": {
+  "exit": 0,
+  "verdict": {
+   "version": 1,
+   "ok": true,
+   "failures": []
+  }
+ },
+ "tasks newline dropped": {
+  "exit": 3,
+  "verdict": {
+   "version": 1,
+   "ok": false,
+   "failures": [
+    {
+     "check": "build_scope",
+     "detail": "openspec/changes/7/tasks.md: approved intent, spec and plan files stay as approved (7.4)"
     }
    ]
   }

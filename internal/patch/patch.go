@@ -35,10 +35,9 @@ var (
 	oldMode     = regexp.MustCompile(`\Aold mode ` + mode + `\z`)
 	changedMode = regexp.MustCompile(`\Anew mode ` + mode + `\z`)
 	index       = regexp.MustCompile(`\Aindex ([0-9a-f]{40})\.\.([0-9a-f]{40})(?: ` + mode + `)?\z`)
-	// Python's `\d` takes every Unicode digit.
-	hunk = regexp.MustCompile(`\A@@ -\p{Nd}+(?:,(\p{Nd}+))? \+\p{Nd}+(?:,(\p{Nd}+))? @@.*\z`)
+	// ASCII digits only: Git ends the file section at any other digit (ADR-0050).
+	hunk = regexp.MustCompile(`\A@@ -[0-9]+(?:,([0-9]+))? \+[0-9]+(?:,([0-9]+))? @@.*\z`)
 	zero = strings.Repeat("0", 40)
-	nd   = unicode.Nd
 )
 
 // count reads a hunk line count. A count that is larger than any patch stays
@@ -49,31 +48,17 @@ func count(digits string) int {
 	}
 	n := 0
 	for _, r := range digits {
-		n = min(n*10+digit(r), 1<<40)
+		n = min(n*10+int(r-'0'), 1<<40)
 	}
 	return n
-}
-
-// digit is the value of a Unicode decimal digit. Each range of ten starts at 0.
-func digit(r rune) int {
-	for _, rng := range nd.R16 {
-		if r >= rune(rng.Lo) && r <= rune(rng.Hi) {
-			return int(r-rune(rng.Lo)) % 10
-		}
-	}
-	for _, rng := range nd.R32 {
-		if r >= rune(rng.Lo) && r <= rune(rng.Hi) {
-			return int(r-rune(rng.Lo)) % 10
-		}
-	}
-	return 0
 }
 
 func fail(format string, a ...any) error { return fmt.Errorf(format, a...) }
 
 func pathFromHeader(line string) (string, error) {
 	rest := line[len("diff --git "):]
-	if strings.HasPrefix(rest, `"`) {
+	// Git reads a `"` as the start of a second, quoted name (ADR-0050).
+	if strings.Contains(rest, `"`) {
 		return "", fail("quoted path in %s: unusual characters are refused", pycompat.Repr(line))
 	}
 	// No renames, so `a/<p> b/<p>` holds the same path twice. Python counts
@@ -86,6 +71,10 @@ func pathFromHeader(line string) (string, error) {
 	p := string(runes[2 : 2+n/2])
 	if rest != "a/"+p+" b/"+p {
 		return "", fail("diff header names two paths: %s", pycompat.Repr(line))
+	}
+	// Git ends a name at a TAB or CR: it would change another file than the one checked (ADR-0049).
+	if strings.ContainsFunc(p, unicode.IsControl) {
+		return "", fail("control character in path %s", pycompat.Repr(p))
 	}
 	return p, nil
 }
@@ -198,13 +187,17 @@ func hunks(lines []string, i int, ch *FileChange) (int, error) {
 	if i >= len(lines) || !strings.HasPrefix(lines[i], "@@ ") {
 		return 0, fail("%s: no hunk", ch.Path)
 	}
+	ended := false // a side of the file has had its last line
 	for i < len(lines) && strings.HasPrefix(lines[i], "@@ ") {
+		if ended {
+			return 0, fail("%s: a hunk after the end of the file", ch.Path)
+		}
 		m := hunk.FindStringSubmatch(lines[i])
 		if m == nil {
 			return 0, fail("%s: bad hunk header", ch.Path)
 		}
 		oldN, newN := count(m[1]), count(m[2])
-		for i++; oldN > 0 || newN > 0; i++ {
+		for i++; oldN > 0 || newN > 0; {
 			if i >= len(lines) {
 				return 0, fail("%s: hunk ends early", ch.Path)
 			}
@@ -219,15 +212,21 @@ func hunks(lines []string, i int, ch *FileChange) (int, error) {
 			case strings.HasPrefix(body, "+"):
 				newN--
 				ch.Added = append(ch.Added, body[1:])
-			case body != noNewline:
+			default:
 				return 0, fail("%s: bad hunk line", ch.Path)
 			}
 			if oldN < 0 || newN < 0 {
 				return 0, fail("%s: hunk counts do not match", ch.Path)
 			}
-		}
-		for i < len(lines) && lines[i] == noNewline {
 			i++
+			// Git joins lines around this mark anywhere else (ADR-0050).
+			if i < len(lines) && lines[i] == noNewline {
+				if (body[0] != '+' && oldN > 0) || (body[0] != '-' && newN > 0) {
+					return 0, fail("%s: a line without a newline is not the last one", ch.Path)
+				}
+				ended = true
+				i++
+			}
 		}
 	}
 	return i, nil

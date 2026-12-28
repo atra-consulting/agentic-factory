@@ -316,6 +316,117 @@ class PublishTest(test_guard.GuardFixture):
         self.assertNotIn(GIT, result.err)
         self.assertEqual((self.writes_now(), self.head()), ([], head))
 
+    # --- ADR-0049: the commit holds what the parsed patch says -----------------------
+
+    def build_run(self, tasks: str = "- [ ] Save\n") -> str:
+        """A ticket up to the build run. The build may change `app.py`."""
+        self.project(test_guard.slice_config() | {"build_paths": ["^app\\.py$", "^src/"]})
+        self.intent_run()
+        self.start("78")
+        self.agent({"version": 1, "kind": "spec", "change": "7"},
+                   jobfiles.adds({f"{CH}/.openspec.yaml": "schema: spec-driven\n", f"{CH}/proposal.md": "# P\n"}))
+        self.assertExit(self.publish(), 0)
+        self.person(1001, "plan")
+        self.start("79")
+        self.agent({"version": 1, "kind": "plan", "change": "7"}, jobfiles.adds({f"{CH}/tasks.md": tasks}))
+        self.assertExit(self.publish(), 0)
+        self.person(1002, "build")
+        self.assertEqual(self.start("80")["phase"], "build")
+        return self.head()
+
+    def assert_commit_refused(self, patch: bytes) -> None:
+        head = self.build_run()
+        self.agent({"version": 1, "kind": "build"}, patch)
+        self.assertExit(self.factory("--repo", str(self.repo), "check", "--workdir", str(self.work)), 0)
+        result = self.publish()
+        self.assertExit(result, 3)
+        self.assertIn("factory: the commit does not match the patch: app.py\n", result.err)
+        self.assertEqual((self.writes_now(), self.head()), ([], head))
+
+    def app_patch(self, header: str, new: str) -> bytes:
+        return (f"diff --git a/app.py b/app.py\n{header}--- a/app.py\n+++ b/app.py\n@@ -1 +1 @@\n"
+                f"-print('hi')\n+{new}\n").encode()
+
+    def test_a_checked_off_task_is_published(self):
+        # Publish reads the file as Git writes it, as check does (ADR-0052).
+        self.build_run()
+        tasks = f"{CH}/tasks.md"
+        patch = (f"diff --git a/{tasks} b/{tasks}\nindex {'1' * 40}..{'2' * 40} 100644\n--- a/{tasks}\n"
+                 f"+++ b/{tasks}\n@@ -1 +1 @@\n-- [ ] Save\n+- [x] Save\n").encode()
+        self.agent({"version": 1, "kind": "build"}, patch)
+        self.assertExit(self.publish(), 0)
+
+    def test_the_rules_judge_the_commit_not_a_converted_copy(self):
+        # `text=auto` turns CRLF into LF in the check's export. The commit keeps the CR, so Git
+        # applies the hunk elsewhere and joins two tasks (ADR-0051, ADR-0052).
+        self.main_with({".gitattributes": "* text=auto\n"})
+        head = self.build_run("- [ ] run\n- [ ] commit\n- [ ] review\n- [ ] run\r\n- [ ] commit")
+        tasks = f"{CH}/tasks.md"
+        patch = (f"diff --git a/{tasks} b/{tasks}\nindex {'1' * 40}..{'2' * 40} 100644\n--- a/{tasks}\n"
+                 f"+++ b/{tasks}\n@@ -4,2 +4,2 @@\n-- [ ] run\n+- [x] run\n - [ ] commit\n"
+                 "\\ No newline at end of file\n").encode()
+        self.agent({"version": 1, "kind": "build"}, patch)
+        result = self.publish()
+        self.assertExit(result, 3)
+        self.assertIn(f"check failed: patch_validation: {tasks}: 4 lines after the patch, not 5", result.err)
+        self.assertEqual((self.writes_now(), self.head()), ([], head))
+
+    def main_with(self, files: dict) -> None:
+        """Add a commit with `files` to main, before the first run."""
+        source = self.tmp / "source"
+        self.git(source, "checkout", "-q", "-B", "more", self.base)
+        for rel, text in files.items():
+            jobfiles.write(source, rel, text)
+        self.base = self.commit(source, "more")
+        self.git(source, "push", "-q", "-f", str(self.remote), f"{self.base}:refs/heads/main")
+
+    def test_a_folder_and_a_file_may_swap(self):
+        # `cat-file` names a folder as a tree: that is no file, not lines to count.
+        self.main_with({"src/d/x": "a\n", "src/f": "a\n"})
+        self.build_run()
+
+        def new(path):
+            return f"diff --git a/{path} b/{path}\nnew file mode 100644\n--- /dev/null\n+++ b/{path}\n@@ -0,0 +1 @@\n+b\n"
+
+        def gone(path):
+            return (f"diff --git a/{path} b/{path}\ndeleted file mode 100644\n--- a/{path}\n+++ /dev/null\n"
+                    "@@ -1 +0,0 @@\n-a\n")
+
+        self.agent({"version": 1, "kind": "build"}, (new("src/d") + gone("src/d/x") + gone("src/f") + new("src/f/x")).encode())
+        self.assertExit(self.publish(), 0)
+
+    def test_a_claimed_executable_mode_is_refused(self):
+        # The check sees 100755 to 100755. Git adds the executable bit to a 100644 file.
+        self.assert_commit_refused(self.app_patch("old mode 100755\nnew mode 100755\n", "print(2)"))
+
+    def test_a_patch_that_changes_nothing_is_refused(self):
+        self.assert_commit_refused(self.app_patch(f"index {'1' * 40}..{'1' * 40} 100644\n", "print('hi')"))
+
+    def test_a_quote_in_a_header_path_is_not_pushed(self):
+        # Without hunks Git takes the shorter name after the quote. The parser refuses it (ADR-0050).
+        head = self.build_run()
+        self.agent({"version": 1, "kind": "build"},
+                   b'diff --git a/src/t "b/src/t" b/src/t "b/src/t"\nnew file mode 100644\n')
+        result = self.publish()
+        self.assertExit(result, 3)
+        self.assertIn("quoted path in ", result.err)
+        self.assertEqual((self.writes_now(), self.head()), ([], head))
+
+    def test_an_empty_build_is_refused(self):
+        head = self.build_run()
+        self.agent({"version": 1, "kind": "build"})
+        result = self.publish()
+        self.assertExit(result, 3)
+        self.assertIn("factory publish: check failed: build_scope: a build result needs a patch", result.err)
+        self.assertEqual((self.writes_now(), self.head()), ([], head))
+
+    def test_a_build_that_edits_and_deletes_is_published(self):
+        self.build_run()
+        self.agent({"version": 1, "kind": "build"}, jobfiles.make_patch(
+            lambda root: ((root / "app.py").unlink(), jobfiles.write(root, "src/a b.py", ""),
+                          jobfiles.write(root, "src/new.py", "x\n")), base={"app.py": "print('hi')\n"}))
+        self.assertExit(self.publish(), 0)
+
     def test_missing_outputs(self):
         self.start()
         self.agent(READY)

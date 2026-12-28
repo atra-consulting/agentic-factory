@@ -261,7 +261,7 @@ func (r Run) Do() (int, error) {
 		if err != nil {
 			return false, err
 		}
-		if reason := git.Apply(patchPath, false); reason != "" {
+		if reason := git.Apply(patchPath); reason != "" {
 			return false, exits.Fail(exits.CheckFailed, "the patch does not apply: %s", reason)
 		}
 		return tries(argv, filepath.Join(dir, "export"), env, budget, logPath, r.Log)

@@ -15,6 +15,7 @@ spec. The next guard run verifies Gate 2 (auto-pass). Test runs and tags
 
 from __future__ import annotations
 
+import dataclasses
 import re
 import time
 from pathlib import Path
@@ -23,6 +24,7 @@ from typing import Any, Callable, Mapping
 from factory import (agent, check, config, effects, envcheck, export, guard, guard_cmd, intake, jsonio, markers,
                      runfiles, snapshot, trackers)
 from factory.exits import Exit, FactoryExit
+from factory.patch import FileChange, parse
 
 REVIEW_STATE = {"spec": "spec_review", "plan": "plan_review", "build": "code_review"}
 STATUS_TEXT = "factory checks and tests passed"  # publish runs only after the test job passed (11.4)
@@ -61,6 +63,17 @@ def items_text(result: dict) -> str:
     return "\n".join(lines)
 
 
+def commit_differs(changes: list[FileChange], commit: set[tuple[str, str, str, str]]) -> list[str]:
+    """The paths where a commit and the parsed patch differ in change kind or mode (ADR-0049)."""
+    none = "000000"
+    want = set()
+    for ch in changes:
+        old = none if ch.status == "added" else ch.old_mode
+        new = none if ch.status == "deleted" else ch.new_mode
+        want.add((ch.status[0].upper(), str(old), str(new), ch.path))
+    return sorted({row[3] for row in want ^ commit})
+
+
 def _round(snap: guard.Snapshot, phase: str, bot: str) -> int:
     n = 0
     for c in snap.comments:
@@ -72,6 +85,13 @@ def _round(snap: guard.Snapshot, phase: str, bot: str) -> int:
             if m is not None and m.kind == "questions" and m.get("phase") == phase:
                 n += 1
     return n + 1
+
+
+def _refuse(rep: check.Report, log: Callable[[str], None]) -> None:
+    if rep.failures:
+        for f in rep.failures[:10]:
+            log(f"check failed: {f['check']}: {f['detail']}")
+        raise FactoryExit(Exit.CHECK_FAILED, f"{len(rep.failures)} check(s) failed at publish")
 
 
 def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
@@ -124,15 +144,14 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
     # Every 12.8 row again, with this step's own secrets in the scan.
     secrets = tuple(v for k, v in environ.items() if k in envcheck.FACTORY_SECRETS and v)
     base_tar = indir / "base.tar" if phase != "intent" else None
-    apply_err = check.apply_error(base_tar, outdir / "patch", workdir) if patch and base_tar else None
-    rep = check.evaluate(check.Inputs(cfg, gdoc, ticket, comments, patch, result,
+    apply_err, applied = (check.apply_patch(base_tar, outdir / "patch", workdir) if patch and base_tar
+                          else (None, {}))
+    checked = check.Inputs(cfg, gdoc, ticket, comments, patch, result,
                                       jsonio.load_file(outdir / "harness.json") if (outdir / "harness.json").is_file()
                                       else None, export.read_files(base_tar) if base_tar else {}, apply_err, secrets,
-                                      base_skipped=export.skipped_names(base_tar) if base_tar else ()))
-    if rep.failures:
-        for f in rep.failures[:10]:
-            log(f"check failed: {f['check']}: {f['detail']}")
-        raise FactoryExit(Exit.CHECK_FAILED, f"{len(rep.failures)} check(s) failed at publish")
+                                      base_skipped=export.skipped_names(base_tar) if base_tar else (),
+                                      applied=applied)
+    _refuse(check.evaluate(checked), log)
 
     bot = str(cfg["tracker"]["bot_account_id"])
     base_fields = {"key": key, "phase": phase, "run": run_id, "runkey": gdoc["runkey"]}
@@ -156,6 +175,14 @@ def run(cfg_raw: Any, repo: Path, workdir: Path, environ: Mapping[str, str],
     message = f"factory: {phase} for ticket {key}\n\nRun {run_id}, run key {gdoc['runkey']}.\n"
     sha = src.repo.commit_patch(parent, patch, message, at=int(now()))
     commit = src.repo.commit(sha)
+    if differs := commit_differs(parse(patch), src.repo.changes(sha)):
+        raise FactoryExit(Exit.CHECK_FAILED, "the commit does not match the patch: " + ", ".join(differs[:5]))
+    # The rows again, on the files as this commit holds them: the check's export can
+    # convert line ends, so Git can apply a hunk elsewhere there (ADR-0051, ADR-0052).
+    paths_ = check.compared(parse(patch))
+    before, after = src.repo.blobs(parent, paths_), src.repo.blobs(sha, paths_)
+    real = dataclasses.replace(checked, apply_error=None, applied={p: (before[p], after[p]) for p in paths_})
+    _refuse(check.evaluate(real), log)
     fields = dict(base_fields)
     if phase in ("spec", "plan"):
         if commit.changed or not commit.added:

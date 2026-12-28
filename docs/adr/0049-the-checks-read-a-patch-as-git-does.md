@@ -1,9 +1,10 @@
 # ADR-0049: The Checks Read a Patch as Git Does
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-26
 - **Design source:** `docs/factory/00-index.md`, section 12.8
 - **First slice:** yes
+- **Changed by:** ADR-0050: adds parser rules.
 - **Approved by:** Karsten Silz, 2026-12-26
 
 ## Context

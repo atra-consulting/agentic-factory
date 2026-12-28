@@ -1,0 +1,77 @@
+{
+  "meta": {
+    "schema_version": "1.3",
+    "skill": "bpf-review",
+    "skill_version": "1.10.0",
+    "command": "/bpf-review",
+    "mode": "embedded",
+    "task_key": "gh-95-patch-as-git",
+    "branch": "gh-95-patch-as-git",
+    "repo": "git@github.com:atra-consulting/ksilz-atra-agent-factory.git",
+    "repo_source": "remote",
+    "started_at": "2026-12-27T17:08:58Z",
+    "ended_at": "2026-12-27T17:08:58Z",
+    "audience": "technical",
+    "audience_source": "global",
+    "git_user": "redacted",
+    "git_user_source": "user.email",
+    "unattended": false,
+    "parent_profile": "docs/profiles/plan-and-do/PROFILE-GH-95-PATCH-AS-GIT-20261227T074644Z.json"
+  },
+  "reads": [],
+  "dispatches": [
+    {
+      "step": "5.1",
+      "slice": null,
+      "agent": "parity-reviewer",
+      "model": "sonnet",
+      "subagent_tokens": 105313,
+      "duration_s": null,
+      "verdict": "PASS",
+      "attempt": 1,
+      "escalated_from": null
+    },
+    {
+      "step": "5.1",
+      "slice": null,
+      "agent": "security-reviewer",
+      "model": "opus",
+      "subagent_tokens": 87183,
+      "duration_s": null,
+      "verdict": "FAIL",
+      "attempt": 1,
+      "escalated_from": null
+    }
+  ],
+  "checkpoints": [],
+  "steps": [],
+  "tests": [],
+  "review": {
+    "rounds": 1,
+    "findings": [
+      {
+        "round": 1,
+        "critical": 2,
+        "warning": 1,
+        "suggestion": 2
+      }
+    ],
+    "fix_cycles": 0,
+    "escalations": 0
+  },
+  "tickets": [],
+  "children": [],
+  "totals": {
+    "reference_lines_loaded": 0,
+    "unique_reference_lines": 0,
+    "repeat_ratio": 0,
+    "target_project_lines_loaded": 0,
+    "total_lines_loaded": 0,
+    "dispatches": 2,
+    "subagent_tokens": 192496,
+    "orchestrator_reads": 0,
+    "checkpoints": 0,
+    "wall_clock_s": 0,
+    "blocked": false
+  }
+}

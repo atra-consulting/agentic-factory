@@ -95,7 +95,12 @@ Ticket #40. Both programs give the same verdict, markers, writes and exit codes 
 - `run-tests` in Go starts the first executable file of that name on `PATH`. Python tries the next entry when the start fails. A NUL in `test_command` gives 6 in Go and 1 in Python.
 - The words after `cannot start <program>:` in `out/test.log` differ.
 - Both programs print agent text, such as an unknown key of `out/result.json`, to the log without escaping control characters.
-- ADR-0049 (approved, not built) lists three gaps in the patch checks that both programs have.
+- ADR-0049 is built in both programs (GH-95). `check` refuses control characters in a path, an old mode on an added file, a new mode on a deleted file and a `build` result with an empty patch. `publish` compares its commit with the parsed patch before the push.
+- `check` still passes a changed file that claims `old mode 100755` but is `100644`. `publish` refuses it, after `run-tests` applied it.
+- ADR-0050 is built in both programs (GH-95). The parser refuses a `\ No newline` line out of place, a non-ASCII digit in a hunk header and a `"` in a `diff --git` path.
+- ADR-0051 and ADR-0052 are built in both programs (GH-95). `check` and `publish` apply the patch in a scratch export. Each file must keep every line, and a checked-off task must keep its place. `publish` runs the rows a second time on its own commit, before the push.
+- Open, in both programs: with a `text` rule in `.gitattributes`, the export of `check` and `run-tests` turns CRLF into LF. So `run-tests` can test other content than `publish` commits. `publish` judges its own commit.
+- Open, in both programs: a hunk count of thousands of digits crashes Python. The parser takes an `old mode` line without a `new mode` line. Both fail closed or are refused by `publish`.
 
 ## Agent and Model Proxy
 
@@ -135,7 +140,7 @@ Ticket #39. Both programs give the same patch, result, harness record, command a
 | Python 3.13 | 15.1 |
 | Go 1.27, `golang.org/x/text` v0.45.0 | 17.0 |
 
-NFKC, case folding and "is whitespace" can differ for characters added after Python's version. This affects ticket keys, labels and paths only if they use such a new character.
+NFKC, case folding, "is whitespace" and "is printable" (quoted text in messages) can differ for characters added after Python's version. This affects ticket keys, labels and paths only if they use such a new character.
 
 ## Python Core Changes
 

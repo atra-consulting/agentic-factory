@@ -24,9 +24,11 @@ import (
 	checks "github.com/atra-consulting/ksilz-atra-agent-factory/internal/check"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/effects"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/exits"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/gitrepo"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/guard"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/intake"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/markers"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/patch"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/roles"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/runfiles"
@@ -61,6 +63,7 @@ type Run struct {
 
 // publication is a Run with its inputs.
 type publication struct {
+	checked checks.Inputs // what verify judged
 	Run
 	src                   snapshot.Sources
 	guard, ticket, result *object
@@ -139,6 +142,36 @@ func itemsText(result *object) string {
 		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+// commitDiffers are the paths where a commit and the parsed patch differ in
+// change kind or mode (ADR-0049).
+func commitDiffers(changes []patch.FileChange, commit []gitrepo.Change) []string {
+	const none = "000000"
+	// +1: only in the patch. -1: only in the commit. A path is in each once.
+	rows := map[gitrepo.Change]int{}
+	for _, ch := range changes {
+		row := gitrepo.Change{Status: strings.ToUpper(ch.Status[:1]), OldMode: ch.OldMode, NewMode: ch.NewMode,
+			Path: ch.Path}
+		if ch.Status == "added" {
+			row.OldMode = none
+		}
+		if ch.Status == "deleted" {
+			row.NewMode = none
+		}
+		rows[row]++
+	}
+	for _, row := range commit {
+		rows[row]--
+	}
+	var out []string
+	for row, n := range rows {
+		if n != 0 {
+			out = append(out, row.Path)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 // round is the number of this round of questions in the phase.
@@ -266,13 +299,21 @@ func (p *publication) verify(patch []byte) error {
 			if err != nil {
 				return err
 			}
-			in.ApplyError = git.Apply(filepath.Join(p.Workdir, "out", "patch"), true)
+			if in.ApplyError, in.Applied, err = checks.ApplyPatch(git, filepath.Join(p.Workdir, "out", "patch"), patch); err != nil {
+				return err
+			}
 		}
 		var err error
 		if in.BaseFiles, in.BaseSkipped, err = checks.ReadBase(base); err != nil {
 			return err
 		}
 	}
+	p.checked = in
+	return p.refuse(in)
+}
+
+// refuse fails if a row fails.
+func (p *publication) refuse(in checks.Inputs) error {
 	failures, err := checks.Evaluate(in)
 	if err != nil {
 		return err
@@ -364,6 +405,45 @@ func (p *publication) commit(parent string, patch []byte, message string) (guard
 	return commit, err
 }
 
+// holds runs the rows again, on the files as this commit holds them: the check's
+// export can convert line ends, so Git can apply a hunk elsewhere there
+// (ADR-0051, ADR-0052).
+func (p *publication) holds(parent, sha string, data []byte) error {
+	changes, err := patch.Parse(data)
+	if err != nil {
+		return exits.Fail(exits.CheckFailed, "cannot read the patch: %s", err)
+	}
+	paths := checks.Compared(changes)
+	before, err := p.src.Repo.Blobs(parent, paths)
+	if err != nil {
+		return err
+	}
+	after, err := p.src.Repo.Blobs(sha, paths)
+	if err != nil {
+		return err
+	}
+	in := p.checked
+	in.ApplyError, in.Applied = "", checks.Pairs(paths, before, after)
+	return p.refuse(in)
+}
+
+// matches fails if the commit holds other paths or modes than the patch says.
+func (p *publication) matches(sha string, data []byte) error {
+	changes, err := patch.Parse(data)
+	if err != nil {
+		return exits.Fail(exits.CheckFailed, "cannot read the patch: %s", err)
+	}
+	made, err := p.src.Repo.Changes(sha)
+	if err != nil {
+		return err
+	}
+	if differs := commitDiffers(changes, made); len(differs) > 0 {
+		return exits.Fail(exits.CheckFailed, "the commit does not match the patch: %s",
+			strings.Join(differs[:min(5, len(differs))], ", "))
+	}
+	return nil
+}
+
 func (p *publication) filesHash(commit guard.Commit, problem string) (string, error) {
 	digest, ok, err := p.src.Repo.FilesHash(commit.SHA, commit.Added)
 	if err == nil && !ok {
@@ -391,6 +471,12 @@ func (p *publication) deliverable(snap *guard.Snapshot, patch []byte, text strin
 	commit, err := p.commit(parent, patch,
 		"factory: "+p.phase+" for ticket "+p.key+"\n\nRun "+p.runID+", run key "+p.runkey+".\n")
 	if err != nil {
+		return err
+	}
+	if err := p.matches(commit.SHA, patch); err != nil {
+		return err
+	}
+	if err := p.holds(parent, commit.SHA, patch); err != nil {
 		return err
 	}
 	var more []markers.Field
