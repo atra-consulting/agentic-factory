@@ -333,6 +333,11 @@ class AskTest(InitCase):
         self.assertExit(result, 1)
         self.assertEqual(list((self.home / ".factory").glob("drafts/*.json")), [])
 
+    def test_an_answer_that_is_not_utf8_crashes(self):
+        result = self.init(tty=repos.answers((8, "make caf\udce9")))
+        self.assertExit(result, 1)
+        self.assertEqual(list((self.home / ".factory").glob("drafts/*.json")), [])
+
     def test_the_draft_name_follows_links(self):
         link, inner = self.tmp / "link", self.tmp / "inner"
         os.symlink(self.repo, link)

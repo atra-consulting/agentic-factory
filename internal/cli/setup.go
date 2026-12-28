@@ -8,9 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os/signal"
 	"os/user"
 	"regexp"
 	"strings"
+	"syscall"
+	"unicode/utf8"
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/doctor"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/exits"
@@ -72,6 +75,10 @@ func (j *job) ask(stdout io.Writer) func(string) (string, error) {
 		if err != nil && !errors.Is(err, io.EOF) {
 			return "", err
 		}
+		// Python fails to read or to hash such a line. Never write U+FFFD for it.
+		if !utf8.ValidString(line) {
+			return "", errors.New("the answer is not UTF-8")
+		}
 		return line, nil
 	}
 }
@@ -95,6 +102,7 @@ func (j *job) init(p parsed, stdout io.Writer) (int, error) {
 		return 0, err
 	}
 	if apply {
+		signal.Ignore(syscall.SIGPIPE)
 		return 0, command.Apply(hash)
 	}
 	return 0, command.Ask(j.ask(stdout))

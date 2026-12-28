@@ -78,6 +78,17 @@ func TestLocalChecksPassAndHostChecksFail(t *testing.T) {
 	}
 }
 
+type closed struct{}
+
+func (closed) Write([]byte) (int, error) { return 0, os.ErrClosed }
+
+func TestLostOutputIsACrash(t *testing.T) {
+	r := ready(t)
+	if code, err := doctor.Run(r.Dir, r.Env, closed{}); code != 1 || err == nil {
+		t.Errorf("code %d %v", code, err)
+	}
+}
+
 func TestFindsProblems(t *testing.T) {
 	r := ready(t)
 	r.Write(map[string]string{".github/CODEOWNERS": "/src/ @owner\n",

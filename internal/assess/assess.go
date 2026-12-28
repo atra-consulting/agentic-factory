@@ -85,8 +85,22 @@ func isCI(path string) bool {
 
 func base(path string) string { return path[strings.LastIndexByte(path, '/')+1:] }
 
-// buildPatterns compiles the build paths. A pattern that Go cannot compile
-// ends the run: it must not silently match nothing.
+// lookaround opens a group that Python reads and RE2 does not.
+var lookaround = regexp.MustCompile(`\(\?<?[=!]`)
+
+// pythonReads guesses whether only the lookarounds stop RE2.
+func pythonReads(p string) bool {
+	if !lookaround.MatchString(p) {
+		return false
+	}
+	_, err := regexp.Compile(lookaround.ReplaceAllString(p, "(?:"))
+	return err == nil
+}
+
+// buildPatterns compiles the build paths. A pattern that Go cannot compile ends
+// the run, as it does in Python. A lookaround is the exception: Python reads it,
+// and `doctor` then reports the schema problem. A build path only drives a
+// `gap`, never a blocker.
 func buildPatterns(v any) []func(string) bool {
 	var out []func(string) bool
 	for _, item := range config.Iterate(v) {
@@ -100,6 +114,9 @@ func buildPatterns(v any) []func(string) bool {
 		}
 		rx, err := regexp.Compile("(?i)" + dotless.Replace(p))
 		if err != nil {
+			if pythonReads(p) {
+				continue
+			}
 			panic(config.PyError("re.error"))
 		}
 		out = append(out, func(s string) bool { return rx.MatchString(dotless.Replace(s)) })

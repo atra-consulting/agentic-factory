@@ -114,8 +114,20 @@ Go differs only here, and there it refuses or is safer:
 | `init` with an empty or relative `HOME` | writes the draft under `/` or the work folder | exit 2 |
 | Planted link at the draft's temp name | writes through it | writes a fresh temp file |
 | `python3 -I` under a locale that refuses a byte that is not UTF-8 | exit 1 when it prints the path | prints the bytes |
+| `doctor` with a config key `\udc80` to `\udcff`, under a locale that takes the byte | prints the byte | exit 1 |
+| Answer that is not UTF-8, under a locale that takes the bytes | asks again when the pattern refuses it | exit 1 |
+| `build_paths` regex in `doctor` that only one side reads, other than a lookaround (backreference, possessive, `\Z`, `\z`, `\pL`) | exit 3 or 1 | exit 1 or 3 |
+| `build_paths` regex over 1,000 characters that RE2 cannot compile, in `doctor` | exit 3 | exit 1 |
+| `TMPDIR` that is not a folder | uses another temp folder | exit 1 |
+| JSON nested deeper than about 1,000 levels, or 500 in `.claude/settings.json` | exit 1 | reads it |
+| `Infinity` in a hand-made draft | keeps it | writes `NaN`; exit 2 |
+| `--` after `init` or `doctor`, `-hx`, or a value that starts with `-` and holds a space | refuses, prints help, takes the value | the other way around |
+| A file extension with `Σ` after U+02B0 or U+037A | writes `σ` | writes `ς`; another draft hash |
+| Standard input closed | exit 1 | exit 4: needs a terminal |
+| Standard output cannot be written | exit 120 or 1 | exit 1; `init --apply` still writes every file |
+| Ctrl-C at a question | removes the temporary Git folder | leaves it, with no secret in it |
 
-- A committed `build_paths` pattern outside the subset is compiled with RE2 alone. If that fails, both programs crash.
+- A committed `build_paths` pattern outside the subset is compiled with RE2 alone. If that fails on a lookaround, `doctor` leaves the pattern out. It only drives a `gap`, and the schema row already fails. Any other pattern that does not compile crashes the program, as in Python.
 - The templates and definition-of-done files of the Go program are copies in `internal/shipped/files/`, written by `scripts/export_shipped.py`.
 - `difflib` and `fnmatch` are ported into `internal/pycompat`.
 

@@ -518,8 +518,10 @@ func (c Command) propose(answered any, blobs *repoblob.Blobs) (p proposal, err e
 		if p.files[i].base, err = fileSHA(target); err != nil {
 			return p, err
 		}
-		// Python encodes each file before it hashes it, and fails on text that
-		// is not UTF-8.
+	}
+	// Python encodes each file before it hashes it, and fails on text that is
+	// not UTF-8. It does so after it has checked every target.
+	for _, f := range p.files {
 		if !utf8.ValidString(f.content) {
 			return p, fmt.Errorf("%s would hold text that is not UTF-8", f.rel)
 		}
@@ -677,20 +679,25 @@ func (c Command) Ask(ask func(prompt string) (string, error)) error {
 	if err != nil {
 		return err
 	}
-	io.WriteString(c.Out, assess.Report(p.findings))
+	if _, err := io.WriteString(c.Out, assess.Report(p.findings)); err != nil {
+		return err
+	}
 	changes, err := c.diff(p)
 	if err != nil {
 		return err
 	}
-	io.WriteString(c.Out, changes)
+	if _, err := io.WriteString(c.Out, changes); err != nil {
+		return err
+	}
 	if err := c.saveDraft(answered, p); err != nil {
 		return err
 	}
-	fmt.Fprintf(c.Out, "\nReview the diff, then run: factory init --apply %s\n", p.hash())
+	next := "\nReview the diff, then run: factory init --apply " + p.hash() + "\n"
 	if left := nullPaths(answered, nil); len(left) > 0 {
-		fmt.Fprintf(c.Out, "Not known yet (%d): %s. Rerun init later.\n", len(left), strings.Join(left, ", "))
+		next += fmt.Sprintf("Not known yet (%d): %s. Rerun init later.\n", len(left), strings.Join(left, ", "))
 	}
-	return nil
+	_, err = io.WriteString(c.Out, next)
+	return err
 }
 
 // Apply writes the files of the draft that hash names.
@@ -740,15 +747,22 @@ func (c Command) Apply(hash string) error {
 	if p.hash() != hash {
 		return refused("a target file or the scan changed since the draft; run factory init again")
 	}
+	// Lost output is an error, but never a reason to leave the repo half written.
+	var lost error
+	say := func(line string) {
+		if _, err := io.WriteString(c.Out, line); err != nil && lost == nil {
+			lost = err
+		}
+	}
 	for _, f := range p.sorted() {
 		if err := writeNew(c.Repo, f.rel, f.content); err != nil {
 			return err
 		}
-		fmt.Fprintf(c.Out, "wrote %s\n", f.rel)
+		say("wrote " + f.rel + "\n")
 	}
 	if err := os.Remove(path); err != nil {
 		return err
 	}
-	_, err = io.WriteString(c.Out, "Open a PR with these files. Set `enabled: true` by hand once no blocker is left.\n")
-	return err
+	say("Open a PR with these files. Set `enabled: true` by hand once no blocker is left.\n")
+	return lost
 }

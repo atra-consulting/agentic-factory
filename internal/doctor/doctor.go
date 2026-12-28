@@ -8,10 +8,12 @@
 package doctor
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/assess"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/config"
@@ -261,8 +263,15 @@ func Run(repo string, environ map[string]string, out io.Writer) (int, error) {
 	if err != nil {
 		return exits.Crash, err
 	}
+	var text strings.Builder
 	failed := 0
 	for _, r := range results {
+		// Python prints the rows before it fails on a lone surrogate from a
+		// config key.
+		if !utf8.ValidString(r.Detail) {
+			io.WriteString(out, text.String())
+			return exits.Crash, errors.New("a result holds text that is not UTF-8")
+		}
 		mark, detail := "ok  ", ""
 		if !r.OK {
 			mark = "FAIL"
@@ -271,12 +280,17 @@ func Run(repo string, environ map[string]string, out io.Writer) (int, error) {
 		if r.Detail != "" {
 			detail = ": " + r.Detail
 		}
-		fmt.Fprintf(out, "%s  %s%s\n", mark, r.Check, detail)
+		fmt.Fprintf(&text, "%s  %s%s\n", mark, r.Check, detail)
 	}
+	code := 0
 	if failed > 0 {
-		fmt.Fprintf(out, "%d check(s) failed.\n", failed)
-		return exits.CheckFailed, nil
+		code = exits.CheckFailed
+		fmt.Fprintf(&text, "%d check(s) failed.\n", failed)
+	} else {
+		text.WriteString("All checks passed.\n")
 	}
-	fmt.Fprintln(out, "All checks passed.")
-	return 0, nil
+	if _, err := io.WriteString(out, text.String()); err != nil {
+		return exits.Crash, err
+	}
+	return code, nil
 }

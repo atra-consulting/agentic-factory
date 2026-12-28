@@ -118,6 +118,37 @@ class DoctorTest(BlackBoxTest):
         self.assertNotIn("no assessment blocker (13.6)", rows)
         self.assertEqual(rows["init completed (13.8)"], (False, "init block"))
 
+    def test_a_build_path_outside_the_shared_subset_is_reported(self):
+        cfg = slice_config()
+        cfg["build_paths"] = ["^src/(?!x)", "^tests/"]
+        self.ready(cfg)
+        rows = self.rows()
+        self.assertFalse(rows["config schema"][0])
+        self.assertIn("build_paths", rows["config schema"][1])
+        self.assertIn("no assessment blocker (13.6)", rows)
+
+    def test_a_build_path_nobody_can_read_crashes(self):
+        cfg = slice_config()
+        cfg["build_paths"] = ["src/**"]
+        self.ready(cfg)
+        self.assertExit(self.doctor(), 1)
+
+    def test_a_lone_surrogate_in_a_printed_key_crashes(self):
+        cfg = slice_config()
+        cfg["\ud800"] = 1
+        self.ready(cfg)
+        self.assertExit(self.doctor(), 1)
+
+    def test_rows_before_a_lone_surrogate_are_printed(self):
+        cfg = slice_config()
+        cfg.update({f"aaa{n}": 1 for n in range(6)})
+        cfg["\ud800"] = None
+        self.ready(cfg)
+        result = self.doctor()
+        self.assertExit(result, 1)
+        self.assertIn("config schema", result.out)
+        self.assertNotIn("init completed", result.out)
+
     def test_shapes_that_crash(self):
         for name, text in (("a list", "[]"), ("a number", "1"), ("tracker text", '{"tracker": "x"}'),
                            ("bad regex", '{"build_paths": ["("]}')):

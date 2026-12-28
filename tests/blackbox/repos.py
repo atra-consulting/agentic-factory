@@ -34,7 +34,7 @@ def answers(*replace: tuple[int, str]) -> bytes:
     lines = list(ANSWERS)
     for index, value in replace:
         lines[index] = value
-    return "".join(f"{line}\n" for line in lines).encode()
+    return "".join(f"{line}\n" for line in lines).encode("utf-8", "surrogateescape")
 
 
 def git(repo: Path, *args: str, data: bytes | None = None) -> bytes:

@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -335,5 +336,46 @@ func TestExistingConfigAsksOnlyNulls(t *testing.T) {
 	}
 	if len(asked) != 1 || !strings.Contains(asked[0], "Which model?") {
 		t.Errorf("asked: %q", asked)
+	}
+}
+
+type closed struct{}
+
+func (closed) Write([]byte) (int, error) { return 0, os.ErrClosed }
+
+func TestLostOutputIsNoSuccess(t *testing.T) {
+	r := repotest.New(t)
+	c, _ := command(t, r)
+	c.Out = closed{}
+	if err := c.Ask(answer); err == nil {
+		t.Error("ask: no error")
+	}
+	if err := c.Scan(); err == nil {
+		t.Error("scan: no error")
+	}
+	if drafts, _ := filepath.Glob(c.Home + "/.factory/drafts/*.json"); len(drafts) > 0 {
+		t.Error("a draft was kept for output nobody saw")
+	}
+}
+
+// A lost output line must not leave the repo half written.
+func TestApplyWritesEveryFileWhenOutputIsLost(t *testing.T) {
+	r := repotest.New(t)
+	c, out := command(t, r)
+	if err := c.Ask(answer); err != nil {
+		t.Fatal(err)
+	}
+	hash := regexp.MustCompile(`--apply ([0-9a-f]{16})`).FindStringSubmatch(out.String())[1]
+	c.Out = closed{}
+	if err := c.Apply(hash); err == nil {
+		t.Error("no error")
+	}
+	for _, rel := range []string{".factory/config.json", ".factory/dod/test.md"} {
+		if _, err := os.Stat(filepath.Join(r.Dir, rel)); err != nil {
+			t.Error(err)
+		}
+	}
+	if drafts, _ := filepath.Glob(c.Home + "/.factory/drafts/*.json"); len(drafts) > 0 {
+		t.Error("the draft is still there")
 	}
 }
