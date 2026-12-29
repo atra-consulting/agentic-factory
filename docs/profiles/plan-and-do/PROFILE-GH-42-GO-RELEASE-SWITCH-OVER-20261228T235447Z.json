@@ -10,7 +10,7 @@
     "repo": "git@github.com:atra-consulting/ksilz-atra-agent-factory.git",
     "repo_source": "remote",
     "started_at": "2026-12-28T23:55:02Z",
-    "ended_at": null,
+    "ended_at": "2026-12-29T12:12:39Z",
     "audience": "technical",
     "audience_source": "global",
     "git_user": "redacted",
@@ -313,5 +313,17 @@
       }
     }
   ],
-  "totals": {}
+  "totals": {
+    "reference_lines_loaded": 1701,
+    "unique_reference_lines": 1701,
+    "repeat_ratio": 0.0,
+    "target_project_lines_loaded": 0,
+    "total_lines_loaded": 1701,
+    "dispatches": 8,
+    "subagent_tokens": 525205,
+    "orchestrator_reads": 6,
+    "checkpoints": 7,
+    "wall_clock_s": 44257,
+    "blocked": false
+  }
 }

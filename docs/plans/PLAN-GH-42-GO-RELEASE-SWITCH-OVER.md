@@ -95,7 +95,7 @@ Order differs from the PRD in one point: Python goes before the templates change
 
 - [x] `scripts/check.sh` on this Mac: the whole suite runs on the darwin/arm64 build.
 - [x] `git ls-files '*.py'` is empty. No `python` or `.pyz` left in templates and setup docs.
-- [ ] CI passes. Its linux/amd64 sha256 equals the one built on this Mac with the same version.
+- [x] CI passes. Its linux/amd64 sha256 equals the one built on this Mac with the same version. (Version `dev`: `8a3d67d7…5221a` in CI and on the Mac; the other three match too.)
 - [x] Render the templates with a local build and lint them.
 
 ## Reviews
