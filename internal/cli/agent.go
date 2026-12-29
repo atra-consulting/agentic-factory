@@ -9,9 +9,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/agent"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/proxy"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
+	"github.com/atra-consulting/agentic-factory/internal/agent"
+	"github.com/atra-consulting/agentic-factory/internal/proxy"
+	"github.com/atra-consulting/agentic-factory/internal/pycompat"
 )
 
 func (j *job) agent() (int, error) {

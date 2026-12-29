@@ -6,12 +6,12 @@ import (
 	"encoding/hex"
 	"errors"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/assess"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/doctor"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/initcmd"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/workflow"
+	"github.com/atra-consulting/agentic-factory/internal/assess"
+	"github.com/atra-consulting/agentic-factory/internal/doctor"
+	"github.com/atra-consulting/agentic-factory/internal/initcmd"
+	"github.com/atra-consulting/agentic-factory/internal/pycompat"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/workflow"
 )
 
 func setupOp(q request) (any, bool, error) {

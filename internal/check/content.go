@@ -7,8 +7,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/markers"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
+	"github.com/atra-consulting/agentic-factory/internal/markers"
+	"github.com/atra-consulting/agentic-factory/internal/pycompat"
 )
 
 // Python's `\s`, and `[a-z]` under IGNORECASE, which also matches İ ı ſ K.

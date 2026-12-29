@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/adapters"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/markers"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/adapters"
+	"github.com/atra-consulting/agentic-factory/internal/markers"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 // A flooded ticket cannot blow up the prompt.

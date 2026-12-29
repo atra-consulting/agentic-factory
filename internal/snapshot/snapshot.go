@@ -18,14 +18,14 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/adapters"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/approvers"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/gitrepo"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/guard"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/roles"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/trackers"
+	"github.com/atra-consulting/agentic-factory/internal/adapters"
+	"github.com/atra-consulting/agentic-factory/internal/approvers"
+	"github.com/atra-consulting/agentic-factory/internal/gitrepo"
+	"github.com/atra-consulting/agentic-factory/internal/guard"
+	"github.com/atra-consulting/agentic-factory/internal/pycompat"
+	"github.com/atra-consulting/agentic-factory/internal/roles"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/trackers"
 )
 
 const maxChain = 20

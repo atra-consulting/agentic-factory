@@ -16,9 +16,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/envcheck"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/shipped"
+	"github.com/atra-consulting/agentic-factory/internal/envcheck"
+	"github.com/atra-consulting/agentic-factory/internal/pycompat"
+	"github.com/atra-consulting/agentic-factory/internal/shipped"
 )
 
 // JobMargin: a job runs this much longer than the factory's own limit. A job

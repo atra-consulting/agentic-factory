@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 const checkout = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"

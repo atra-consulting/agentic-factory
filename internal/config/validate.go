@@ -14,13 +14,13 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/approvers"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/dod"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/envrules"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pattern"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/shipped"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/approvers"
+	"github.com/atra-consulting/agentic-factory/internal/dod"
+	"github.com/atra-consulting/agentic-factory/internal/envrules"
+	"github.com/atra-consulting/agentic-factory/internal/pattern"
+	"github.com/atra-consulting/agentic-factory/internal/pycompat"
+	"github.com/atra-consulting/agentic-factory/internal/shipped"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 // The files of a project, relative to its root.

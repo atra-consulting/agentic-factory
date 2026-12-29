@@ -1,4 +1,4 @@
-# ksilz-atra-agent-factory
+# agentic-factory
 
 A project-neutral agent factory. It takes a ticket, interviews people, writes intent, spec and plan with a spec-driven development (SDD) framework, builds the code with a coding agent, and opens a pull request. People approve at five gates. The factory never merges.
 

@@ -15,10 +15,10 @@ import (
 	"syscall"
 	"unicode/utf8"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/doctor"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/exits"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/initcmd"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
+	"github.com/atra-consulting/agentic-factory/internal/doctor"
+	"github.com/atra-consulting/agentic-factory/internal/exits"
+	"github.com/atra-consulting/agentic-factory/internal/initcmd"
+	"github.com/atra-consulting/agentic-factory/internal/pycompat"
 )
 
 const exitRefused = 2

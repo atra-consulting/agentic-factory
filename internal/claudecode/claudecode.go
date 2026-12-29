@@ -16,12 +16,12 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/envrules"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/exits"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/export"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/shipped"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/envrules"
+	"github.com/atra-consulting/agentic-factory/internal/exits"
+	"github.com/atra-consulting/agentic-factory/internal/export"
+	"github.com/atra-consulting/agentic-factory/internal/pycompat"
+	"github.com/atra-consulting/agentic-factory/internal/shipped"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 const (

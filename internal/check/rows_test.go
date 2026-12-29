@@ -12,13 +12,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/claudecode"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/config"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/export"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/markers"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/roles"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/runfiles"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/claudecode"
+	"github.com/atra-consulting/agentic-factory/internal/config"
+	"github.com/atra-consulting/agentic-factory/internal/export"
+	"github.com/atra-consulting/agentic-factory/internal/markers"
+	"github.com/atra-consulting/agentic-factory/internal/roles"
+	"github.com/atra-consulting/agentic-factory/internal/runfiles"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 const (

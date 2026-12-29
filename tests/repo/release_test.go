@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/workflow"
+	"github.com/atra-consulting/agentic-factory/internal/workflow"
 )
 
 // releaseDigest pins the whole workflow: it alone may publish. Read the diff of

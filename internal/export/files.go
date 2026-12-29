@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
+	"github.com/atra-consulting/agentic-factory/internal/pycompat"
 )
 
 // MaxFile is the largest file a content rule reads.

@@ -22,7 +22,7 @@ ldflags="-buildid="
 if [ "$version" != dev ]; then
   form='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
   [[ $version =~ $form ]] || fail "the version must be X.Y.Z or dev"
-  ldflags="$ldflags -X github.com/atra-consulting/ksilz-atra-agent-factory/internal/cli.version=$version"
+  ldflags="$ldflags -X github.com/atra-consulting/agentic-factory/internal/cli.version=$version"
 fi
 [ ! -e "$out" ] || fail "$out exists already"
 

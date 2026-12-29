@@ -1,4 +1,4 @@
-module github.com/atra-consulting/ksilz-atra-agent-factory
+module github.com/atra-consulting/agentic-factory
 
 go 1.27.5
 

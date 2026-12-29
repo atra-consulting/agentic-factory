@@ -5,7 +5,7 @@ package main
 import (
 	"os"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/cli"
+	"github.com/atra-consulting/agentic-factory/internal/cli"
 )
 
 func main() {

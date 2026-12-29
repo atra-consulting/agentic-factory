@@ -19,17 +19,17 @@ import (
 
 	"golang.org/x/text/unicode/norm"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/claudecode"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/exits"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/export"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/markers"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/patch"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pattern"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/roles"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/runfiles"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/shipped"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/claudecode"
+	"github.com/atra-consulting/agentic-factory/internal/exits"
+	"github.com/atra-consulting/agentic-factory/internal/export"
+	"github.com/atra-consulting/agentic-factory/internal/markers"
+	"github.com/atra-consulting/agentic-factory/internal/patch"
+	"github.com/atra-consulting/agentic-factory/internal/pattern"
+	"github.com/atra-consulting/agentic-factory/internal/pycompat"
+	"github.com/atra-consulting/agentic-factory/internal/roles"
+	"github.com/atra-consulting/agentic-factory/internal/runfiles"
+	"github.com/atra-consulting/agentic-factory/internal/shipped"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 type object = strictjson.Object

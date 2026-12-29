@@ -5,7 +5,7 @@
 - **Prepared for Karsten (atra)**
 - **Replaces:** `docs/atra-agentic-factory-blueprint.md` (Nov 15, 2026, two gates). Where the two differ, this document wins. The old file is now a stub that points here.
 
-**Reading order:** this index, then `01-front.md`, then section 7.1 in `02a-slice-lifecycle.md` (the flow from ticket to pull request), then the rest. Open questions are in `04-open-questions.md`. Implementation repo: `ksilz-atra-agent-factory`, a local repo next to this one. Its ADRs record the decisions of this design.
+**Reading order:** this index, then `01-front.md`, then section 7.1 in `02a-slice-lifecycle.md` (the flow from ticket to pull request), then the rest. Open questions are in `04-open-questions.md`. Implementation repo: `agentic-factory`, a local repo next to this one. Its ADRs record the decisions of this design.
 
 The design is split into several files. Section numbers did not change, so a reference like "7.5" or "OQ 12" points to the same section as before. Look it up in the map below.
 

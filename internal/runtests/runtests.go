@@ -21,13 +21,13 @@ import (
 	"syscall"
 	"time"
 
-	checks "github.com/atra-consulting/ksilz-atra-agent-factory/internal/check"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/envcheck"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/exits"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/roles"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/runfiles"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	checks "github.com/atra-consulting/agentic-factory/internal/check"
+	"github.com/atra-consulting/agentic-factory/internal/envcheck"
+	"github.com/atra-consulting/agentic-factory/internal/exits"
+	"github.com/atra-consulting/agentic-factory/internal/pycompat"
+	"github.com/atra-consulting/agentic-factory/internal/roles"
+	"github.com/atra-consulting/agentic-factory/internal/runfiles"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 const (

@@ -5,7 +5,7 @@ import (
 	"math/big"
 	"testing"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 // A cap has no upper bound in the config, so a huge one must not wrap round.

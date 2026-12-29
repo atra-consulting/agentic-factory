@@ -4,7 +4,7 @@ import (
 	"math/big"
 	"strings"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 // A few broken shapes exit 4 as they did in the Python core, where they ended

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/httpclient"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/httpclient"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 // fake serves one queued body per request, whatever the request is.

@@ -12,8 +12,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/approvers"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/approvers"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 // Members are the resolved sets.
