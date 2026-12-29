@@ -23,3 +23,18 @@ func TestRun(t *testing.T) {
 		}
 	}
 }
+
+// A built command has no entry; a command that is not built has one.
+func TestNotBuilt(t *testing.T) {
+	for _, name := range []string{"guard", "fetch", "agent", "check", "run-tests", "init", "doctor"} {
+		if _, ok := notBuilt[name]; ok {
+			t.Errorf("%s is built", name)
+		}
+	}
+	for _, name := range []string{"publish --local", "answer", "assess", "refine", "intent", "spec", "plan", "build",
+		"test"} {
+		if !notBuilt[name] {
+			t.Errorf("%s needs a completed init", name)
+		}
+	}
+}

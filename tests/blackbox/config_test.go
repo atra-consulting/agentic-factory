@@ -211,3 +211,27 @@ func TestConfigDefinitionOfDoneFiles(t *testing.T) {
 		".factory/dod/plan.md", ".factory/dod/spec.md"})
 	contains(t, r.out, ".factory/dod/spec.md: line 1: must start with")
 }
+
+// Inputs that once crashed: they give exit 4, or 7 for a cloud command.
+func TestConfigCrashInputs(t *testing.T) {
+	b := newBox(t)
+	cfg := sliceConfig(t)
+	cfg.Set("forbidden_env", arr("abc"))
+	b.project(cfg)
+	b.exit(b.config("show", "--effective"), 4)
+	b.exit(b.config("validate"), 4)
+
+	cfg = sliceConfig(t)
+	cfg.Set("build_paths", arr("a{4294967296}"))
+	b.project(cfg)
+	b.exit(b.config("validate"), 4)
+	r := b.exit(b.factory("--repo", b.repo, "guard"), 7)
+	same(t, strings.Count(r.err, "\n"), 1)
+
+	b.projectRaw(`{"\ud800": 1}`)
+	b.exit(b.config("validate"), 4)
+
+	b.project(sliceConfig(t))
+	writeFile(t, filepath.Join(b.repo, ".factory", "dod", "pr.md"), "- [auto] max-chars \u00b2\n")
+	b.exit(b.config("validate"), 4)
+}

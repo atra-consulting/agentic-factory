@@ -53,3 +53,14 @@ func TestNotBuiltNeedsInit(t *testing.T) {
 	same(t, strings.Count(r.err, "\n"), 1)
 	contains(t, r.err, ".factory/config.json is missing")
 }
+
+func TestInitDoctorAndConfigSkipTheInitCheck(t *testing.T) {
+	b := newBox(t)
+	for _, args := range [][]string{{"init", "--scan"}, {"doctor"}, {"config", "framework", "status"}} {
+		r := b.factory(append([]string{"--repo", b.repo}, args...)...)
+		if r.code == 7 {
+			t.Errorf("%q: exit 7: %s", args, r.err)
+		}
+		lacks(t, r.err, "init is not complete")
+	}
+}
