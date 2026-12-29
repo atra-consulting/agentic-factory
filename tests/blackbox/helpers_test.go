@@ -112,6 +112,12 @@ func normal(v any, sorted bool) any {
 			o.Set(k, normal(d[k], sorted))
 		}
 		return o
+	case map[string]string:
+		o := strictjson.NewObject()
+		for _, k := range slices.Sorted(maps.Keys(d)) {
+			o.Set(k, d[k])
+		}
+		return o
 	case []any:
 		out := make([]any, len(d))
 		for i, e := range d {
