@@ -9,7 +9,7 @@
 
 ## Context
 
-The workflow runs three images and pins each by digest: proxy, harness and test. The test image holds a project's toolchain and dependencies, and the pilot project is private. A private image needs a registry login, and the workflow templates have none. The Claude Code package says "All rights reserved", so a public image that holds it may break its terms.
+The workflow runs three images and pins each by digest: proxy, harness and test. The test image holds a project's toolchain and dependencies, and a project may be private. A private image needs a registry login, and the workflow templates have none. The Claude Code package says "All rights reserved", so a public image that holds it may break its terms.
 
 ## Decision
 
@@ -72,8 +72,8 @@ We build all three images in the project's repo and push them to the project's o
 - A project rebuilds its test image when its dependencies change. Until then, tests that need a new one fail.
 - `v0.1.1` cannot run these images. Projects render both workflows again with `v0.1.2`.
 - The job token of the agent and test jobs can read the packages that the repo can read. The test job still holds no secret.
-- Issue #6 spans two repos. Its pinned `factory.yml` lands in `accounting_helper`.
-- Not yet tested: whether Java and Gradle find their caches under an unknown user ID. The trial run must show it.
+- Issue #6 spans two repos. Its pinned `factory.yml` lands in the repo of the pilot project, `<project>`.
+- Not yet tested: whether a toolchain such as Java with Gradle finds its caches under an unknown user ID. The trial run must show it.
 - Not yet tested: whether a large test image fits the artifact limits on its way from the build job to the push job.
 - Rejected: public proxy and harness images from the factory repo. It redistributes Claude Code, and Anthropic's pages do not clearly allow that.
 - Rejected: public packages for all three, which would work with `v0.1.1`. They show a private project's dependencies, and GitHub does not let a public package become private again.
