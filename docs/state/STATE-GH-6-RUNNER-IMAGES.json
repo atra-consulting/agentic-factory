@@ -2,9 +2,9 @@
   "version": 1,
   "task_key": "GH-6-RUNNER-IMAGES",
   "status": "in_progress",
-  "current_step": "5.1",
+  "current_step": "8",
   "started": "2026-12-29T15:21:25Z",
-  "updated": "2026-12-29T15:55:33Z",
+  "updated": "2026-12-29T16:02:12Z",
   "config": {
     "input_mode": "freeform",
     "user_description": "https://github.com/atra-consulting/agentic-factory/issues/6 - Build and pin the runner images: proxy, harness, test. Start from docs/setup/harness.Dockerfile and the Images section of docs/setup/github.md. Core release is v0.1.1. The workflow runs the proxy image with --entrypoint /opt/factory/factory, and needs all three images by digest. Write an ADR first and wait for my approval. It should settle where the images are built and published, and who builds the per-project test image.",
@@ -14,14 +14,18 @@
     "branch_name": "gh-6-runner-images",
     "original_branch": "main",
     "docs_folder": "docs",
-    "workflow_scope": null,
+    "workflow_scope": "create-pr",
     "keep_settings": {
       "prd": "always",
       "plan": "always",
       "review": "always",
       "state": "never"
     },
-    "keep_files": null,
+    "keep_files": {
+      "plan": true,
+      "review": true,
+      "state": false
+    },
     "open_md_setting": "always",
     "auto_open_md": true,
     "unattended": false,
@@ -48,9 +52,9 @@
     "youtrack_on_resolve": null
   },
   "artifacts": {
-    "prd_skipped": null,
+    "prd_skipped": true,
     "prd_file": null,
-    "plan_file": null,
+    "plan_file": "docs/plans/PLAN-GH-6-RUNNER-IMAGES.md",
     "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-6-RUNNER-IMAGES-20261229T152125Z.json",
     "pr_url": null,
     "last_test_run": null,
@@ -68,6 +72,18 @@
         "agent": "security-reviewer",
         "model": "opus",
         "verification": "orchestrator checked lockfile and protected-path claims"
+      },
+      {
+        "step": "Run record digest",
+        "agent": "general-purpose",
+        "model": "haiku",
+        "verification": "n/a"
+      },
+      {
+        "step": "Plan review: security-reviewer",
+        "agent": "security-reviewer",
+        "model": "sonnet",
+        "verification": "findings applied to plan"
       }
     ],
     "escalations": []
@@ -78,7 +94,12 @@
     "2",
     "3",
     "4",
-    "ADR"
+    "ADR",
+    "5",
+    "7.4",
+    "7.5",
+    "7.5b",
+    "7.6"
   ],
   "reference_files_read": [
     "bpf-plan-and-do-setup.md",
