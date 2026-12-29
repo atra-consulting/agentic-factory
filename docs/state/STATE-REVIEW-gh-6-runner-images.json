@@ -1,0 +1,198 @@
+{
+  "version": 1,
+  "branch": "gh-6-runner-images",
+  "main_branch": "main",
+  "docs_folder": "docs",
+  "special_instructions": null,
+  "forced_tier": null,
+  "review_agents_available": true,
+  "fix_agents_available": false,
+  "all_reviewers": [
+    "security-reviewer"
+  ],
+  "all_coders": [],
+  "all_designers": [],
+  "all_planners": [],
+  "all_writers": [],
+  "all_readers": [],
+  "planner_available": false,
+  "remaining_issues_scope": "all",
+  "remaining_issues_scope_source": "default",
+  "audience": "technical",
+  "audience_source": "global",
+  "git_identity": "redacted (user.email)",
+  "reference_files_read": [
+    "bpf-review-audience.md",
+    "bpf-review-profiling.md",
+    "bpf-review-delegation.md",
+    "bpf-review-templates.md"
+  ],
+  "profiling_enabled": true,
+  "profile_parent_path": "/Users/karsten/workspaces/claude/agentic-factory/docs/profiles/plan-and-do/PROFILE-GH-6-RUNNER-IMAGES-20261229T152125Z.json",
+  "profile_path": "/Users/karsten/workspaces/claude/agentic-factory/docs/profiles/review/PROFILE-gh-6-runner-images-20261229T162455Z.json",
+  "changed_files": [
+    ".github/workflows/test.yml",
+    "docs/adr/0012-split-reading-from-acting-with-scoped-tokens.md",
+    "docs/adr/0054-factory-workflows-must-match-the-shipped-templates.md",
+    "docs/adr/0060-the-factory-pins-the-proxy-image.md",
+    "docs/adr/README.md",
+    "docs/plans/PLAN-GH-6-RUNNER-IMAGES.md",
+    "docs/setup/github.md",
+    "docs/setup/harness.Dockerfile",
+    "docs/state/STATE-GH-6-RUNNER-IMAGES.json",
+    "images/harness/Dockerfile",
+    "images/harness/package-lock.json",
+    "images/harness/package.json",
+    "internal/doctor/doctor_test.go",
+    "internal/doctor/doctor.go",
+    "internal/shipped/files/workflows/factory-images.yml",
+    "internal/shipped/files/workflows/factory.yml",
+    "internal/shipped/shipped_test.go",
+    "internal/workflow/workflow_test.go",
+    "internal/workflow/workflow.go",
+    "README.md",
+    "tests/blackbox/doctor_test.go",
+    "tests/blackbox/workflow_test.go",
+    "tests/repo/images_test.go"
+  ],
+  "dry_run_mode": false,
+  "current_round": 1,
+  "max_rounds": 1,
+  "all_round_results": [
+    [
+      {
+        "severity": "WARNING",
+        "file": "internal/doctor/doctor.go",
+        "line": 42,
+        "found_by": "security-reviewer",
+        "tier": "opus",
+        "fix_description": null,
+        "fixed_by": null,
+        "fix_tier": null,
+        "escalation_history": []
+      },
+      {
+        "severity": "WARNING",
+        "file": "internal/shipped/files/workflows/factory-images.yml",
+        "line": 39,
+        "found_by": "security-reviewer",
+        "tier": "opus",
+        "fix_description": null,
+        "fixed_by": null,
+        "fix_tier": null,
+        "escalation_history": []
+      },
+      {
+        "severity": "WARNING",
+        "file": "internal/workflow/workflow_test.go",
+        "line": null,
+        "found_by": "security-reviewer",
+        "tier": "opus",
+        "fix_description": null,
+        "fixed_by": null,
+        "fix_tier": null,
+        "escalation_history": []
+      },
+      {
+        "severity": "WARNING",
+        "file": "internal/shipped/files/workflows/factory-images.yml",
+        "line": null,
+        "found_by": "security-reviewer",
+        "tier": "opus",
+        "fix_description": null,
+        "fixed_by": null,
+        "fix_tier": null,
+        "escalation_history": []
+      },
+      {
+        "severity": "SUGGESTION",
+        "file": "internal/shipped/files/workflows/factory-images.yml",
+        "line": 103,
+        "found_by": "security-reviewer",
+        "tier": "opus",
+        "fix_description": null,
+        "fixed_by": null,
+        "fix_tier": null,
+        "escalation_history": []
+      },
+      {
+        "severity": "SUGGESTION",
+        "file": "internal/shipped/files/workflows/factory-images.yml",
+        "line": null,
+        "found_by": "security-reviewer",
+        "tier": "opus",
+        "fix_description": null,
+        "fixed_by": null,
+        "fix_tier": null,
+        "escalation_history": []
+      },
+      {
+        "severity": "SUGGESTION",
+        "file": "internal/shipped/files/workflows/factory-images.yml",
+        "line": null,
+        "found_by": "security-reviewer",
+        "tier": "opus",
+        "fix_description": null,
+        "fixed_by": null,
+        "fix_tier": null,
+        "escalation_history": []
+      },
+      {
+        "severity": "SUGGESTION",
+        "file": "internal/shipped/files/workflows/factory-images.yml",
+        "line": null,
+        "found_by": "security-reviewer",
+        "tier": "opus",
+        "fix_description": null,
+        "fixed_by": null,
+        "fix_tier": null,
+        "escalation_history": []
+      },
+      {
+        "severity": "SUGGESTION",
+        "file": "internal/shipped/files/workflows/factory-images.yml",
+        "line": null,
+        "found_by": "security-reviewer",
+        "tier": "opus",
+        "fix_description": null,
+        "fixed_by": null,
+        "fix_tier": null,
+        "escalation_history": []
+      },
+      {
+        "severity": "SUGGESTION",
+        "file": "docs/setup/github.md",
+        "line": null,
+        "found_by": "security-reviewer",
+        "tier": "opus",
+        "fix_description": null,
+        "fixed_by": null,
+        "fix_tier": null,
+        "escalation_history": []
+      }
+    ]
+  ],
+  "project_context_summary": "See CLAUDE.md and AGENTS.md: ADR before bigger changes, person approves; check.sh and build.sh before commit; Go stdlib plus x/text; fail closed; docs in US English with Title Case headings; tests use no network.",
+  "prd_path": null,
+  "claude_md_path": "CLAUDE.md",
+  "started": "2026-12-29T16:24:55Z",
+  "delegation": {
+    "assignments": [
+      {
+        "round": null,
+        "phase": "context-summary",
+        "agent": "security-reviewer",
+        "model": "haiku",
+        "scope": "CLAUDE.md"
+      },
+      {
+        "round": 1,
+        "phase": "review",
+        "agent": "security-reviewer",
+        "model": "opus",
+        "scope": "diff against main"
+      }
+    ],
+    "escalations": []
+  }
+}
