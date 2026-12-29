@@ -2,9 +2,9 @@
   "version": 1,
   "task_key": "GH-6-RUNNER-IMAGES",
   "status": "in_progress",
-  "current_step": "8",
+  "current_step": "12.1",
   "started": "2026-12-29T15:21:25Z",
-  "updated": "2026-12-29T16:02:12Z",
+  "updated": "2026-12-29T17:40:19Z",
   "config": {
     "input_mode": "freeform",
     "user_description": "https://github.com/atra-consulting/agentic-factory/issues/6 - Build and pin the runner images: proxy, harness, test. Start from docs/setup/harness.Dockerfile and the Images section of docs/setup/github.md. Core release is v0.1.1. The workflow runs the proxy image with --entrypoint /opt/factory/factory, and needs all three images by digest. Write an ADR first and wait for my approval. It should settle where the images are built and published, and who builds the per-project test image.",
@@ -57,7 +57,11 @@
     "plan_file": "docs/plans/PLAN-GH-6-RUNNER-IMAGES.md",
     "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-6-RUNNER-IMAGES-20261229T152125Z.json",
     "pr_url": null,
-    "last_test_run": null,
+    "last_test_run": {
+      "ran_full": true,
+      "scopes_run": [],
+      "runners_run": []
+    },
     "branch_sync": null,
     "ci": null,
     "blocker": null,
@@ -84,6 +88,24 @@
         "agent": "security-reviewer",
         "model": "sonnet",
         "verification": "findings applied to plan"
+      },
+      {
+        "step": "Code review: security-reviewer",
+        "agent": "security-reviewer",
+        "model": "opus",
+        "verification": "digest platforms and package docs checked"
+      },
+      {
+        "step": "Code review round 2: security-reviewer",
+        "agent": "security-reviewer",
+        "model": "sonnet",
+        "verification": "findings fixed, check.sh"
+      },
+      {
+        "step": "Post-review testing: security-reviewer",
+        "agent": "security-reviewer",
+        "model": "sonnet",
+        "verification": "finding fixed, check.sh"
       }
     ],
     "escalations": []
@@ -99,7 +121,11 @@
     "7.4",
     "7.5",
     "7.5b",
-    "7.6"
+    "7.6",
+    "8",
+    "9",
+    "10",
+    "11"
   ],
   "reference_files_read": [
     "bpf-plan-and-do-setup.md",
