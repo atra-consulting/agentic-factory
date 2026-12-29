@@ -77,6 +77,13 @@ func (s *server) requests() []seen {
 	return slices.Clone(s.log)
 }
 
+// forget drops the requests seen so far.
+func (s *server) forget() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.log = nil
+}
+
 func (s *server) routes() []string {
 	var out []string
 	for _, r := range s.requests() {

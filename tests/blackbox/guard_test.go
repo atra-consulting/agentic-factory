@@ -79,6 +79,12 @@ func newGuardBox(t *testing.T) *guardBox {
 
 func (g *guardBox) git(dir string, args ...string) string {
 	g.t.Helper()
+	return strings.TrimSpace(g.gitRaw(dir, args...))
+}
+
+// gitRaw is what Git printed, byte for byte.
+func (g *guardBox) gitRaw(dir string, args ...string) string {
+	g.t.Helper()
 	cmd := exec.Command("git", append([]string{"-c", "commit.gpgsign=false"}, args...)...)
 	cmd.Dir = dir
 	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + g.home, "GIT_CONFIG_NOSYSTEM=1",
@@ -89,7 +95,7 @@ func (g *guardBox) git(dir string, args ...string) string {
 	if err := cmd.Run(); err != nil {
 		g.t.Fatalf("git %q: %v: %s", args, err, &errOut)
 	}
-	return strings.TrimSpace(out.String())
+	return out.String()
 }
 
 func (g *guardBox) commit(source, message string) string {
@@ -138,6 +144,8 @@ type ticketDoc struct {
 	comments []comment
 	branch   string // head of the ticket branch; "": no branch
 	state    string // "": OPEN
+	title    string // "": guardTitle
+	body     string // "": guardBody
 }
 
 func stateLabel(t testing.TB, name string) string {
@@ -166,12 +174,18 @@ func (g *guardBox) ticket(x ticketDoc) *fakeGitHub {
 	if x.state == "" {
 		x.state = "OPEN"
 	}
+	if x.title == "" {
+		x.title = guardTitle
+	}
+	if x.body == "" {
+		x.body = guardBody
+	}
 	labels := []any{}
 	for _, name := range x.labels {
 		labels = append(labels, obj("name", stateLabel(g.t, name)))
 	}
 	fake.serve("graphql issue", obj("data", obj("repository", obj("issue", obj(
-		"id", "I_1", "number", 7, "title", guardTitle, "body", guardBody, "state", x.state, "createdAt", at(0),
+		"id", "I_1", "number", 7, "title", x.title, "body", x.body, "state", x.state, "createdAt", at(0),
 		"updatedAt", at(0), "lastEditedAt", nil, "author", graphqlActor(personDoc(1001)),
 		"labels", obj("totalCount", len(labels), "pageInfo", obj("hasNextPage", false), "nodes", labels),
 		"userContentEdits", obj("totalCount", 0))))), 200)
