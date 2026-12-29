@@ -83,3 +83,23 @@ func TestResultDoc(t *testing.T) {
 		t.Error("no structured result passed")
 	}
 }
+
+// Carried over from tests/test_intake.py.
+func TestAssessDocKeepsOnlyWhatTheVerdictAllows(t *testing.T) {
+	doc := func(text string, asks bool) *strictjson.Object {
+		v, err := strictjson.Parse(text)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return AssessDoc(v, 3, asks)
+	}
+	ready := doc(`{"verdict": "ready", "reasons": ["x"], "questions": [{"id": "q"}]}`, true)
+	if ready.Value("verdict") != "ready" || len(ready.Value("reasons").([]any)) != 0 || ready.Has("questions") {
+		t.Error(ready)
+	}
+	waiting := doc(`{"verdict": "not_ready", "reasons": ["x"],
+		"questions": [{"id": "q", "text": "t", "suggested": null, "blocks": null}]}`, false)
+	if waiting.Has("questions") {
+		t.Error("the phase asks no questions:", waiting)
+	}
+}
