@@ -60,6 +60,7 @@ The built program calls the real hosts. So never run a `factory` command that ma
 | Environment allowlists | pass a variable that changes what a child process runs or where it connects | `internal/envcheck/`, `internal/envrules/`, `internal/claudecode/` |
 | Guard transitions | start a run or pass a gate without the right approval: stale or forged markers, edited text after approval, wrong actor, replay, races | `internal/guard/`, `internal/snapshot/`, `internal/roles/`, `internal/markers/` |
 | Workflows | give a job more permissions, secrets or untrusted input | `.github/workflows/`, `internal/shipped/files/workflows/` |
+| Releases | change the bytes of a release file, publish another file, or run repo code in the job that can write (ADR-0059) | `.github/workflows/release.yml`, `scripts/` |
 
 The table is a start, not the limit.
 

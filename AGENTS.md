@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Context for coding agents working on this repo. `README.md` has the status and a file-by-file layout.
+Context for coding agents working on this repo. `README.md` has the status and the layout.
 
 ## What This Is
 
@@ -12,7 +12,7 @@ It runs on the code host's own runner as separate jobs, so that the job that rea
 - `fetch` puts the ticket and authorized comments into `in/`.
 - `agent` gets only the model token and returns a patch.
 - `check` runs deterministic checks. A model can only block, never approve.
-- `run-tests` runs the project's tests without secrets.
+- `test` runs the project's tests without secrets (`factory run-tests`).
 - `publish` pushes, opens the pull request and writes the marker comment.
 
 First slice: GitHub Issues, GitHub, Claude Code and OpenSpec, cloud only. A YouTrack tracker adapter exists ahead of plan and is not ready to go live (ADR-0039).
@@ -28,7 +28,7 @@ First slice: GitHub Issues, GitHub, Claude Code and OpenSpec, cloud only. A YouT
 
 ## The Core
 
-The core is Go (ADR-0035, ADR-0059). The Python core is gone. `docs/notes/go-port-test-map.md` names the Go twin of each of its tests.
+The core is Go (ADR-0035, ADR-0059). The Python core is gone. `docs/notes/go-port-test-map.md` names the Go twin of each of its tests, or why there is none.
 
 - The program is `cmd/factory/` and `internal/`. The command line is `internal/cli`.
 - `internal/shipped/` is the source of the shipped lists, workflow templates and definition-of-done files. `shipped_test.go` pins each list: a new digest is a rule change.
