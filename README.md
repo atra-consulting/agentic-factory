@@ -19,7 +19,19 @@ GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 
 
 ## Runner Images
 
-An image is a frozen file system with the programs a container needs. The factory uses containers where it runs something it does not trust. There are three images, because the three containers do different work and get different rights.
+### Binary or Image?
+
+The factory uses both. They are different things.
+
+| | Factory binary | Runner image |
+|---|---|---|
+| What it is | one executable file, the factory itself | a Docker image: a frozen file system with the programs a container needs |
+| How many | one program, built for Linux and macOS | three: proxy, harness, test |
+| Who builds it | this repo, for each release | see below |
+| Where it lives | GitHub Releases of this repo, public | a container registry |
+| How it is pinned | URL and sha256 | `name@sha256:<digest>` |
+
+The factory uses containers where it runs something it does not trust. There are three images, because the three containers do different work and get different rights.
 
 | Image | Think of it as | What is inside | Which job | Network | Secret |
 |---|---|---|---|---|---|
@@ -55,6 +67,23 @@ This is the plan in [ADR-0060](docs/adr/0060-the-factory-pins-the-proxy-image.md
 | Test | sets the rules it must meet | writes the recipe and builds it |
 
 You build an image once, not for every ticket. Build again when its recipe or your dependencies change.
+
+### How You Get Them
+
+**The binary, today:**
+
+- **In CI:** you do nothing per run. Each job downloads the file that `factory.yml` names and checks its sha256. You set the URL and hash once, after you check the release (`docs/setup/github.md`, "Pin a Release").
+- **On your machine,** for `factory init` and `factory doctor`: download the file for your system from the [releases](https://github.com/atra-consulting/agentic-factory/releases). Only the Linux `amd64` file is tested. The others are built and started.
+
+**The images, once ADR-0060 is approved and built:**
+
+| Image | Where it comes from | How a run gets it | What you do |
+|---|---|---|---|
+| Proxy | Google's public registry, `gcr.io` | Docker pulls it | nothing |
+| Harness | your project's private registry on `ghcr.io` | the job logs in with its own GitHub token and pulls it | run your image workflow, then put the digest into `factory.yml` |
+| Test | the same | the same | the same, plus write the recipe |
+
+You never install an image on your machine to use the factory. The GitHub runner pulls and starts them.
 
 ## Layout
 
