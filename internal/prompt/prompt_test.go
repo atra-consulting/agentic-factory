@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/runfiles"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/shipped"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
 )
 
@@ -37,6 +39,26 @@ func TestTicketBlock(t *testing.T) {
 	}
 }
 
+func TestShippedPromptsRender(t *testing.T) {
+	ticket := parse(t, `{"key": "123", "title": "Health", "body": "Ops need /health."}`)
+	block, err := TicketBlock(ticket, parse(t, `{"comments": []}`), "spec", 1000, 1000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"spec_prompts", "plan_prompts", "build_prompts"} {
+		templates := shipped.Block("openspec").Value(key).([]any)
+		if len(templates) == 0 {
+			t.Fatalf("no %s", key)
+		}
+		for _, template := range templates {
+			got := Render(template.(string), block, "123")
+			if strings.Contains(got, "{change}") || strings.Contains(got, "{ticket_block}") {
+				t.Errorf("%s: %s", key, got)
+			}
+		}
+	}
+}
+
 func TestRender(t *testing.T) {
 	if got := Render("a {change} b {ticket_block} c {other} {{x}}", "{change}", "123"); got != "a 123 b {change} c {other} {{x}}" {
 		t.Error(got)
@@ -48,6 +70,14 @@ func TestResultDoc(t *testing.T) {
 	want := `{"version": 1, "kind": "spec", "assumptions": [], "change": "123"}`
 	if got := strictjson.Dumps(doc, strictjson.Style{}); err != nil || got != want {
 		t.Errorf("%s, %v", got, err)
+	}
+	if problems := runfiles.Result(doc, 500, false); len(problems) != 0 {
+		t.Error(problems)
+	}
+	asked, err := ResultDoc(parse(t, `{"kind": "questions", "assumptions": [],
+		"questions": [{"id": "Q1", "text": "Which port?", "suggested": null, "blocks": null}]}`), "123")
+	if err != nil || len(runfiles.Result(asked, 500, false)) != 0 {
+		t.Error(asked, err)
 	}
 	if _, err := ResultDoc(nil, "123"); err == nil {
 		t.Error("no structured result passed")

@@ -60,6 +60,34 @@ func TestMapTools(t *testing.T) {
 	}
 }
 
+func TestBuildCommandShape(t *testing.T) {
+	plan, err := MapTools([]any{"read", "shell(openspec status --change {change} --json)"}, "123", "plan", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema := strictjson.NewObject()
+	schema.Set("type", "object")
+	cmd, err := BuildCommand(plan, "claude-opus-5-5", schema, nil)
+	if err != nil || !slices.Equal(cmd[:2], []string{"claude", "-p"}) {
+		t.Fatal(cmd, err)
+	}
+	for _, flag := range []string{"--bare", "--restricted", "--strict-mcp-config", "--no-session-persistence"} {
+		if !slices.Contains(cmd, flag) {
+			t.Errorf("no %s", flag)
+		}
+	}
+	if got := cmd[slices.Index(cmd, "--tools")+1]; got != "Read,Glob,Grep,Bash" {
+		t.Errorf("tools %s", got)
+	}
+	// The variadic list comes last.
+	if cmd[len(cmd)-1] != "Bash(openspec status --change 123 --json)" {
+		t.Errorf("last argument %s", cmd[len(cmd)-1])
+	}
+	if slices.Contains(cmd, "--dangerously-skip-permissions") {
+		t.Error("permissions are skipped")
+	}
+}
+
 func TestForbiddenFlagGuard(t *testing.T) {
 	if _, err := BuildCommand(ToolPlan{Tools: []string{"Read"}}, "m", nil, []string{"--bare"}); code(err) != exits.Crash {
 		t.Error(err)
