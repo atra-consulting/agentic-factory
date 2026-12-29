@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime/debug"
 	"strings"
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/config"
@@ -47,7 +48,15 @@ type Options struct {
 
 // Run runs one command and returns its exit code. environ holds NAME=value
 // lines, as os.Environ gives them.
-func Run(args, environ []string, stdout, stderr io.Writer, o Options) int {
+func Run(args, environ []string, stdout, stderr io.Writer, o Options) (code int) {
+	// A panic would end the process with exit 2, which means "refused". The
+	// failure job posts nothing for that, so a crash must be exit 1.
+	defer func() {
+		if r := recover(); r != nil {
+			fmt.Fprintf(stderr, "factory: crash: %s\n%s", pycompat.Printable(fmt.Sprint(r)), debug.Stack())
+			code = exitCrash
+		}
+	}()
 	p, code, ok := parse(args, stdout, stderr)
 	if !ok {
 		return code

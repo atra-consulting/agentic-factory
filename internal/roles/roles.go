@@ -7,6 +7,7 @@
 package roles
 
 import (
+	"math"
 	"math/big"
 	"slices"
 	"strings"
@@ -41,6 +42,28 @@ func Text(o *strictjson.Object, key string) string {
 		return v.String()
 	}
 	return ""
+}
+
+// Int is a whole number of the config or a run file, or 0. A config has no
+// upper bound for a cap, so a number beyond `int` stays at the largest one with
+// its sign. It must not wrap round.
+func Int(o *strictjson.Object, key string) int {
+	if o == nil {
+		return 0
+	}
+	switch v := o.Value(key).(type) {
+	case *big.Int:
+		if v.IsInt64() && v.Int64() >= math.MinInt && v.Int64() <= math.MaxInt {
+			return int(v.Int64())
+		}
+		if v.Sign() < 0 {
+			return math.MinInt
+		}
+		return math.MaxInt
+	case int:
+		return v
+	}
+	return 0
 }
 
 // Strings are the string items of a list value.

@@ -25,6 +25,7 @@ import (
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/intake"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/prompt"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/roles"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/runfiles"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
 )
@@ -75,15 +76,9 @@ func text(o *object, key string) string {
 	return s
 }
 
-func number(o *object, key string) int {
-	switch t := o.Value(key).(type) {
-	case *big.Int:
-		return int(t.Int64())
-	case int:
-		return t
-	}
-	return 0
-}
+// stepMinutes is the step time limit. It stays far below what a duration in
+// nanoseconds or seconds holds.
+func stepMinutes(caps *object) int { return min(roles.Int(caps, "step_minutes"), 1_000_000) }
 
 // flags are the flags the project forbids for the running harness.
 func (r *run) flags() []string {
@@ -238,8 +233,8 @@ func (r *run) files(outdir string, ticket, comments *object, phase, change strin
 		r.Log("tool entry dropped while egress is open (12.5): " + entry)
 	}
 	caps := section(r.cfg, "caps")
-	block, err := prompt.TicketBlock(ticket, comments, phase, number(caps, "max_ticket_chars"),
-		number(caps, "max_comment_chars"))
+	block, err := prompt.TicketBlock(ticket, comments, phase, roles.Int(caps, "max_ticket_chars"),
+		roles.Int(caps, "max_comment_chars"))
 	if err != nil {
 		return err
 	}
@@ -287,9 +282,9 @@ func (r *run) files(outdir string, ticket, comments *object, phase, change strin
 	if err != nil {
 		return err
 	}
-	schema := prompt.ResultSchema(phase, number(caps, "max_question_chars"))
+	schema := prompt.ResultSchema(phase, roles.Int(caps, "max_question_chars"))
 	// All harness calls of the step share one budget (ADR-0047).
-	deadline := now().Add(time.Duration(number(caps, "step_minutes")) * time.Minute)
+	deadline := now().Add(time.Duration(stepMinutes(caps)) * time.Minute)
 	calls := []any{}
 	var last claudecode.Run
 	for i, t := range templates {
@@ -364,7 +359,7 @@ func shown(v any) string {
 func (r *run) intent(outdir string, ticket *object) error {
 	heading := text(section(r.cfg, "intake"), "intent_heading")
 	caps := section(r.cfg, "caps")
-	limit := number(caps, "max_intent_chars")
+	limit := roles.Int(caps, "max_intent_chars")
 	part, reason := intake.Extract(text(ticket, "body"), heading, limit)
 	calls := []any{}
 	got := ""
@@ -433,11 +428,11 @@ func (r *run) review(part, done string) (*object, string, []any, error) {
 	}
 	caps := section(r.cfg, "caps")
 	cmd, err := claudecode.BuildCommand(plan, text(section(r.cfg, "harness"), "model"),
-		prompt.AssessSchema(number(caps, "max_question_chars")), r.flags())
+		prompt.AssessSchema(roles.Int(caps, "max_question_chars")), r.flags())
 	if err != nil {
 		return nil, "", nil, err
 	}
-	call, err := claudecode.Call(cmd, prompt.IntentReview(part, done), cwd, env, number(caps, "step_minutes")*60)
+	call, err := claudecode.Call(cmd, prompt.IntentReview(part, done), cwd, env, stepMinutes(caps)*60)
 	if err != nil {
 		return nil, "", nil, err
 	}
@@ -451,7 +446,7 @@ func (r *run) review(part, done string) (*object, string, []any, error) {
 	if !call.IsError {
 		structured = call.Structured
 	}
-	return prompt.AssessDoc(structured, number(phase, "max_questions"), eagerness != "never"), got,
+	return prompt.AssessDoc(structured, roles.Int(phase, "max_questions"), eagerness != "never"), got,
 		[]any{call.Record()}, nil
 }
 

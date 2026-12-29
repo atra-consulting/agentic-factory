@@ -19,9 +19,9 @@ import sys
 import unittest
 
 from . import repos
-from .harness import ROOT, probe
+from .harness import FIXTURES, ROOT, probe
 from .test_guard_parity import Random, recorded, small_cases
-from .test_parity import PY_PROBE, Gen
+from .test_parity import PY_PROBE, WORDS, Gen
 from .test_setup_parity import ANSWERS, QUESTIONS, REPOS, SEED, ProbeParityTest, ProgramParityTest
 
 OUT = ROOT / "tests" / "blackbox" / "testdata" / "golden"
@@ -50,6 +50,44 @@ class FreezeProbes(unittest.TestCase):
         freeze("fetch_recorded", [q for q in seen if q["op"] == "fetch_build"])
         freeze("guard_random", list(Random(38).cases(2500)))
         freeze("small", small_cases())
+
+    def test_markers(self):
+        """The functions that define markers, hashes and ticket keys."""
+        gen = Gen(42)
+        parts = ["a", "A", "1", " ", "-", ".", "_", "/", "..", "\\", "~", "%", "=", ",", "é", "İ", "\n", "\t", "\x00", ""]
+        fields = {"key": ["1", "AH-12", "a b", "é", ""], "phase": ["intent", "spec", "x"], "run": ["1-1", "2", "-"],
+                  "runkey": ["0" * 16, "0" * 15, "F" * 16], "reason": ["crash", "label_mix", "no"],
+                  "commit": ["a" * 40, "a" * 39], "answers": ["a,b", "-", ["Q1", "Q2"], [], None],
+                  "Bad Name": ["1"]}  # a field "kind" is a mistake only the Python call can make
+        requests = []
+        lines = [gen.marker() for _ in range(600)]
+        for _ in range(600):
+            names = gen.rnd.sample(sorted(fields), gen.pick([1, 3, 4, 5]))
+            requests.append({"op": "marker_format", "kind": gen.pick(["stop", "start", "gate2", "local-qa", "x y", ""]),
+                             "fields": {n: gen.pick(fields[n]) for n in names}})
+            requests.append({"op": "marker_format", "kind": "stop", "fields": {
+                "key": gen.text(parts, 4) or "1", "phase": "spec", "run": "1-1", "runkey": "0" * 16,
+                "reason": "crash"}})
+        requests += [{"op": "marker_parse", "line": line} for line in lines]
+        requests += [{"op": "marker_like", "line": line} for line in lines]
+        for _ in range(400):
+            requests.append({"op": "run_key", "key": gen.text(WORDS, 3), "phase": gen.pick(["intent", "spec", ""]),
+                             "input": gen.pick([None, "", "-", "5", "é"]), "approved": gen.pick([None, "", "a" * 40])})
+            requests.append({"op": "files_hash", "files": [
+                [gen.text(parts, 4), gen.pick(["100644", "100755", "120000"]), gen.text(WORDS, 4)]
+                for _ in range(gen.rnd.randrange(4))]})
+            requests.append({"op": "safe_relative", "paths": [gen.text(parts) for _ in range(4)]})
+            requests.append({"op": "dod", "text": gen.dod()["dod"]})
+        slice_cfg = json.loads((FIXTURES / "github-slice.json").read_text(encoding="utf-8"))
+        youtrack = dict(slice_cfg, key_pattern="^AH-[0-9]+$", tracker={
+            "type": "youtrack", "site": "https://example.youtrack.cloud", "bot_account_id": "1-7",
+            "states": slice_cfg["tracker"]["states"], "gate1_actors": "users:1-2",
+            "comment_authors": ["gate1_actors"], "state_field": "Factory"})
+        keys = ["1", "07", "0", "-1", "12\n", " 1", "1 ", "١", "AH-12", "ah-12", "AH-012", "AH-12\n", "AH-", "x/../1", "",
+                "9" * 30]
+        requests += [{"op": "tracker_key", "config": c, "keys": keys, "token": t}
+                     for c in (slice_cfg, youtrack) for t in (None, "", "tok")]
+        freeze("markers", requests)
 
     def test_setup(self):
         seen: list[dict] = []

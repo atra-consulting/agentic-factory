@@ -74,7 +74,7 @@ func SetState(tracker trackers.Tracker, key string, cfg *strictjson.Object, targ
 	labels := factoryLabels(cfg)
 	targetLabel := roles.Text(states, target)
 	if targetLabel == "" {
-		return errors.New("state " + target + " has no label on this tracker")
+		return &trackers.ExitError{Code: trackers.ExitCrash, Message: "state " + target + " has no label on this tracker"}
 	}
 	issue, err := tracker.GetIssue(key)
 	if err != nil {

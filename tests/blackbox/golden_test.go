@@ -81,6 +81,7 @@ func TestGoldenGuardCases(t *testing.T) { replay(t, "guard_recorded") }
 func TestGoldenFetchCases(t *testing.T) { replay(t, "fetch_recorded") }
 func TestGoldenSmallCases(t *testing.T) { replay(t, "small") }
 func TestGoldenSetupProbe(t *testing.T) { replay(t, "setup") }
+func TestGoldenMarkers(t *testing.T)    { replay(t, "markers") }
 
 func TestGoldenGuardHistories(t *testing.T) {
 	requests, answers := replay(t, "guard_random")

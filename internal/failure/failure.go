@@ -13,6 +13,7 @@
 package failure
 
 import (
+	"errors"
 	"regexp"
 	"slices"
 	"strconv"
@@ -21,6 +22,7 @@ import (
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/adapters"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/effects"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/exits"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/httpclient"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/markers"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/roles"
@@ -200,8 +202,20 @@ func (r Run) Do() error {
 		return err
 	}
 	if err := effects.SetState(tracker, key, r.Cfg, "build_failed", phase); err != nil {
+		if !refusal(err) {
+			return err
+		}
 		r.Log("stop posted, but the move to build_failed was refused: " + err.Error())
 	}
 	r.Log("exit " + shown + ": posted stop (" + reason + "), moved to build_failed")
 	return nil
+}
+
+// refusal says whether err is an answer of the move or of the tracker, which
+// the posted stop outlives. Anything else is a bug: the job fails.
+func refusal(err error) bool {
+	var coded *exits.Error
+	var tracker *trackers.ExitError
+	var transport *httpclient.Error
+	return errors.As(err, &coded) || errors.As(err, &tracker) || errors.As(err, &transport)
 }

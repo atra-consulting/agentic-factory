@@ -101,7 +101,7 @@ func TestHarnessCallsShareOneTimeBudget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	budget := number(section(effective, "caps"), "step_minutes") * 60
+	budget := stepMinutes(section(effective, "caps")) * 60
 
 	clock, given, spent := time.Unix(1_000_000, 0), []int{}, 0
 	oldNow, oldCall := now, call

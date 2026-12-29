@@ -283,14 +283,11 @@ func (p *publication) verify(patch []byte) error {
 			in.Secrets = append(in.Secrets, value)
 		}
 	}
-	harness := filepath.Join(p.Workdir, "out", "harness.json")
-	if info, err := os.Stat(harness); err == nil && info.Mode().IsRegular() {
-		if in.Harness, err = strictjson.LoadFile(harness); err != nil {
-			return exits.Fail(exits.Crash, "out/harness.json: %s", err)
-		}
-	}
+	// The order decides the exit code when two job files are broken: the base
+	// archive for the patch, then the harness record, then the base files.
+	base := ""
 	if p.phase != "intent" {
-		base := filepath.Join(p.Workdir, "in", "base.tar")
+		base = filepath.Join(p.Workdir, "in", "base.tar")
 		if len(patch) > 0 {
 			dir, git, err := checks.Scratch(base, p.Workdir, "factory-check-", p.env("PATH", "/bin:/usr/bin"))
 			if dir != "" {
@@ -303,6 +300,14 @@ func (p *publication) verify(patch []byte) error {
 				return err
 			}
 		}
+	}
+	harness := filepath.Join(p.Workdir, "out", "harness.json")
+	if info, err := os.Stat(harness); err == nil && info.Mode().IsRegular() {
+		if in.Harness, err = strictjson.LoadFile(harness); err != nil {
+			return exits.Fail(exits.Crash, "out/harness.json: %s", err)
+		}
+	}
+	if base != "" {
 		var err error
 		if in.BaseFiles, in.BaseSkipped, in.BaseLinks, err = checks.ReadBase(base); err != nil {
 			return err
@@ -562,11 +567,11 @@ func (p *publication) intent(snap *guard.Snapshot, text string) error {
 	// `ready` is the model's half. The fixed half runs here again, on the
 	// ticket text verified above: the model alone can never complete it.
 	heading := roles.Text(roles.Section(p.Cfg, "intake"), "intent_heading")
-	limit, ok := roles.Section(p.Cfg, "caps").Value("max_intent_chars").(*big.Int)
-	if !ok {
+	caps := roles.Section(p.Cfg, "caps")
+	if _, ok := caps.Value("max_intent_chars").(*big.Int); !ok {
 		return exits.Fail(exits.ConfigInvalid, "caps.max_intent_chars is not a whole number")
 	}
-	section, why := intake.Extract(roles.Text(p.ticket, "body"), heading, int(limit.Int64()))
+	section, why := intake.Extract(roles.Text(p.ticket, "body"), heading, roles.Int(caps, "max_intent_chars"))
 	if why != "" {
 		return exits.Fail(exits.CheckFailed, "ready verdict, but the intent section fails: %s", why)
 	}
