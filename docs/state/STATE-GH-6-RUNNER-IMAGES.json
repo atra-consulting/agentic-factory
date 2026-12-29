@@ -1,10 +1,10 @@
 {
   "version": 1,
   "task_key": "GH-6-RUNNER-IMAGES",
-  "status": "in_progress",
-  "current_step": "4.5",
+  "status": "paused",
+  "current_step": "ADR approval (before 5.1)",
   "started": "2026-12-29T15:21:25Z",
-  "updated": "2026-12-29T15:21:25Z",
+  "updated": "2026-12-29T15:24:13Z",
   "config": {
     "input_mode": "freeform",
     "user_description": "https://github.com/atra-consulting/agentic-factory/issues/6 - Build and pin the runner images: proxy, harness, test. Start from docs/setup/harness.Dockerfile and the Images section of docs/setup/github.md. Core release is v0.1.1. The workflow runs the proxy image with --entrypoint /opt/factory/factory, and needs all three images by digest. Write an ADR first and wait for my approval. It should settle where the images are built and published, and who builds the per-project test image.",
@@ -57,10 +57,18 @@
     "branch_sync": null,
     "ci": null,
     "blocker": null,
-    "critical_findings": []
+    "critical_findings": [],
+    "adr_file": "docs/adr/0060-each-project-builds-its-runner-images.md"
   },
   "delegation": {
-    "assignments": [],
+    "assignments": [
+      {
+        "step": "ADR review",
+        "agent": "security-reviewer",
+        "model": "opus",
+        "verification": "orchestrator checked lockfile and protected-path claims"
+      }
+    ],
     "escalations": []
   },
   "unattended_log": [],
