@@ -85,3 +85,68 @@ func TestLintFailures(t *testing.T) {
 		t.Error(warned)
 	}
 }
+
+// Carried over from tests/test_workflow.py: what the lint does not check.
+func TestTheFactoryWorkflowKeepsItsShape(t *testing.T) {
+	bodies, names := map[string]string{}, []string{}
+	lines := map[string][]string{}
+	for _, j := range jobs(strings.Split(render(t, "factory.yml"), "\n")) {
+		names = append(names, j.name)
+		lines[j.name], bodies[j.name] = j.body, strings.Join(j.body, "\n")
+	}
+	if want := []string{"guard", "fetch", "agent", "check", "test", "publish", "failure"}; !slices.Equal(names, want) {
+		t.Fatal(names)
+	}
+	for name, body := range bodies {
+		if !slices.Contains(lines[name], "    timeout-minutes: 25") {
+			t.Error(name, "has no job limit")
+		}
+		// Every job verifies the core before it runs it.
+		if !strings.Contains(body, "sha256sum -c") {
+			t.Error(name, "does not check the core")
+		}
+	}
+	has := func(job, part string) {
+		t.Helper()
+		if !strings.Contains(bodies[job], part) {
+			t.Errorf("%s has no %q", job, part)
+		}
+	}
+	// The guard writes `proceed` before it can fail, so these keep later jobs off.
+	has("fetch", "    if: needs.guard.outputs.proceed == 'true'")
+	has("test", "    if: needs.guard.outputs.phase == 'build' || needs.guard.outputs.phase == 'test'")
+	for _, name := range []string{"agent", "check"} {
+		if slices.ContainsFunc(lines[name], func(l string) bool { return strings.HasPrefix(l, "    if:") }) {
+			t.Error(name, "has a condition")
+		}
+	}
+	// publish names the results it needs: a timed-out job is `cancelled`, not
+	// `failure` (ADR-0048).
+	start := slices.Index(lines["publish"], "    if: >-")
+	if start < 0 {
+		t.Fatal("publish has no condition")
+	}
+	var condition []string
+	for _, line := range lines["publish"][start+1 : start+4] {
+		condition = append(condition, strings.TrimSpace(line))
+	}
+	want := "${{ !cancelled() && needs.guard.outputs.proceed == 'true' && needs.check.result == 'success' && " +
+		"(needs.test.result == 'success' || (needs.test.result == 'skipped' && " +
+		"needs.guard.outputs.phase != 'build' && needs.guard.outputs.phase != 'test')) }}"
+	if got := strings.Join(condition, " "); got != want {
+		t.Error(got)
+	}
+	// A job timeout or a failure starts the failure job (ADR-0047).
+	has("failure", "    if: ${{ failure() || (!cancelled() && contains(needs.*.result, 'cancelled')) }}")
+	has("guard", "run_value: ${{ steps.run.outputs.run_value }}")
+	has("failure", "FACTORY_RUN: ${{ needs.guard.outputs.run_value }}")
+	has("agent", "--network factory-net")
+	has("agent", "FACTORY_MODEL_TOKEN=factory-proxy-placeholder")
+	has("agent", "--internal")
+	has("test", "--network none")
+	for _, name := range []string{"check", "test"} {
+		if strings.Contains(bodies[name], "secrets.") || strings.Contains(bodies[name], "environment:") {
+			t.Error(name, "holds a secret or an environment")
+		}
+	}
+}
