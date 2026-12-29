@@ -37,6 +37,7 @@ The core is Go (ADR-0035, ADR-0059). The Python core is gone. `docs/notes/go-por
 - Markers, hashes, output and exit codes are a contract. `tests/blackbox/testdata/golden/` holds what the Python core answered on the day it left. To change one of those answers, write an ADR.
 - `cmd/factory-probe` and `cmd/probe-youtrack` are test tools. Never release them.
 - `go.mod` names the exact Go version. `scripts/build.sh` refuses another one.
+- `images/harness/` holds the harness image recipe and its lockfile. The factory pins the proxy image; each project builds the harness and test images (ADR-0060). A new proxy image digest or harness version is a factory release.
 
 ## Releases
 
@@ -51,7 +52,7 @@ scripts/check.sh                  # gofmt, go vet, go test
 scripts/build.sh dev dist/local   # the four release files and SHA256SUMS
 ```
 
-CI runs the same check script. It also builds twice and compares (`scripts/reproduce.sh`).
+CI runs the same check script. It also builds twice and compares (`scripts/reproduce.sh`), and builds the harness image from `images/harness/`.
 
 ## ADRs for Bigger Changes
 
