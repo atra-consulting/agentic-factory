@@ -157,6 +157,7 @@ func TestTheFactoryWorkflowKeepsItsShape(t *testing.T) {
 	has("agent", "--internal")
 	// The image's variables must not steer the proxy, which holds the real token.
 	has("agent", "-e FACTORY_MODEL_TOKEN -e GODEBUG= ")
+	has("agent", "--entrypoint /opt/factory/factory \\\n")
 	has("test", "--network none")
 	for _, name := range []string{"check", "test"} {
 		if strings.Contains(bodies[name], "secrets.") || strings.Contains(bodies[name], "environment:") {

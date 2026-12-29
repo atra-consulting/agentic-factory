@@ -74,3 +74,25 @@ func TestNoShippedListIsEmpty(t *testing.T) {
 		}
 	}
 }
+
+// The workflow templates hold the job boundaries: tokens, containers, mounts
+// and permissions. No second copy judges them. Read the diff of a template,
+// then update its digest.
+var pinnedTemplates = map[string]string{
+	"factory-events.yml": "4e037701e563267d",
+	"factory.yml":        "8fcd37cf6aa836a4",
+}
+
+func TestTheWorkflowTemplatesArePinned(t *testing.T) {
+	entries, err := files.ReadDir("files/workflows")
+	if err != nil || len(entries) != len(pinnedTemplates) {
+		t.Fatal("other templates than the pinned ones:", entries, err)
+	}
+	for name, want := range pinnedTemplates {
+		text, _ := Template(name)
+		sum := sha256.Sum256([]byte(text))
+		if got := hex.EncodeToString(sum[:8]); got != want {
+			t.Errorf("%s changed: its digest is %q", name, got)
+		}
+	}
+}

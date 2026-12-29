@@ -4,6 +4,8 @@ package repo
 // (ADR-0059).
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,8 +17,20 @@ import (
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/workflow"
 )
 
+// releaseDigest pins the whole workflow: it alone may publish. Read the diff of
+// release.yml, then update the digest.
+const releaseDigest = "31a3095d53155706"
+
 func TestTheReleaseWorkflowKeepsItsShape(t *testing.T) {
 	text := read(t, ".github/workflows/release.yml")
+	sum := sha256.Sum256([]byte(text))
+	if got := hex.EncodeToString(sum[:8]); got != releaseDigest {
+		t.Errorf("release.yml changed: its digest is %q", got)
+	}
+	// A step that may fail would let a release appear without its attestation.
+	if strings.Contains(text, "continue-on-error") {
+		t.Error("a step or a job may fail quietly")
+	}
 	// Actions pinned, no expression inside run.
 	if report := workflow.Lint(text, false); len(report.Failures) != 0 {
 		t.Error(report.Failures)
@@ -71,11 +85,19 @@ func TestTheReleaseWorkflowKeepsItsShape(t *testing.T) {
 			t.Error(job, "has a condition")
 		}
 	}
-	for _, part := range []string{`[[ $TAG =~ $form ]] ||`, "git merge-base --is-ancestor HEAD origin/main ||",
+	for _, part := range []string{`[[ $TAG =~ $form ]] ||`, "git merge-base --is-ancestor HEAD refs/remotes/origin/main ||",
 		"run: scripts/check.sh\n"} {
 		if !strings.Contains(jobs["check"], part) {
 			t.Error("check has no", part)
 		}
+	}
+	// The files are checked against the build job's hash before they are attested.
+	if check := strings.Index(publish, `echo "$SUMS  SHA256SUMS" | sha256sum -c --strict`); check < 0 || attest < check {
+		t.Error("publish does not check the files first")
+	}
+	if !strings.Contains(publish, `subject-path: "${{ runner.temp }}/release/*"`) ||
+		!strings.Contains(publish, "--verify-tag") {
+		t.Error("publish does not attest every file of an existing tag")
 	}
 	// Each build target starts somewhere, and nothing else does.
 	for _, file := range []string{"factory-linux-amd64", "factory-linux-arm64", "factory-darwin-amd64",
@@ -135,5 +157,10 @@ func TestTheReleaseRefusesBadTagsAndCommitsOffMain(t *testing.T) {
 	git("commit", "-q", "--allow-empty", "-m", "b") // not on main
 	if ok, out := release("v1.2.3"); ok || out != "" {
 		t.Error("a commit off main passed:", out)
+	}
+	// Git reads the short name `origin/main` as a tag of that name first.
+	git("tag", "origin/main")
+	if ok, out := release("v1.2.3"); ok || out != "" {
+		t.Error("a tag named origin/main stood in for main:", out)
 	}
 }

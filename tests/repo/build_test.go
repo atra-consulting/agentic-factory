@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -20,7 +21,12 @@ func buildWithStub(t *testing.T, goVersion string, args ...string) (string, []st
 	t.Helper()
 	tmp := t.TempDir()
 	log := filepath.Join(tmp, "calls")
-	stub := "#!/bin/sh\necho \"$*\" >> '" + log + "'\n[ \"$1 $2\" = 'env GOVERSION' ] && echo " + goVersion + "\nexit 0\n"
+	// The stub refuses the modules, so that nothing is ever built here.
+	stub := "#!/bin/sh\necho \"$*\" >> '" + log + "'\n" +
+		"echo \"$GOENV,$GOWORK,$GOTOOLCHAIN,$GOFLAGS,$GOFIPS140,$CGO_ENABLED,$GOAMD64,$GOARM64," +
+		"${GOROOT-unset},${GOTOOLDIR-unset},${GOCACHEPROG-unset},${GOEXPERIMENT-unset}\" > '" + log + ".env'\n" +
+		"[ \"$1 $2\" = 'env GOVERSION' ] && echo " + goVersion + "\n" +
+		"[ \"$1 $2\" = 'mod verify' ] && exit 1\nexit 0\n"
 	if err := os.WriteFile(filepath.Join(tmp, "go"), []byte(stub), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -31,11 +37,20 @@ func buildWithStub(t *testing.T, goVersion string, args ...string) (string, []st
 	command := exec.Command(script, args...)
 	command.Dir = tmp
 	command.Env = []string{"PATH=" + tmp + ":/usr/bin:/bin", "HOME=" + tmp}
+	for _, name := range []string{"GOENV", "GOWORK", "GOTOOLCHAIN", "GOFLAGS", "GOFIPS140", "CGO_ENABLED", "GOAMD64",
+		"GOARM64", "GOROOT", "GOTOOLDIR", "GOCACHEPROG", "GOEXPERIMENT"} {
+		command.Env = append(command.Env, name+"=theirs")
+	}
 	out, err := command.CombinedOutput()
 	if err == nil {
 		t.Errorf("%q passed: %s", args, out)
 	}
 	calls, _ := os.ReadFile(log)
+	// What the user's shell holds never reaches `go`.
+	if env, err := os.ReadFile(log + ".env"); err == nil && strings.TrimSpace(string(env)) !=
+		"off,off,local,-mod=readonly,off,0,v1,v8.0,unset,unset,unset,unset" {
+		t.Error("go sees:", string(env))
+	}
 	return string(out), strings.Fields(string(calls))
 }
 
@@ -53,6 +68,14 @@ func TestBuildRefusesBadArguments(t *testing.T) {
 func TestBuildRefusesAnotherGoVersion(t *testing.T) {
 	said, calls := buildWithStub(t, "go1.0", "dev", filepath.Join(t.TempDir(), "out"))
 	if strings.Join(calls, " ") != "env GOVERSION" || !strings.Contains(said, "this is go1.0") {
+		t.Error(calls, said)
+	}
+}
+
+func TestBuildRefusesAChangedModule(t *testing.T) {
+	version := "go" + strings.TrimSpace(strings.Split(strings.Split(read(t, "go.mod"), "\ngo ")[1], "\n")[0])
+	said, calls := buildWithStub(t, version, "dev", filepath.Join(t.TempDir(), "out"))
+	if !slices.Contains(calls, "verify") || slices.Contains(calls, "build") || !strings.Contains(said, "go.sum") {
 		t.Error(calls, said)
 	}
 }

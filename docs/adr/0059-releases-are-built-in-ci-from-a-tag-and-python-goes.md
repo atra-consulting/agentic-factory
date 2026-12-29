@@ -5,7 +5,7 @@
 - **Design source:** `docs/factory/02b-slice-runtime.md`, section 12.12, and `docs/factory/ext-compiled-core.md`, section 17.1
 - **First slice:** yes
 - **Changes:** ADR-0028: hosting, the attestation gate and the release jobs for the compiled files. ADR-0035: which hash the workflow pins, and the outside-in tests move to Go.
-- **Approved by:** Karsten Silz, 2026-12-29
+- **Approved by:** Karsten Silz, 2026-12-29. The `run` job under Release Workflow, added during implementation: Karsten Silz, 2026-12-29.
 
 ## Context
 
@@ -30,7 +30,8 @@ We release the Go program from CI, switch the templates to it, and remove Python
 
 - It starts on a `vX.Y.Z` tag. It refuses any other tag form, and a commit that is not on `main`.
 - The check job has `contents: read` and runs `scripts/check.sh`.
-- The build job has `contents: read`, a fresh runner and no cache. It runs no tests. It builds twice, compares, checks the version each file reports and uploads the files.
+- The build job has `contents: read`, a fresh runner and no cache. It runs no tests. It builds twice, compares and uploads the files.
+- A `run` job starts each file on a runner of its kind (Linux and macOS, `amd64` and `arm64`) and checks the version it reports. It has no permissions and runs no tests. The publish job waits for it, and checks the files against the build job's hash.
 - The tag reaches a step only through `env:`, after a full match on its form.
 - The publish job checks out nothing, runs no repo code and uses no cache. It alone has `contents`, `attestations` and `id-token` write.
 - It attests every file first, then creates the release. A failed attestation fails the job and leaves nothing to download.

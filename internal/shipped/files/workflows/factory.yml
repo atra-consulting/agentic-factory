@@ -117,9 +117,10 @@ jobs:
           set -euo pipefail
           docker network create --internal factory-net
           docker run -d --name factory-proxy --network bridge --read-only --cap-drop ALL \
+            --entrypoint /opt/factory/factory \
             --security-opt no-new-privileges -e FACTORY_MODEL_TOKEN -e GODEBUG= \
             -v "$RUNNER_TEMP/factory-core:/opt/factory/factory:ro" \
-            '{{proxy_image}}' /opt/factory/factory proxy --listen 0.0.0.0:8080
+            '{{proxy_image}}' proxy --listen 0.0.0.0:8080
           docker network connect factory-net factory-proxy
       - id: run
         name: factory agent (internal network, placeholder token)

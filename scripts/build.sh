@@ -26,10 +26,10 @@ if [ "$version" != dev ]; then
 fi
 [ ! -e "$out" ] || fail "$out exists already"
 
-# Nothing from the user's Go settings may change the bytes.
+# The user's Go settings must not change the bytes. The `go` on PATH is trusted.
 export GOENV=off GOWORK=off GOTOOLCHAIN=local GOFLAGS=-mod=readonly GOFIPS140=off
 export CGO_ENABLED=0 GOAMD64=v1 GOARM64=v8.0
-unset GOEXPERIMENT
+unset GOEXPERIMENT GOROOT GOTOOLDIR GOCACHEPROG
 
 unset CDPATH
 mkdir -p -- "$(dirname -- "$out")"
@@ -40,6 +40,9 @@ cd -- "$(dirname -- "$0")/.."
 wanted=go$(awk '$1 == "go" { print $2 }' go.mod)
 got=$(go env GOVERSION)
 [ "$got" = "$wanted" ] || fail "go.mod wants $wanted, this is $got"
+# A changed module in the cache would change the bytes in both builds alike.
+go mod download
+go mod verify > /dev/null || fail "a module in the cache is not the one go.sum names"
 
 files=()
 for os in darwin linux; do
