@@ -17,14 +17,18 @@ One batch. Each ticket needs an approved ADR before any code.
 - [#93](https://github.com/atra-consulting/agentic-factory/issues/93) Agent step: a harness with shell commands can edit the factory's Git folder
 - [#71](https://github.com/atra-consulting/agentic-factory/issues/71) Guard: a deleted start or test_failed comment lifts the daily run cap or repeats a run
 
-### 3. Pilot
+### 3. Local Mode
+
+- [#13](https://github.com/atra-consulting/agentic-factory/issues/13) Local mode and promotion to CI. Needs an approved ADR and answers to OQ 11, 12 and 13.
+
+### 4. Pilot
 
 One live session. The pilot run also checks the YouTrack adapter.
 
 - [#7](https://github.com/atra-consulting/agentic-factory/issues/7) Pilot: first live run on accounting_helper. Needs #6.
 - [#12](https://github.com/atra-consulting/agentic-factory/issues/12) YouTrack: verify the REST shapes live and handle rule-made changes
 
-### 4. Go-Live
+### 5. Go-Live
 
 - [#10](https://github.com/atra-consulting/agentic-factory/issues/10) Close egress for the agent, test and project jobs. Needs the proxy image from #6 and a choice of runner type.
 - [#33](https://github.com/atra-consulting/agentic-factory/issues/33) Go-live gates. Needs #10. It closes go-live.
@@ -59,7 +63,6 @@ These tickets have no planned order yet. They are sorted by number.
 
 ### Features
 
-- [#13](https://github.com/atra-consulting/agentic-factory/issues/13) Local mode and promotion to CI
 - [#14](https://github.com/atra-consulting/agentic-factory/issues/14) Refine step before Gate 1
 - [#15](https://github.com/atra-consulting/agentic-factory/issues/15) Runs without a ticket (`--no-ticket`)
 - [#16](https://github.com/atra-consulting/agentic-factory/issues/16) `config set` and the framework installer
