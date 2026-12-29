@@ -37,7 +37,7 @@ The jobs download the `linux/amd64` file of a release and check its sha256. Pin 
 
 ## Render the Workflows
 
-Run this in the clone where you pinned the release, so the templates match the program. First check out the commit you verified: `git checkout --detach refs/pin/tag`. A local tag of the same name may point elsewhere. `step_minutes` is `caps.step_minutes`.
+Run this in the clone where you pinned the release, so the templates match the program. The block first checks out the commit you verified, because a local tag of the same name may point elsewhere. `step_minutes` is `caps.step_minutes`.
 
 ```bash
 cat > values.json <<'EOF'
@@ -51,6 +51,7 @@ cat > values.json <<'EOF'
 EOF
 (
   set -euo pipefail
+  git checkout --detach refs/pin/tag
   go run ./cmd/factory-probe < values.json | jq -j '.[0] | .ok // error(.error)' > factory.yml.new
   mv factory.yml.new factory.yml
 )

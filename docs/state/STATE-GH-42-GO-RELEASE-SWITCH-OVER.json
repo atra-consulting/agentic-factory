@@ -2,9 +2,9 @@
   "version": 1,
   "task_key": "GH-42-GO-RELEASE-SWITCH-OVER",
   "status": "in_progress",
-  "current_step": "10.3",
+  "current_step": "12.1",
   "started": "2026-12-28T23:55:02Z",
-  "updated": "2026-12-29T11:39:36Z",
+  "updated": "2026-12-29T11:45:57Z",
   "config": {
     "input_mode": "freeform",
     "user_description": "GitHub issue #42: Go port 8/8, release and switch-over. Release the Go program and remove Python.",
@@ -34,7 +34,7 @@
     "profile_parent_path": null,
     "audience": "technical",
     "audience_source": "global",
-    "git_identity": "ksilz@outlook.com"
+    "git_identity": "redacted"
   },
   "discovery": {
     "agents_available": true,
@@ -112,6 +112,12 @@
         "step": "Review: security-reviewer",
         "agent": "security-reviewer",
         "model": "opus",
+        "verification": "orchestrator read report"
+      },
+      {
+        "step": "Review round 2: security-reviewer",
+        "agent": "security-reviewer",
+        "model": "sonnet",
         "verification": "orchestrator read report"
       }
     ],

@@ -81,5 +81,3 @@ Short names for internal sources:
 - **factory-base (internal):** the Bitbucket pipeline factory, Jira plus Bitbucket Pipelines plus Copilot CLI, two gates.
 - **Workshop template (internal):** the local-first successor, stdlib Python, Jira plus Copilot CLI, `[KI]` and `[Mensch]` comments.
 - **Blueprint v1 (internal):** the Nov 15, 2026 draft with principles and pre-test results.
-
-Paths are in [Internal Sources](05-sources.md#internal-sources-not-quote-checked).

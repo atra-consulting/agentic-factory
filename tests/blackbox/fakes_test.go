@@ -182,11 +182,11 @@ func newFakeGitHub(t testing.TB) *fakeGitHub {
 			f.unknown = append(f.unknown, route)
 			a = answer{status: 404, body: notFound}
 		}
-		f.mu.Unlock()
 		if next, change := f.later[route]; change {
 			f.table[route] = next
 			delete(f.later, route)
 		}
+		f.mu.Unlock()
 		headers := map[string]string{"Content-Type": "application/json"}
 		maps.Copy(headers, a.headers)
 		a.headers = headers
