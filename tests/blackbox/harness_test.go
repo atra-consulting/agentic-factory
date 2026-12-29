@@ -254,16 +254,22 @@ func (b *box) exit(r result, code int) result {
 // probe runs JSON requests through the test-only probe.
 func probe(t testing.TB, requests []any) []any {
 	t.Helper()
+	return parseJSON(t, probeRaw(t, toJSON(t, requests))).([]any)
+}
+
+// probeRaw sends the text of the requests as it is, and returns the answers.
+func probeRaw(t testing.TB, requests string) string {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, probeBin)
-	cmd.Stdin = strings.NewReader(toJSON(t, requests))
+	cmd.Stdin = strings.NewReader(requests)
 	var out, errOut bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errOut
 	if err := cmd.Run(); err != nil {
 		t.Fatalf("probe: %v: %s", err, &errOut)
 	}
-	return parseJSON(t, out.String()).([]any)
+	return out.String()
 }
 
 // sliceConfig is the config of the first slice, in its file's key order.

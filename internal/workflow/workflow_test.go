@@ -150,3 +150,55 @@ func TestTheFactoryWorkflowKeepsItsShape(t *testing.T) {
 		}
 	}
 }
+
+func TestFirstMismatch(t *testing.T) {
+	for _, name := range []string{"factory.yml", "factory-events.yml"} {
+		lines := strings.Split(render(t, name), "\n")
+		check := func(what, text, minutes string, want int) {
+			t.Helper()
+			got, err := FirstMismatch(name, text, minutes)
+			if err != nil || got != want {
+				t.Errorf("%s, %s: line %d, want %d (%v)", name, what, got, want, err)
+			}
+		}
+		with := func(at int, line string) string {
+			changed := slices.Clone(lines)
+			changed[at] = line
+			return strings.Join(changed, "\n")
+		}
+		check("as rendered", strings.Join(lines, "\n"), "", 0)
+		check("with CRLF", strings.Join(lines, "\r\n"), "", 0)
+		for _, at := range []int{0, len(lines) / 2, len(lines) - 2} {
+			check("a space more", with(at, lines[at]+" "), "", at+1)
+			check("a bare CR", with(at, lines[at]+"\r\r"), "", at+1)
+			check("a line separator", with(at, lines[at]+"\u2028x"), "", at+1)
+		}
+		check("a line more", strings.Join(lines, "\n")+"\n", "", len(lines)+1)
+		check("a line less", strings.Join(lines[:len(lines)-1], "\n"), "", len(lines))
+	}
+}
+
+// The job time limit comes from the config, and one name holds one value.
+func TestFirstMismatchHoldsValuesEqual(t *testing.T) {
+	text := render(t, "factory.yml")
+	limit := "timeout-minutes: 25"
+	if strings.Count(text, limit) < 2 {
+		t.Fatal("the test needs two job limits")
+	}
+	line := 1 + strings.Count(text[:strings.Index(text, limit)], "\n")
+	if got, err := FirstMismatch("factory.yml", text, "25"); err != nil || got != 0 {
+		t.Error(got, err)
+	}
+	if got, err := FirstMismatch("factory.yml", text, "7"); err != nil || got != line {
+		t.Error("another limit than the config says:", got, line, err)
+	}
+	last := strings.LastIndex(text, limit)
+	other := text[:last] + "timeout-minutes: 26" + text[last+len(limit):]
+	lastLine := 1 + strings.Count(text[:last], "\n")
+	if got, err := FirstMismatch("factory.yml", other, ""); err != nil || got != lastLine {
+		t.Error("two job limits differ:", got, lastLine, err)
+	}
+	if _, err := FirstMismatch("other.yml", text, ""); err == nil {
+		t.Error("an unknown template")
+	}
+}

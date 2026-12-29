@@ -463,6 +463,40 @@ func TestInitAskBadListAndKeyPattern(t *testing.T) {
 	b.refused(b.typed([]byte("\n(\n"+strings.Repeat("(\n", 4))), 4, "no valid answer for key_pattern")
 }
 
+// Go refuses a key pattern that Python's `re` and RE2 read differently.
+func TestInitAskARegexOutsideTheSubsetIsAskedAgain(t *testing.T) {
+	for _, pattern := range []string{"^src/(?=x)", `\d+`} {
+		b := newInitBox(t)
+		r := b.typed([]byte("\n" + pattern + "\n" + strings.Repeat("\n", 40)))
+		if n := strings.Count(r.out, "What do ticket keys look like"); n < 2 {
+			t.Error(pattern, "was asked", n, "time(s):", r.out)
+		}
+	}
+}
+
+func TestInitAskHomeMustBeAbsolute(t *testing.T) {
+	b := newInitBox(t)
+	for _, home := range []string{"", "rel"} {
+		r := b.initWith(initRun{tty: answers(nil), env: map[string]string{"HOME": home}})
+		b.exit(r, 2)
+		contains(t, r.err, "HOME must be an absolute path")
+	}
+}
+
+// The draft is written through a temp file with a random name, so a link
+// planted next to the draft gets nothing.
+func TestInitAskWritesThroughNoLinkPlantedByTheDraft(t *testing.T) {
+	b := newInitBox(t)
+	victim := filepath.Join(b.tmp, "victim")
+	writeFile(t, victim, "keep")
+	b.draft(b.repo)
+	drafts := b.drafts()
+	same(t, len(drafts), 1)
+	must(t, os.Symlink(victim, strings.TrimSuffix(drafts[0], ".json")+".tmp"))
+	b.draft(b.repo)
+	same(t, readFile(t, victim), "keep")
+}
+
 func TestInitAskEndOfInputTakesTheDefault(t *testing.T) {
 	b := newInitBox(t)
 	r := b.exit(b.typed(append([]byte("\x04"), answers(nil)[1:]...)), 0)
