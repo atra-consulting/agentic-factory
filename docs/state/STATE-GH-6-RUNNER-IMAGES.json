@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "task_key": "GH-6-RUNNER-IMAGES",
+  "status": "in_progress",
+  "current_step": "4.5",
+  "started": "2026-12-29T15:21:25Z",
+  "updated": "2026-12-29T15:21:25Z",
+  "config": {
+    "input_mode": "freeform",
+    "user_description": "https://github.com/atra-consulting/agentic-factory/issues/6 - Build and pin the runner images: proxy, harness, test. Start from docs/setup/harness.Dockerfile and the Images section of docs/setup/github.md. Core release is v0.1.1. The workflow runs the proxy image with --entrypoint /opt/factory/factory, and needs all three images by digest. Write an ADR first and wait for my approval. It should settle where the images are built and published, and who builds the per-project test image.",
+    "special_instructions": "Write an ADR first and wait for approval before implementation.",
+    "ticket_id": "GH-6",
+    "ticket_url": "https://github.com/atra-consulting/agentic-factory/issues/6",
+    "branch_name": "gh-6-runner-images",
+    "original_branch": "main",
+    "docs_folder": "docs",
+    "workflow_scope": null,
+    "keep_settings": {
+      "prd": "always",
+      "plan": "always",
+      "review": "always",
+      "state": "never"
+    },
+    "keep_files": null,
+    "open_md_setting": "always",
+    "auto_open_md": true,
+    "unattended": false,
+    "profiling_enabled": true,
+    "profile_parent_path": null,
+    "audience": "technical",
+    "audience_source": "global",
+    "git_identity": "redacted (user.email)"
+  },
+  "discovery": {
+    "agents_available": true,
+    "planner_agents": [],
+    "writer_agents": [],
+    "coding_agents": [],
+    "review_agents": [
+      "security-reviewer"
+    ],
+    "test_runner_agents": [],
+    "test_command": "scripts/check.sh",
+    "test_scopes": [],
+    "youtrack_available": false,
+    "youtrack_mcp": null,
+    "youtrack_on_start": null,
+    "youtrack_on_resolve": null
+  },
+  "artifacts": {
+    "prd_skipped": null,
+    "prd_file": null,
+    "plan_file": null,
+    "profile_path": "docs/profiles/plan-and-do/PROFILE-GH-6-RUNNER-IMAGES-20261229T152125Z.json",
+    "pr_url": null,
+    "last_test_run": null,
+    "branch_sync": null,
+    "ci": null,
+    "blocker": null,
+    "critical_findings": []
+  },
+  "delegation": {
+    "assignments": [],
+    "escalations": []
+  },
+  "unattended_log": [],
+  "completed_steps": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ],
+  "reference_files_read": [
+    "bpf-plan-and-do-setup.md",
+    "bpf-plan-and-do-audience.md",
+    "bpf-plan-and-do-profiling.md"
+  ]
+}
