@@ -1,8 +1,9 @@
 package main
 
 // The probe ops of the guard and fetch, and `factory-probe cli`: the command
-// line with calls to api.github.com sent to the local fake. The Python twins
-// are tests/blackbox/probe_guard.py and launch_py.py.
+// line with calls to api.github.com and to the test's YouTrack site sent to
+// local fakes. The Python twins are tests/blackbox/probe_guard.py and
+// launch_py.py.
 
 import (
 	"errors"
@@ -27,16 +28,21 @@ import (
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
 )
 
-// githubToFake sends `https://api.github.com/path` to `<fake>/path`. It knows
-// no other host.
-type githubToFake struct{ fake *url.URL }
+// testHosts are the hosts a test may fake, by the variable that names the fake.
+var testHosts = map[string]string{"FACTORY_TEST_GITHUB": "api.github.com",
+	"FACTORY_TEST_YOUTRACK": "yt.example.test"}
 
-func (f githubToFake) RoundTrip(r *http.Request) (*http.Response, error) {
-	if r.URL.Scheme != "https" || r.URL.Host != "api.github.com" {
-		return nil, errors.New("the test starter only knows api.github.com")
+// toFakes sends `https://<host>/path` to `<fake of the host>/path`. It knows
+// no other host.
+type toFakes map[string]*url.URL
+
+func (f toFakes) RoundTrip(r *http.Request) (*http.Response, error) {
+	fake := f[r.URL.Host]
+	if r.URL.Scheme != "https" || fake == nil {
+		return nil, errors.New("the test starter does not know " + r.URL.Host)
 	}
 	out := r.Clone(r.Context())
-	out.URL = &url.URL{Scheme: f.fake.Scheme, Host: f.fake.Host, Path: r.URL.Path, RawPath: r.URL.RawPath,
+	out.URL = &url.URL{Scheme: fake.Scheme, Host: fake.Host, Path: r.URL.Path, RawPath: r.URL.RawPath,
 		RawQuery: r.URL.RawQuery}
 	out.Host = ""
 	return httpclient.DefaultRoundTripper().RoundTrip(out)
@@ -45,24 +51,27 @@ func (f githubToFake) RoundTrip(r *http.Request) (*http.Response, error) {
 func runCLI(args []string) int {
 	var environ []string
 	var options cli.Options
+	fakes := toFakes{}
 	for _, line := range os.Environ() {
 		name, value, _ := strings.Cut(line, "=")
 		if name == "FACTORY_TEST_ANTHROPIC" {
 			options.ModelUpstream = value
 			continue
 		}
-		if name != "FACTORY_TEST_GITHUB" { // unknown FACTORY_* names abort a job
+		host := testHosts[name]
+		if host == "" { // unknown FACTORY_* names abort a job
 			environ = append(environ, line)
 			continue
 		}
 		fake, err := url.Parse(value)
 		if err != nil {
-			os.Stderr.WriteString("bad FACTORY_TEST_GITHUB\n")
+			os.Stderr.WriteString("bad " + name + "\n")
 			return 1
 		}
-		options.Transport = httpclient.NewTransport(githubToFake{fake})
+		fakes[host] = fake
 	}
-	if options.Transport == nil { // fail closed: a test starter never uses the real network
+	options.Transport = httpclient.NewTransport(fakes)
+	if fakes["api.github.com"] == nil { // fail closed: a test starter never uses the real network
 		os.Stderr.WriteString("factory-probe cli needs FACTORY_TEST_GITHUB\n")
 		return 1
 	}

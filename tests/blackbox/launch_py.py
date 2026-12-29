@@ -16,6 +16,7 @@ def main() -> int:
     sys.path.insert(0, pyz)
     fake = os.environ.pop("FACTORY_TEST_GITHUB", None)  # unknown FACTORY_* names abort a job
     model = os.environ.pop("FACTORY_TEST_ANTHROPIC", None) or "http://127.0.0.1:9"
+    youtrack = os.environ.pop("FACTORY_TEST_YOUTRACK", None)
     os.environ.pop("__CF_USER_TEXT_ENCODING", None)     # macOS adds it to Python processes
 
     from factory import cli, http, proxy
@@ -29,9 +30,12 @@ def main() -> int:
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), http._NoRedirect())
 
     def send(self, request):
-        if not request.url.startswith(API + "/"):
-            raise OSError("the test starter only knows api.github.com")
-        req = urllib.request.Request(fake + request.url[len(API):], data=request.body,
+        for host, target in ((API, fake), ("https://yt.example.test", youtrack)):
+            if target and request.url.startswith(host + "/"):
+                break
+        else:
+            raise OSError("the test starter does not know this host")
+        req = urllib.request.Request(target + request.url[len(host):], data=request.body,
                                      method=request.method, headers=dict(request.headers))
         try:
             return http._UrllibResponse(opener.open(req, timeout=request.timeout))
