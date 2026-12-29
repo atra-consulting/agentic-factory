@@ -1217,8 +1217,15 @@ tests, or golden replay (`golden_test.go`).
 
 ## Differences Found
 
-The Go outside-in tests also ran against the Python program. Two cases differ. Both are Python quirks, and the
-tests keep the Go behavior.
+The Go outside-in tests also ran against the Python program. Five cases differ.
+
+Two are Python quirks. The tests keep the Go behavior.
 
 - `doctor` into a closed pipe: Python exits 120 at its last flush. Go exits 1.
 - `init` with an answer that is not UTF-8: Python leaves an empty `drafts/*.tmp` file. Go leaves no file.
+
+Three are differences on purpose. Go refuses what it cannot do safely (ticket #41).
+
+- `init` with a relative or empty `HOME`: Go refuses.
+- `init` with a regex answer outside the shared regex subset: Go asks again (ADR-0038).
+- A link planted next to the draft: Go writes through a temp file with a random name.
