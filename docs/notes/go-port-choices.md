@@ -1,5 +1,7 @@
 # Go Port Choices
 
+**History.** Written while the Python core existed. It was removed on 2026-12-29 (ADR-0059), so paths under `factory/` and `tests/*.py` are gone.
+
 What the port decided where ADR-0035 and the design are silent. Review these.
 
 The regex rule is ADR-0038. The one library is ADR-0037.

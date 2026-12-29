@@ -1,5 +1,7 @@
 # Go Port Test Map
 
+**History.** Written while the Python core existed. It was removed on 2026-12-29 (ADR-0059), so paths under `factory/` and `tests/*.py` are gone.
+
 Every Python test and its Go twin, or the reason it has none. Ticket #42, plan groups 1 to 3.
 
 ## Outside-In Tests

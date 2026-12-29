@@ -36,13 +36,13 @@ Rust, Bash and Java are not assessed.
 
 - **Choice: contract tests first.** Before porting, write black-box tests that run the `factory` command on fixture `in/` files and a fake tracker and host. They compare `out/` files, exit codes (11.4), markers (8.8), file schemas (8.9) and config errors (8.6). They pass on the Python core first. Then they are the bar for Go.
 - **Choice: port in job order.** Config and markers, then guard, fetch, agent, check, test, publish and failure, then `init`, `doctor` and the workflow render. Each part passes its contract tests before the next starts.
-- **Choice: the Python core stays as the reference** until the Go core passes every contract test. Then it is removed. Nothing ships it.
+- **Choice: the Python core stays as the reference** until the Go core passes every contract test. Then it is removed. Nothing ships it. **Done 2026-12-29:** it is removed (ADR-0059). Golden files keep its last answers.
 - **Choice: standard library only,** as R4 asks. Go's standard library covers JSON, HTTPS, tar, regexes and starting processes. Two gaps need a decision (OQ 53):
   - **NFKC.** Path checks normalize paths with Unicode NFKC first (8.6 path regexes). Go's standard library has no NFKC. Options: the Go project's own `golang.org/x/text` module, pinned by `go.sum`, or a different rule for non-ASCII paths.
   - **Regex syntax.** Config regexes were Python `re`. Go's `regexp` is RE2: no lookaround, no backreferences. **Choice:** config regexes use the syntax both accept. `config validate` rejects the rest, so a config means the same in both cores.
 - **Choice: targets.** The first release builds Linux and macOS, each on `amd64` and `arm64`. The design owner decided this on 2026-12-23. Linux runs the cloud jobs. macOS lets the core run on a developer's machine. It installs by `curl` and needs no notarization (below). The Windows files follow, with their signing.
-- **Choice:** measure memory and run time of each job with `/usr/bin/time -l` against the Python core. No limit is set yet.
-- The Go version is not chosen. Go supports each major release until two newer ones ship.
+- **Choice:** measure memory and run time of each job with `/usr/bin/time -l` against the Python core. No limit is set yet. Results: [`docs/notes/go-port-measurements.md`](../notes/go-port-measurements.md).
+- `go.mod` names the exact Go version (ADR-0059). Go supports each major release until two newer ones ship.
 
 **First Go trial.** Internal: a throwaway wrapper in Go (outside this repo) started `claude -p "/goal <condition>"` with a tool allowlist, edit auto-accept and a budget cap. Observed on 2026-12-18, one run, one machine:
 
@@ -61,6 +61,7 @@ Rust, Bash and Java are not assessed.
 **Releasing a compiled core.** Not in records, same date and sources. Hashes and attestations work for any file. Compiling adds OS signing only.
 
 - **Choice:** CI builds every release file, never a laptop, so provenance names a workflow and not a person.
+- **Choice (ADR-0059):** releases are GitHub Releases of the factory's own public repo, built from a `vX.Y.Z` tag on `main`. A release fails if the attestation fails. The workflow templates pin the `linux/amd64` file.
 - **Choice:** one sha256 per OS and CPU in the workflow file (12.12). Every job re-verifies it.
 - **Choice:** each file gets a GitHub artifact attestation (SLSA build level 2, signed through Sigstore). Check it with `gh attestation verify <file> -R <org>/<repo>`. `cosign sign-blob --bundle` does the same outside GitHub.
 - Only the two macOS files can need Apple notarization. Linux and Windows files never involve Apple.

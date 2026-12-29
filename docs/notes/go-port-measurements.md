@@ -1,5 +1,7 @@
 # Go Port: Run Time and Memory
 
+**History.** Written while the Python core existed. It was removed on 2026-12-29 (ADR-0059), so paths under `factory/` and `tests/*.py` are gone.
+
 Ticket #42, plan group 3. Measured on 2026-12-29, before the Python code was removed.
 
 ## Result
