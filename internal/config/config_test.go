@@ -321,6 +321,29 @@ func TestDesignExampleNamesEveryState(t *testing.T) {
 	}
 }
 
+func TestYouTrackRefusals(t *testing.T) {
+	youtrack := []string{"tracker.type", `"youtrack"`, "tracker.repo", "-", "tracker.site", `"https://yt.example"`,
+		"tracker.bot_account_id", `"1-9"`, "tracker.gate1_actors", `"users:1-2"`,
+		"tracker.comment_authors", `["gate1_actors", "intent_approvers"]`, "tracker.state_field", `"Factory"`,
+		"gates.intent_approvers", `"users:1-2,1-3"`, "gates.spec_approvers", `"users:1-2,1-3"`,
+		"gates.plan_approvers", `"users:1-2,1-3"`, "key_pattern", `"^AH-[0-9]+$"`}
+	if r := validate(t, slice(t, youtrack...), ""); !r.OK() {
+		t.Fatal(r.Problems)
+	}
+	for path, value := range map[string]string{
+		"tracker.comment_authors": `["gate1_actors", "codeowners"]`,
+		"gates.spec_approvers":    `"group:o/t"`,
+		"tracker.bot_account_id":  `"bot"`,
+		"tracker.states.backlog":  `"b"`,
+		"tracker.state_field":     `"a{b}"`,
+	} {
+		r := validate(t, slice(t, append(slices.Clone(youtrack), path, value)...), "")
+		if !slices.ContainsFunc(r.Problems, func(p Problem) bool { return strings.HasPrefix(p.Path, path) }) {
+			t.Error(path, r.Problems)
+		}
+	}
+}
+
 func lookup(v any, path string) any {
 	for _, p := range strings.Split(path, ".") {
 		v = v.(*strictjson.Object).Value(p)

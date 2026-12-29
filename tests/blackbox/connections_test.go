@@ -1342,10 +1342,13 @@ func TestTrackerChoiceYouTrack(t *testing.T) {
 	cfg.Set("tracker", obj("type", "youtrack", "site", ytSite, "bot_account_id", ytBot,
 		"states", dig(cfg, "tracker", "states"), "gate1_actors", "users:1-2"))
 	cfg.Set("key_pattern", "^AH-[0-9]+$")
-	got := askTracker(t, cfg, []string{"AH-12", "XY-1", "12"}, "t0ken")
+	got := askTracker(t, cfg, []string{"AH-12", "XY-1", "12", "AH-12\n", "ah-12"}, "t0ken")
 	equal(t, dig(got, "keys", 0), obj("ok", "AH-12"))
 	equal(t, dig(got, "keys", 1), obj("error", "key 'XY-1' does not match key_pattern", "kind", "FactoryExit",
 		"exit", 2))
+	for i := 2; i < 5; i++ {
+		equal(t, dig(got, "keys", i, "exit"), 2)
+	}
 	equal(t, dig(got, "make"), obj("ok", arr(ytSite, false)))
 }
 

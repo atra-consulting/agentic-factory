@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/httpclient"
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
 )
 
 // fake serves one queued body per request, whatever the request is.
@@ -289,5 +290,24 @@ func TestGitHubACommentThatIsForbidden(t *testing.T) {
 	var e *httpclient.Error
 	if !errors.As(err, &e) || e.Kind != httpclient.KindAccessDenied {
 		t.Error(err)
+	}
+}
+
+// Carried over from tests/test_youtrack_tracker.py: an account with an odd ID
+// is no person.
+func TestYouTrackOddUserIDsAreNoPeople(t *testing.T) {
+	c, _ := client(t, "https://yt.example")
+	tr, err := NewYouTrackTracker(c, "Factory", "1-9", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []any{"../x", "1-2\n", "12", "", nil, 7} {
+		user := strictjson.NewObject()
+		user.Set("id", id)
+		user.Set("login", "a")
+		var s shape
+		if a := tr.actor(&s, user, "u"); a.ID != nil || a.Kind != Other || a.IsPerson() {
+			t.Errorf("%q: %v", id, a)
+		}
 	}
 }
