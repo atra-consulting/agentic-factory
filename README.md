@@ -17,6 +17,45 @@ The full design is in [`docs/factory/00-index.md`](docs/factory/00-index.md). It
 
 GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 4.4 for the cut and the build order.
 
+## Runner Images
+
+An image is a frozen file system with the programs a container needs. The factory uses containers where it runs something it does not trust. There are three images, because the three containers do different work and get different rights.
+
+| Image | Think of it as | What is inside | Which job | Network | Secret |
+|---|---|---|---|---|---|
+| Proxy | the gatekeeper of the model key | CA certificates, no tools | agent | internet | the real model key |
+| Harness | the AI's workbench | Claude Code, OpenSpec, Git | agent | the proxy only | a placeholder key |
+| Test | your project's build machine | your toolchain and dependencies, Git | test | none | none |
+
+The factory program is in none of them. Each job downloads it, checks its hash and mounts it into the container.
+
+### What Happens in One Run
+
+The **agent** job starts two containers side by side:
+
+```
+harness: Claude Code  -->  proxy: factory proxy  -->  model API
+placeholder key            adds the real key
+```
+
+Claude Code reads the ticket, which anyone may have written. A hidden instruction there could trick it. So it never gets the real key, and it can talk only to the proxy. It returns a patch.
+
+The **test** job runs only in the build and test phases. It starts one test container, applies the patch and runs your test command. That code is new and written by the AI, so the container gets no network and no key.
+
+The other jobs (guard, fetch, check, publish, failure) use no image.
+
+### Who Provides Which Image
+
+This is the plan in [ADR-0060](docs/adr/0060-the-factory-pins-the-proxy-image.md). It is **not approved or built yet**. Today, the workflow template still takes all three images as values (`docs/setup/github.md`).
+
+| Image | The factory | Your project |
+|---|---|---|
+| Proxy | fixes it in the workflow (a standard minimal image) | does nothing |
+| Harness | ships the recipe | builds it |
+| Test | sets the rules it must meet | writes the recipe and builds it |
+
+You build an image once, not for every ticket. Build again when its recipe or your dependencies change.
+
 ## Layout
 
 | Path | What |

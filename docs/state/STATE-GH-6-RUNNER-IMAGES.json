@@ -58,7 +58,7 @@
     "ci": null,
     "blocker": null,
     "critical_findings": [],
-    "adr_file": "docs/adr/0060-each-project-builds-its-runner-images.md"
+    "adr_file": "docs/adr/0060-the-factory-pins-the-proxy-image.md"
   },
   "delegation": {
     "assignments": [

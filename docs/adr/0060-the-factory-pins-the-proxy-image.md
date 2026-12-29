@@ -1,29 +1,38 @@
-# ADR-0060: Each Project Builds Its Runner Images in Its Own Registry
+# ADR-0060: The Factory Pins the Proxy Image and Projects Build the Other Two
 
 - **Status:** Proposed
 - **Date:** 2026-12-29
-- **Design source:** `docs/factory/02b-slice-runtime.md`, sections 12.12 and 13.2
+- **Design source:** `docs/factory/02b-slice-runtime.md`, sections 12.5, 12.12 and 13.2
 - **First slice:** yes
 - **Changes:** ADR-0012: the job token of the agent and test jobs can also read packages.
 - **Approved by:** not yet
 
 ## Context
 
-The workflow runs three images and pins each by digest: proxy, harness and test. The test image holds a project's toolchain and dependencies, and a project may be private. A private image needs a registry login, and the workflow templates have none. The Claude Code package says "All rights reserved", so a public image that holds it may break its terms.
+The workflow runs three images and pins each by digest: proxy, harness and test. The proxy container holds the real model token and reaches the internet. An image can carry a health check that runs inside the container and reads its variables (tested with Docker 29.10.1). The test image holds a project's toolchain and dependencies, and a project may be private. A private image needs a registry login, and the workflow templates have none. The Claude Code package says "All rights reserved", so a public image that holds it may break its terms.
 
 ## Decision
 
-We build all three images in the project's repo and push them to the project's own private registry. The factory publishes no image.
+We pin the proxy image in the shipped workflow template. Each project builds the harness and test images and pushes them to its own private registry. The factory publishes no image.
+
+**Proxy Image**
+
+- The template names `gcr.io/distroless/static-debian12:nonroot` by digest. A project cannot choose it, and `proxy_image` is no longer a value to render.
+- Nobody builds or publishes it. A new digest is a factory release.
+
+**Health Checks**
+
+- Every `docker run` in the templates passes `--no-healthcheck`.
 
 **Recipes**
 
-- The factory repo holds the harness and proxy recipes under `images/`. Its CI builds them on every pull request and pushes nothing.
+- The factory repo holds the harness recipe under `images/`. Its CI builds it on every pull request and pushes nothing.
 - The project team writes and owns the test image recipe and its helper files, under `.github/images/`. That is a protected path.
 - Other files that the image build runs or trusts, such as the Gradle wrapper jar or `buildSrc/`, go into the project's `protected_paths`.
 
 **The Project's Image Workflow**
 
-- One workflow builds all three. It takes the factory recipes from a pinned commit SHA.
+- One workflow builds both images. It takes the harness recipe from a pinned commit SHA of the factory repo.
 - It starts on a recipe change on the default branch, or by hand. Every job refuses any other ref.
 - Build and check jobs have `contents: read` and check out with `persist-credentials: false`. They hold no secrets.
 - A separate push job alone has `packages: write`. It checks out nothing and runs no image and no repo code. It pushes the checked image files after it compares their hashes.
@@ -35,7 +44,6 @@ We build all three images in the project's repo and push them to the project's o
 - `linux/amd64` only. Every base image is pinned by digest.
 - Harness: `node:22-slim`, then `npm ci` from a committed lockfile, which holds a hash for every package and for the Claude Code binary. It starts at Claude Code 2.1.353 and OpenSpec 2.0.0. No pipe-to-shell installer.
 - `git` and `ca-certificates` come from Debian's signed packages, without version pins. The pushed digest fixes the result.
-- Proxy: `gcr.io/distroless/static-debian12:nonroot`, with nothing added.
 
 **Test Image Contract**
 
@@ -55,28 +63,33 @@ We build all three images in the project's repo and push them to the project's o
 - The agent and test jobs add `packages: read`.
 - In each, one step logs in to `ghcr.io` with `github.token`, pulls the pinned digests and logs out. It runs before any container. Later `docker run` calls use `--pull never`.
 - No other job logs in. No container gets the token or the Docker config.
-- An image on another registry must be public.
+- A harness or test image on another registry must be public.
 - This changes the shipped templates, so it needs release `v0.1.2`. The owner pushes the tag.
 
 **Pins**
 
-- A person renders `factory.yml` with the three digests and merges it through a pull request.
+- A person renders `factory.yml` with the two digests and merges it through a pull request.
 - That pull request links the build run. The reviewer confirms that the image workflow ran on the default branch at a reviewed commit, and that the printed digests equal the pinned ones. We require no attestation.
 - A new harness or framework version is a factory pull request. Each project then moves its pinned SHA, builds and renders again.
 
 ## Consequences
 
+- No project can put its own code next to the real model token through the image value.
 - No private project data and no Claude Code binary becomes public.
+- A project that cannot reach `gcr.io` cannot run the factory.
+- The factory cannot vouch for a project's harness or test image. A bad harness image can read the code and write a bad patch. A bad test image can fake passing tests. Neither gets a real secret or the internet.
 - Each project maintains one more workflow. A recipe fix reaches it only when it moves its SHA.
 - A project whose tools need variables changes its `test_command` to the wrapper script.
 - A project rebuilds its test image when its dependencies change. Until then, tests that need a new one fail.
 - `v0.1.1` cannot run these images. Projects render both workflows again with `v0.1.2`.
 - The job token of the agent and test jobs can read the packages that the repo can read. The test job still holds no secret.
+- Issue #6 asks to build all three images. The proxy image is pinned, not built.
 - Issue #6 spans two repos. Its pinned `factory.yml` lands in the repo of the pilot project, `<project>`.
 - Not yet tested: whether a toolchain such as Java with Gradle finds its caches under an unknown user ID. The trial run must show it.
 - Not yet tested: whether a large test image fits the artifact limits on its way from the build job to the push job.
-- Rejected: public proxy and harness images from the factory repo. It redistributes Claude Code, and Anthropic's pages do not clearly allow that.
-- Rejected: public packages for all three, which would work with `v0.1.1`. They show a private project's dependencies, and GitHub does not let a public package become private again.
+- Rejected: the project picks the proxy image. Its health check or certificates would sit next to the real token.
+- Rejected: a public harness image from the factory repo. It redistributes Claude Code, and Anthropic's pages do not clearly allow that.
+- Rejected: public packages for the harness and test images, which need no login. A test image shows a private project's dependencies, and GitHub does not let a public package become private again.
 - Rejected: the factory repo builds test images. A public repo would have to read private project files.
 
 ## Open Questions
