@@ -101,6 +101,9 @@ func TestProblems(t *testing.T) {
 		{"git_host.default_branch", []string{"enabled", "false", "git_host.default_branch", "null"}},
 		{"init", []string{"init", "-"}},
 		{"tracker.site", []string{"tracker.site", `"https://example.atlassian.net"`}},
+		{"tracker.site", []string{"tracker.type", `"jira-cloud"`, "tracker.repo", "-",
+			"tracker.site", `"http://example.atlassian.net"`,
+			"tracker.states.backlog", `"Backlog"`, "tracker.states.done", `"Done"`}},
 		{"tracker.repo", []string{"tracker.repo", "-"}},
 		{"tracker.states.plan_review", []string{"tracker.states.plan_review", "-"}},
 		{"tracker.states.done", []string{"tracker.states.done", `"factory:done"`}},
@@ -177,6 +180,31 @@ func TestAccepted(t *testing.T) {
 	}
 }
 
+func TestReadinessFileMessage(t *testing.T) {
+	r := validate(t, slice(t, "gates.readiness_file", `".factory/dod/.."`), "")
+	want := Problem{"gates.readiness_file", "must be a relative file name with no `..`"}
+	if !slices.Contains(r.Problems, want) {
+		t.Error(r.Problems)
+	}
+}
+
+// A config without a framework block gets the shipped one, pinned.
+func TestTheShippedBlockIsPinnedAndPassesItsOwnChecks(t *testing.T) {
+	without := slice(t, "frameworks.openspec", "-")
+	if r := validate(t, without, ""); !r.OK() {
+		t.Fatal(r.Problems)
+	}
+	eff, _ := effective(t, without)
+	if got := lookup(eff, "frameworks.openspec.version"); got != "2.0.0" {
+		t.Errorf("version %v", got)
+	}
+	cfg := slice(t)
+	cfg.Value("frameworks").(*strictjson.Object).Set("openspec", shipped.Block("openspec"))
+	if r := validate(t, cfg, ""); !r.OK() {
+		t.Error(r.Problems)
+	}
+}
+
 func TestNullsWhileDisabled(t *testing.T) {
 	r := validate(t, slice(t, "enabled", "false", "tracker.bot_account_id", "null", "gates.spec_approvers", "null"), "")
 	if !r.OK() || !slices.Equal(r.Nulls, []string{"gates.spec_approvers", "tracker.bot_account_id"}) {
@@ -223,7 +251,7 @@ func TestBadPromptsAndTools(t *testing.T) {
 func repo(t *testing.T, cfg *strictjson.Object, assessment bool) string {
 	t.Helper()
 	dir := t.TempDir()
-	if err := os.CopyFS(filepath.Join(dir, ".factory/dod"), os.DirFS(filepath.Join(root, "factory/defaults/dod"))); err != nil {
+	if err := os.CopyFS(filepath.Join(dir, ".factory/dod"), os.DirFS(filepath.Join(root, "internal/shipped/files/dod"))); err != nil {
 		t.Fatal(err)
 	}
 	write := func(name, text string) {
@@ -283,6 +311,13 @@ func TestDesignExample(t *testing.T) {
 		if !equal(example.Value(key), ours) {
 			t.Errorf("shipped %s differs from the design example", key)
 		}
+	}
+}
+
+func TestDesignExampleNamesEveryState(t *testing.T) {
+	states := fixture(t, "design-example.json").Value("tracker").(*strictjson.Object).Value("states").(*strictjson.Object)
+	if got, want := slices.Sorted(slices.Values(states.Keys)), slices.Sorted(slices.Values(shipped.States)); !slices.Equal(got, want) {
+		t.Errorf("states %v, shipped %v", got, want)
 	}
 }
 
