@@ -89,3 +89,12 @@ func TestRealTransport(t *testing.T) {
 		t.Error("http:", err)
 	}
 }
+
+// HTTPS_PROXY and its twins never move a request (11.4). A listener cannot
+// show this: Go never proxies a request to the own machine.
+func TestTheClientsOwnTransportUsesNoProxy(t *testing.T) {
+	own, ok := NewTransport(nil).(*netTransport).rt.(*http.Transport)
+	if !ok || own.Proxy != nil || own == http.DefaultTransport {
+		t.Errorf("%#v", own)
+	}
+}

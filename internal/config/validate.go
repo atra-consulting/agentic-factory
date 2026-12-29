@@ -1,4 +1,4 @@
-// Package config is factory/config.py: schema, validation and effective values
+// Package config holds the config schema, validation and effective values
 // (design 8.6, 13.8, 13.9). Unknown keys and values fail closed. While
 // `enabled` is false, a required key may be null.
 package config

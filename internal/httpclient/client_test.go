@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
 )
@@ -312,4 +313,55 @@ func TestNoPrintShowsTheToken(t *testing.T) {
 	if err != nil || strings.Contains(string(out), "SECRET") {
 		t.Errorf("JSON of a Request: %s %v", out, err)
 	}
+}
+
+// Carried over from tests/test_http.py.
+func TestManyOpenBracketsTakeLinearTime(t *testing.T) {
+	start := time.Now()
+	if links := ParseLinkHeader(strings.Repeat("<", 1_000_000)); len(links) != 0 {
+		t.Error(links)
+	}
+	if took := time.Since(start); took > 2*time.Second {
+		t.Error("took", took)
+	}
+}
+
+type brokenBody struct{}
+
+func (brokenBody) Read([]byte) (int, error) { return 0, errors.New("broken") }
+func (brokenBody) Close() error             { return nil }
+
+type brokenRead struct{}
+
+func (brokenRead) Send(*Request) (*Response, error) {
+	return &Response{200, map[string]string{}, brokenBody{}}, nil
+}
+
+func TestAReadThatFailsIsATransportError(t *testing.T) {
+	c, err := New(api, token, brokenRead{}, Options{Sleep: func(float64) {}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = c.Get("/x", nil)
+	var e *Error
+	if !errors.As(err, &e) || !strings.Contains(e.Message, "read failed") {
+		t.Error(err)
+	}
+}
+
+func TestTheLogNamesEachRequestAndNoEchoedToken(t *testing.T) {
+	r := newRun(t, Options{}, answer{status: 200, body: `[]`})
+	if _, err := r.Get("/x", nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := []string{"GET api.github.com/x -> 200 (attempt 1)"}; !slices.Equal(r.logs, got) {
+		t.Error(r.logs)
+	}
+	// An answer that echoes the token: `wantError` fails on a leak.
+	r = newRun(t, Options{}, answer{status: 200, body: `{"` + token + `":1,"` + token + `":2}`})
+	_, err := r.Get("/x", nil)
+	r.wantError(t, err, KindHTTP, "duplicate key")
+	r = newRun(t, Options{}, answer{status: 200, body: `{"errors":[{"type":"X","message":"token ` + token + ` is bad"}]}`})
+	_, err = r.GraphQL("query { x }", nil)
+	r.wantError(t, err, KindHTTP, "token [redacted] is bad")
 }

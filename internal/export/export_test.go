@@ -5,6 +5,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -73,6 +76,7 @@ func TestUnpackRefuses(t *testing.T) {
 		"file over a link":   {{Name: "top/f"}, link("l", "f"), {Name: "top/l"}},
 		"hard link":          {{Name: "top/a"}, {Name: "top/h", Linkname: "top/a", Typeflag: tar.TypeLink}},
 		"fifo":               {{Name: "top/p", Typeflag: tar.TypeFifo}},
+		"device":             {{Name: "top/dev", Typeflag: tar.TypeChar}},
 	} {
 		parent := t.TempDir()
 		dest := filepath.Join(parent, "export")
@@ -88,5 +92,66 @@ func TestUnpackRefuses(t *testing.T) {
 		if entries, _ := os.ReadDir(outside); len(entries) != 0 {
 			t.Errorf("%s: wrote through a link", name)
 		}
+	}
+}
+
+// A rule that reads file content must see what was left out.
+func TestReadFilesNamesLinksAndOversizedFiles(t *testing.T) {
+	name := archive(t, tar.Header{Name: "top/a.txt", Size: 1},
+		tar.Header{Name: "top/.claude/settings.json", Size: MaxFile + 1},
+		link(".claude/settings.local.json", "../a.txt"))
+	files, skipped, links, err := ReadFiles(name)
+	if err != nil || len(files) != 1 || files[0].Name != "a.txt" {
+		t.Fatal(files, err)
+	}
+	if want := []string{".claude/settings.json", ".claude/settings.local.json"}; !slices.Equal(skipped, want) {
+		t.Errorf("skipped %v", skipped)
+	}
+	if want := []string{".claude/settings.local.json"}; !slices.Equal(links, want) {
+		t.Errorf("links %v", links)
+	}
+}
+
+// A chain of links: the unpack refuses it, or every link resolves inside.
+func TestUnpackLinkChainStaysInside(t *testing.T) {
+	dest := t.TempDir()
+	if _, err := Unpack(archive(t, tar.Header{Name: "top/a"}, link("top", "."), link("evil", "top/..")), dest); err != nil {
+		return
+	}
+	root, err := filepath.EvalSymlinks(dest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"a", "top", "evil"} {
+		real, err := filepath.EvalSymlinks(filepath.Join(dest, name))
+		if err != nil || (real != root && !strings.HasPrefix(real, root+string(filepath.Separator))) {
+			t.Errorf("%s resolves to %s, %v", name, real, err)
+		}
+	}
+}
+
+// The size caps of an export. The names come from the headers alone.
+func TestUnpackRefusesTooMuch(t *testing.T) {
+	// One entry that claims more than the cap. Its content is never written.
+	huge := filepath.Join(t.TempDir(), "huge.tar")
+	file, err := os.Create(huge)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := tar.NewWriter(file).WriteHeader(&tar.Header{Name: "top/big", Size: maxBytes + 1, Mode: 0o644,
+		Typeflag: tar.TypeReg}); err != nil || file.Close() != nil {
+		t.Fatal(err)
+	}
+	if _, err := Unpack(huge, filepath.Join(t.TempDir(), "out")); err == nil || !strings.Contains(err.Error(), "too large") {
+		t.Error("bytes:", err)
+	}
+
+	many := make([]tar.Header, maxFiles+1)
+	for i := range many {
+		many[i] = tar.Header{Name: "top/f" + strconv.Itoa(i)}
+	}
+	if _, err := Unpack(archive(t, many...), filepath.Join(t.TempDir(), "out")); err == nil ||
+		!strings.Contains(err.Error(), "too large") {
+		t.Error("files:", err)
 	}
 }

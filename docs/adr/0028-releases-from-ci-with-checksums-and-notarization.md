@@ -3,6 +3,7 @@
 - **Status:** Proposed
 - **Date:** 2026-12-18
 - **Design source:** `docs/factory/02b-slice-runtime.md`, section 12.12, and `docs/factory/ext-compiled-core.md`, section 17.1
+- **Changed by:** ADR-0059: hosting, attestation gate and release jobs
 - **First slice:** yes for the Python file with its hash. Later for compiled files, attestations and signing.
 
 ## Context

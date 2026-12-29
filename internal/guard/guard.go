@@ -1,4 +1,4 @@
-// Package guard is the guard as a pure function, as factory/guard.py. Design
+// Package guard is the guard as a pure function. Design
 // 7.5, 7.6, 7.7, 8.8, 12.9, 12.10.
 //
 //	Decide(snapshot) -> Decision

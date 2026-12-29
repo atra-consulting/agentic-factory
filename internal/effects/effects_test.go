@@ -79,3 +79,25 @@ func TestNoMoveRemovesAStop(t *testing.T) {
 		t.Fatal(err, f.order)
 	}
 }
+
+// Carried over from tests/test_guard_cmd.py.
+func TestSetStateExpectsItsSourceAndKeepsOtherLabels(t *testing.T) {
+	v, err := strictjson.Parse(`{"tracker": {"states": {"plan": "f:plan", "spec": "f:spec",
+		"plan_review": "f:plan-review", "spec_review": "f:spec-review"}}}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := v.(*strictjson.Object)
+	f := &fake{labels: []string{"bug", "f:spec"}}
+	err = SetState(f, "1", cfg, "plan_review", "plan")
+	var exit *trackers.ExitError
+	if !errors.As(err, &exit) || exit.Code != trackers.ExitRefused || len(f.order) != 0 {
+		t.Fatal(err, f.order)
+	}
+	if err := SetState(f, "1", cfg, "spec_review", "spec"); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"bug", "f:spec-review"}; !slices.Equal(f.labels, want) {
+		t.Error(f.labels)
+	}
+}

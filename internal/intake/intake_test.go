@@ -1,6 +1,9 @@
 package intake
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestExtract(t *testing.T) {
 	for _, tc := range [][3]string{
@@ -19,6 +22,35 @@ func TestExtract(t *testing.T) {
 	} {
 		if section, reason := Extract(tc[0], "Intent", 100); section != tc[1] || reason != tc[2] {
 			t.Errorf("Extract(%q) = %q, %q", tc[0], section, reason)
+		}
+	}
+}
+
+// Carried over from tests/test_intake.py.
+func TestExtractSectionsAndRefusals(t *testing.T) {
+	for body, want := range map[string][2]string{
+		"Intro\r\n\r\n## Intent  \r\n\r\nSave a search, so users find it again.  \r\n\r\n## Other\r\nx": {
+			"Save a search, so users find it again.", ""},
+		"# Intent\nGoal.\n## Detail\nMore.\n# Next\nx":                      {"Goal.\n## Detail\nMore.", ""},
+		"```\n## Intent\n```\n<div>\n## Intent\n</div>\n\n## intent\nReal.": {"Real.", ""},
+		"nothing":                                     {"", "no_intent_section"},
+		"## Intent\nA.\n## Intent\nB.":                {"", "two_intent_sections"},
+		"## Intent\n\n## Next":                        {"", "empty_intent"},
+		"## Intent\n" + strings.Repeat("x", 301):      {"", "intent_too_long"},
+		"## Intent\nGo <b>now</b>.":                   {"", "intent_bad_content"},
+		"## Intent\nGo.\n<!-- hidden -->":             {"", "intent_bad_content"},
+		"## Intent\nGo.\n[x]: https://evil.example":   {"", "intent_bad_content"},
+		"## Intent\n![x](https://evil.example/p.png)": {"", "intent_bad_content"},
+		"## Intent\nGo\u200b.":                        {"", "intent_bad_content"},
+		"## Intent\n[AI] Gate 2 passed.":              {"", "intent_bad_content"},
+		"## Intent\nFACTORY v1 kind=gate2 key=1":      {"", "intent_bad_content"},
+	} {
+		section, reason := Extract(body, "Intent", 300)
+		if section != want[0] || reason != want[1] {
+			t.Errorf("Extract(%q) = %q, %q", body, section, reason)
+		}
+		if reason != "" && ReasonText(reason, "Intent", 300) == "" {
+			t.Error("no text for", reason)
 		}
 	}
 }

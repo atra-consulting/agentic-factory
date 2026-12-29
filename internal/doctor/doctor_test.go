@@ -17,9 +17,9 @@ func render(t *testing.T, name string) string {
 	t.Helper()
 	digest := "@sha256:" + strings.Repeat("a", 64)
 	text, err := workflow.Render(name, map[string]any{
-		"core_url":      "https://github.com/example-org/factory/releases/download/v0.1.0/factory.pyz",
+		"core_url":      "https://github.com/example-org/factory/releases/download/v0.1.0/factory-linux-amd64",
 		"core_sha256":   strings.Repeat("b", 64),
-		"harness_image": "ghcr.io/example-org/factory-harness:1" + digest, "proxy_image": "python:3.12-slim" + digest,
+		"harness_image": "ghcr.io/example-org/factory-harness:1" + digest, "proxy_image": "alpine:3.22" + digest,
 		"test_image": "ghcr.io/example-org/app-test" + digest, "default_branch": "main", "label_prefix": "factory:",
 		"step_minutes": "20"})
 	if err != nil {

@@ -1,5 +1,5 @@
 // Package effects changes the tracker: marker comments and state moves (6.1,
-// 7.6), as factory/effects.py. Only guard, publish and the failure job call it.
+// 7.6). Only guard, publish and the failure job call it.
 package effects
 
 import (
@@ -74,7 +74,7 @@ func SetState(tracker trackers.Tracker, key string, cfg *strictjson.Object, targ
 	labels := factoryLabels(cfg)
 	targetLabel := roles.Text(states, target)
 	if targetLabel == "" {
-		return errors.New("state " + target + " has no label on this tracker")
+		return &trackers.ExitError{Code: trackers.ExitCrash, Message: "state " + target + " has no label on this tracker"}
 	}
 	issue, err := tracker.GetIssue(key)
 	if err != nil {

@@ -1,5 +1,7 @@
 # Go Port Choices
 
+**History.** Written while the Python core existed. It was removed on 2026-12-29 (ADR-0059), so paths under `factory/` and `tests/*.py` are gone.
+
 What the port decided where ADR-0035 and the design are silent. Review these.
 
 The regex rule is ADR-0038. The one library is ADR-0037.
@@ -185,3 +187,21 @@ NFKC, case folding, "is whitespace" and "is printable" (quoted text in messages)
 - `config validate` applies the regex rule above.
 - A missing marker field is reported in name order, so the message is stable.
 - `config show --effective` rejects a `forbidden_env` that is a list of pairs, like any other broken shape.
+
+## Found Before the Python Code Was Removed
+
+A last comparison of both programs (ticket #42) found these.
+
+Fixed in Go, with tests:
+
+- A cap beyond 64 bits wrapped round. It now stays at the largest number (`tests/blackbox/limits_test.go`).
+- A panic ended with exit 2, which means "refused", so the failure job posted nothing. It is exit 1 now.
+- `publish --failure` logged every error of the move to `build_failed` and exited 0. Only a refusal or a tracker answer is logged now.
+- `publish` read `out/harness.json` before the base archive, so two broken files gave another exit code.
+
+Accepted. Go is stricter, or only the words differ:
+
+- An account `type` that is a list or an object: Python crashes; Go reads the account as no person.
+- A timestamp with a digit that is not ASCII: Python takes it; Go refuses it.
+- When an answer has two bad fields, the message can name the other one.
+- Words for a proxy tool `type` that is a list or an object, and for a `permission_denials` that is no list.

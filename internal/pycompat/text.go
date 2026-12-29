@@ -101,7 +101,7 @@ func PathRunes(s string) []rune {
 	return out
 }
 
-// Printable is printable() in factory/paths.py: repo text for a line a person
+// Printable makes repo text for a line a person
 // reads (ADR-0056). Control, format, private and line separator characters,
 // surrogates and invalid bytes become \u escapes.
 func Printable(s string) string {

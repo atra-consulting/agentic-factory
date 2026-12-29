@@ -1,0 +1,132 @@
+# A release (ADR-0059). A tag runs the workflow of the tagged commit, so these
+# checks do not stop a person who can push a tag: the owner guards `v*` with a
+# ruleset. Only the publish job may write. It checks out nothing.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: { contents: read }
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - id: tag
+        name: The tag is vX.Y.Z on a commit of main
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          form='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          [[ $TAG =~ $form ]] || { echo "not a vX.Y.Z tag" >&2; exit 1; }
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main || { echo "the commit is not on main" >&2; exit 1; }
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod, cache: false }
+      - name: All checks
+        run: scripts/check.sh
+
+  build:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: { contents: read }
+    outputs:
+      sums: ${{ steps.build.outputs.sums }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod, cache: false }
+      - id: build
+        name: Build twice and compare
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          scripts/reproduce.sh "$VERSION" "$RUNNER_TEMP/release"
+          sums=$(sha256sum "$RUNNER_TEMP/release/SHA256SUMS")
+          echo "sums=${sums%% *}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: release-files, path: "${{ runner.temp }}/release", retention-days: 1, if-no-files-found: error }
+
+  # Each file starts on a runner of its kind and names the version. No test.
+  run:
+    needs: [check, build]
+    strategy:
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, file: factory-linux-amd64 }
+          - { runner: ubuntu-24.04-arm, file: factory-linux-arm64 }
+          - { runner: macos-15, file: factory-darwin-arm64 }
+          - { runner: macos-15-intel, file: factory-darwin-amd64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: release-files, path: "${{ runner.temp }}/release" }
+      - name: The file reports the version
+        env:
+          FILE: ${{ matrix.file }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          chmod 0755 "$RUNNER_TEMP/release/$FILE"
+          got=$("$RUNNER_TEMP/release/$FILE" --version)
+          [ "$got" = "factory $VERSION" ] || { echo "another version: $got" >&2; exit 1; }
+
+  publish:
+    needs: [check, build, run]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: { contents: write, attestations: write, id-token: write }
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: release-files, path: "${{ runner.temp }}/release" }
+      - name: The files are the ones the build job made
+        env:
+          SUMS: ${{ needs.build.outputs.sums }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          cd "$RUNNER_TEMP/release"
+          echo "$SUMS  SHA256SUMS" | sha256sum -c --strict --quiet -
+          sha256sum -c --strict --quiet SHA256SUMS
+          names=$(echo *)
+          [ "$names" = "SHA256SUMS factory-darwin-amd64 factory-darwin-arm64 factory-linux-amd64 factory-linux-arm64" ] ||
+            { echo "other files: $names" >&2; exit 1; }
+      # First the attestation: if it fails, there is no release to download.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: "${{ runner.temp }}/release/*"
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/release"
+          files=(factory-linux-amd64 factory-linux-arm64 factory-darwin-amd64 factory-darwin-arm64 SHA256SUMS)
+          gh release create "$TAG" "${files[@]}" --verify-tag --title "$TAG" --notes-file - <<'NOTES'
+          Built twice from this tag, with equal bytes.
+
+          - All checks of the repo ran on this commit on linux/amd64.
+          - All four files started on a runner of their kind and reported this version.
+          - **linux/arm64, darwin/amd64 and darwin/arm64 were built and started, not tested.**
+          - The workflow templates pin `factory-linux-amd64`.
+
+          Check a file before you pin its hash: `docs/setup/github.md`, "Pin a Release".
+          NOTES

@@ -1,4 +1,4 @@
-// Package dod reads definition-of-done files (factory/dod.py, design 7.9).
+// Package dod reads definition-of-done files (design 7.9).
 package dod
 
 import (

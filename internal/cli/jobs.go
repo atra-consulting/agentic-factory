@@ -1,7 +1,6 @@
 package cli
 
-// The cloud jobs `guard` and `fetch`, as factory/guard_cmd.py and
-// factory/fetch.py with their commands in factory/cli.py.
+// The cloud jobs `guard` and `fetch`.
 
 import (
 	"errors"

@@ -1,4 +1,4 @@
-// Package strictjson reads and writes JSON like the Python core (factory/jsonio.py).
+// Package strictjson reads and writes the factory's JSON.
 //
 // Duplicate keys, NaN, Infinity, a byte order mark, lone surrogates and more
 // than 64 levels fail. Object keys keep their file order. Whole numbers and

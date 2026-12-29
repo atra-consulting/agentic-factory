@@ -1,5 +1,5 @@
 // Package workflow is the workflow templates (11.4, 12.6) and their text lint
-// (`doctor`), as factory/workflow.py.
+// (`doctor`).
 //
 // The lint reads text, not YAML. Its warnings are not a boundary. Its failures
 // are: an unpinned `uses:`, an expression inside `run:`, a placeholder left

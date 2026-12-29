@@ -1,5 +1,7 @@
 # Step 1 Choices
 
+**History.** Written while the Python core existed. It was removed on 2026-12-29 (ADR-0059), so paths under `factory/` and `tests/*.py` are gone.
+
 Build step 1 had to decide some things the design leaves open. Each item says what the code does now and where the design stands. Review them. A change is cheap now and costly after step 3.
 
 ## Choices Where the Design Is Silent

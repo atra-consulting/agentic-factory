@@ -1,5 +1,7 @@
 # Step 2 Choices
 
+**History.** Written while the Python core existed. It was removed on 2026-12-29 (ADR-0059), so paths under `factory/` and `tests/*.py` are gone.
+
 Build step 2 adds the HTTPS client and the GitHub tracker and host adapters. The design leaves many details open. Each item says what the code does now and where the design stands. Review them. The fixtures are hand-written from GitHub's docs. Spike S3 replaces them with recorded responses, and some items below may change then.
 
 ## Transport

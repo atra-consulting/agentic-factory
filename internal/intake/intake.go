@@ -1,6 +1,5 @@
 // Package intake finds a complete section in the ticket and copies it word for
-// word (7.7, 7.8), as factory/intake.py with the content rules it takes from
-// factory/check.py.
+// word (7.7, 7.8).
 package intake
 
 import (

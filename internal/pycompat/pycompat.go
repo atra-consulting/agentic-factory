@@ -1,5 +1,6 @@
 // Package pycompat gives the few Python string rules the factory's answers
-// depend on. The Python core is the reference (ADR-0035).
+// depend on. The Python core that this program replaced set the contract (ADR-0035,
+// ADR-0059): markers, hashes and outputs depend on these rules.
 package pycompat
 
 import (

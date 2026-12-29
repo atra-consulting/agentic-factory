@@ -1,4 +1,4 @@
-// Package doctor is `factory doctor` (13.3), as factory/doctor.py: a
+// Package doctor is `factory doctor` (13.3): a
 // deterministic, read-only setup check.
 //
 // No harness call, no write. It reads committed files as Git blobs. It checks

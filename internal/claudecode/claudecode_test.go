@@ -60,6 +60,34 @@ func TestMapTools(t *testing.T) {
 	}
 }
 
+func TestBuildCommandShape(t *testing.T) {
+	plan, err := MapTools([]any{"read", "shell(openspec status --change {change} --json)"}, "123", "plan", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema := strictjson.NewObject()
+	schema.Set("type", "object")
+	cmd, err := BuildCommand(plan, "claude-opus-5-5", schema, nil)
+	if err != nil || !slices.Equal(cmd[:2], []string{"claude", "-p"}) {
+		t.Fatal(cmd, err)
+	}
+	for _, flag := range []string{"--bare", "--restricted", "--strict-mcp-config", "--no-session-persistence"} {
+		if !slices.Contains(cmd, flag) {
+			t.Errorf("no %s", flag)
+		}
+	}
+	if got := cmd[slices.Index(cmd, "--tools")+1]; got != "Read,Glob,Grep,Bash" {
+		t.Errorf("tools %s", got)
+	}
+	// The variadic list comes last.
+	if cmd[len(cmd)-1] != "Bash(openspec status --change 123 --json)" {
+		t.Errorf("last argument %s", cmd[len(cmd)-1])
+	}
+	if slices.Contains(cmd, "--dangerously-skip-permissions") {
+		t.Error("permissions are skipped")
+	}
+}
+
 func TestForbiddenFlagGuard(t *testing.T) {
 	if _, err := BuildCommand(ToolPlan{Tools: []string{"Read"}}, "m", nil, []string{"--bare"}); code(err) != exits.Crash {
 		t.Error(err)
@@ -113,5 +141,38 @@ func TestParseOutput(t *testing.T) {
 	}
 	if run, _ := ParseOutput(3, []byte("{}")); !run.IsError {
 		t.Error("a failed exit is an error")
+	}
+}
+
+// What the harness may never do, whatever the config says.
+func TestTheHarnessGetsNoWebToolsAndSendsNoTelemetry(t *testing.T) {
+	for _, mode := range []string{"plan", "build"} {
+		plan, err := MapTools([]any{"read"}, "123", mode, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd, err := BuildCommand(plan, "claude-opus-5-5", strictjson.NewObject(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		at := slices.Index(cmd, "--disallowedTools")
+		if at < 0 || at+2 >= len(cmd) || !slices.Equal(cmd[at+1:at+3], []string{"WebFetch", "WebSearch"}) {
+			t.Error(mode, cmd)
+		}
+	}
+	got, err := BuildEnv(nil, "/h", "t", "", nil, nil, "openspec")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "DISABLE_AUTOUPDATER", "DISABLE_TELEMETRY"} {
+		if got[name] != "1" {
+			t.Errorf("%s=%q", name, got[name])
+		}
+	}
+	// An empty value in forbidden_env removes the variable; "" is not "unset".
+	got, err = BuildEnv(map[string]string{"COPILOT_ALLOW_ALL": "1"}, "/h", "t", "", nil,
+		env("COPILOT_ALLOW_ALL", ""), "openspec")
+	if _, present := got["COPILOT_ALLOW_ALL"]; present || err != nil {
+		t.Error("forbidden_env did not remove the variable:", got, err)
 	}
 }

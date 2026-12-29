@@ -9,8 +9,7 @@ import (
 	"strings"
 )
 
-// The command line behaves like the Python core's argparse where a caller can
-// see it: exit codes, usage on stderr, long option prefixes, `--opt=value`.
+// The command line keeps what a caller could see of the Python core's argparse: exit codes, usage on stderr, long option prefixes, `--opt=value`.
 
 type option struct {
 	name  string // without "--"

@@ -1,0 +1,147 @@
+{
+  "meta": {
+    "schema_version": "1.3",
+    "skill": "bpf-review",
+    "skill_version": "1.10.0",
+    "command": "/bpf-review",
+    "mode": "embedded",
+    "task_key": "gh-42-go-release-switch-over",
+    "branch": "gh-42-go-release-switch-over",
+    "repo": "git@github.com:atra-consulting/ksilz-atra-agent-factory.git",
+    "repo_source": "remote",
+    "started_at": "2026-12-29T11:00:34Z",
+    "ended_at": "2026-12-29T11:45:57Z",
+    "audience": "technical",
+    "audience_source": "global",
+    "git_user": "redacted",
+    "git_user_source": "user.email",
+    "unattended": false,
+    "parent_profile": "docs/profiles/plan-and-do/PROFILE-GH-42-GO-RELEASE-SWITCH-OVER-20261228T235447Z.json"
+  },
+  "reads": [
+    {
+      "step": "1.5",
+      "file": "bpf-review-audience.md",
+      "lines": 209,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    },
+    {
+      "step": "1.8",
+      "file": "bpf-review-profiling.md",
+      "lines": 435,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    },
+    {
+      "step": "1.8",
+      "file": "bpf-review-delegation.md",
+      "lines": 234,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    },
+    {
+      "step": "3.4",
+      "file": "bpf-review-templates.md",
+      "lines": 159,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    }
+  ],
+  "dispatches": [
+    {
+      "step": "4",
+      "slice": "context-summary",
+      "agent": "security-reviewer",
+      "model": "haiku",
+      "subagent_tokens": 20836,
+      "duration_s": 19,
+      "verdict": "PASS",
+      "attempt": 1,
+      "escalated_from": null
+    },
+    {
+      "step": "5.1",
+      "slice": "review-round-1",
+      "agent": "security-reviewer",
+      "model": "opus",
+      "subagent_tokens": 276758,
+      "duration_s": 1576,
+      "verdict": "PASS",
+      "attempt": 1,
+      "escalated_from": null
+    },
+    {
+      "step": "5.1",
+      "slice": "review-round-2",
+      "agent": "security-reviewer",
+      "model": "sonnet",
+      "subagent_tokens": 91315,
+      "duration_s": 345,
+      "verdict": "PASS",
+      "attempt": 1,
+      "escalated_from": null
+    }
+  ],
+  "checkpoints": [],
+  "steps": [],
+  "tests": [],
+  "review": {
+    "rounds": 2,
+    "findings": [
+      {
+        "round": 1,
+        "critical": 0,
+        "warning": 3,
+        "suggestion": 5
+      },
+      {
+        "round": 2,
+        "critical": 0,
+        "warning": 1,
+        "suggestion": 3
+      }
+    ],
+    "fix_cycles": 2,
+    "escalations": 0
+  },
+  "tickets": [],
+  "children": [],
+  "totals": {
+    "reference_lines_loaded": 1037,
+    "unique_reference_lines": 1037,
+    "repeat_ratio": 0,
+    "target_project_lines_loaded": 0,
+    "total_lines_loaded": 1037,
+    "dispatches": 3,
+    "subagent_tokens": 388909,
+    "orchestrator_reads": 4,
+    "checkpoints": 0,
+    "wall_clock_s": 2723,
+    "blocked": false
+  }
+}

@@ -1,4 +1,4 @@
-// Package patch is factory/patch.py: a strict parser for the patches `factory
+// Package patch is a strict parser for the patches `factory
 // agent` writes (6.7, 12.8).
 //
 // Format: `git diff --cached --binary --full-index --no-renames`. Anything the

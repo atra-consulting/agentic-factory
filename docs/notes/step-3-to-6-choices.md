@@ -1,5 +1,7 @@
 # Steps 3 to 6: Choices Where the Design Is Silent
 
+**History.** Written while the Python core existed. It was removed on 2026-12-29 (ADR-0059), so paths under `factory/` and `tests/*.py` are gone.
+
 Review these. Each one is provisional until a person agrees.
 
 ## Step 3: The Guard

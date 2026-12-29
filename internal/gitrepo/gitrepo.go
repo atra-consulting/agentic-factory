@@ -1,5 +1,5 @@
 // Package gitrepo is a local bare mirror of the project repo, for guard and
-// publish (6.7, 7.5), as factory/gitrepo.py.
+// publish (6.7, 7.5).
 //
 // Reads: commits, parents, added and changed files, file hashes, ancestry.
 // Writes (publish only): a commit built from a validated patch on a temporary

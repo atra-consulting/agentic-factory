@@ -1,7 +1,6 @@
 // Command factory-probe is test only: it shows what no factory command shows
 // yet (markers, run files, path rules), for the shared cases in
-// tests/blackbox. The Python twin is tests/blackbox/probe.py. Release builds
-// build ./cmd/factory only.
+// tests/blackbox. Release builds build ./cmd/factory only.
 //
 // It reads a JSON list of requests on stdin and writes a JSON list of answers:
 // {"ok": value} or {"error": message}.

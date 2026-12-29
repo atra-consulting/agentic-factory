@@ -73,6 +73,13 @@ func TestListingLimits(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			defer func() { maxRecords, maxListing, listTime = records, listing, limit }()
 			maxRecords, maxListing, listTime = c.records, c.bytes, c.time
+			temp := t.TempDir()
+			t.Setenv("TMPDIR", temp)
+			defer func() {
+				if left, err := os.ReadDir(temp); err != nil || len(left) != 0 {
+					t.Error("a stopped listing left a temp folder:", left, err)
+				}
+			}()
 			blobs, err := open(t, dir)
 			if err == nil {
 				blobs.Close()

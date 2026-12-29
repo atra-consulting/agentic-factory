@@ -4,7 +4,7 @@
 - **Date:** 2026-12-22
 - **Design source:** `docs/factory/ext-compiled-core.md`, section 17.1
 - **First slice:** yes
-- **Changed by:** ADR-0037: one dependency; ADR-0038: regex syntax
+- **Changed by:** ADR-0037: one dependency; ADR-0038: regex syntax; ADR-0059: pinned hash and tests
 - **Supersedes:** [ADR-0027](0027-core-language-python-312-standard-library-for-the-slice.md)
 
 ## Context

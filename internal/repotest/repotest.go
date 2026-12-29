@@ -1,5 +1,5 @@
 // Package repotest builds the small project repo of the `init` and `doctor`
-// tests, as tests/test_init_doctor.py. Test only.
+// tests. Test only.
 package repotest
 
 import (

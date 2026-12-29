@@ -9,7 +9,7 @@ Status: built and tested against a fake YouTrack. The REST shapes come from JetB
 Read-only. Use any token that can read the project, and a ticket whose `State` has changed:
 
 ```bash
-YT_TOKEN=perm:... python3 -I scripts/probe_youtrack.py https://bpf.youtrack.cloud AH-16 --field State
+YT_TOKEN=perm:... go run ./cmd/probe-youtrack https://example.youtrack.cloud AH-16 --field State
 ```
 
 It prints the field's history and comment counts, never comment text. A shape error here means the adapter needs a fix before anything else.
@@ -33,7 +33,7 @@ The factory keeps its state in a field of its own. `State` and your boards stay 
 5. Find its user ID:
 
    ```bash
-   curl -s -H "Authorization: Bearer $YT_BOT_TOKEN" "https://bpf.youtrack.cloud/api/users/me?fields=id,login"
+   curl -s -H "Authorization: Bearer $YT_BOT_TOKEN" "https://example.youtrack.cloud/api/users/me?fields=id,login"
    ```
 
    Put the `id` (it looks like `1-9`) into `tracker.bot_account_id`.
@@ -43,7 +43,7 @@ The factory keeps its state in a field of its own. `State` and your boards stay 
 Approvers are `users:` lists of YouTrack user IDs. Not logins: logins can change. Find yours:
 
 ```bash
-curl -s -H "Authorization: Bearer $YT_TOKEN" "https://bpf.youtrack.cloud/api/users/me?fields=id,login"
+curl -s -H "Authorization: Bearer $YT_TOKEN" "https://example.youtrack.cloud/api/users/me?fields=id,login"
 ```
 
 `group:` and `codeowners` don't work with YouTrack. Both name GitHub accounts, and a YouTrack login could fake one. The config refuses them.
@@ -64,7 +64,7 @@ curl -s -H "Authorization: Bearer $YT_TOKEN" "https://bpf.youtrack.cloud/api/use
   "key_pattern": "^AH-[0-9]+$",
   "tracker": {
     "type": "youtrack",
-    "site": "https://bpf.youtrack.cloud",
+    "site": "https://example.youtrack.cloud",
     "state_field": "Factory",
     "bot_account_id": "<bot user ID>",
     "states": {

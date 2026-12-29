@@ -1,5 +1,5 @@
-// Package claudecode is the Claude Code adapter (9.1, 9.2, ADR-0023), as
-// factory/harness/claude_code.py. The exit code is recorded, never trusted
+// Package claudecode is the Claude Code adapter (9.1, 9.2, ADR-0023).
+// The exit code is recorded, never trusted
 // alone: the check step decides.
 package claudecode
 

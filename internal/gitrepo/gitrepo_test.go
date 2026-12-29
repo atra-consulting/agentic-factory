@@ -1,10 +1,12 @@
 package gitrepo
 
 import (
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -123,6 +125,26 @@ func TestMirror(t *testing.T) {
 	if err := r.Push("factory/7", next, ""); err == nil {
 		t.Fatal("the lease must refuse a branch that exists")
 	}
+	if err := r.Push("factory/7", next, base); err == nil {
+		t.Fatal("the lease must refuse a branch that moved")
+	}
+	if again, err := r.CommitPatch(next, []byte(patch), "feat: patch\n", 1_700_000_000); err != nil || again != sha {
+		t.Fatal("the same input gives the same commit", again, err)
+	}
+	if _, err := r.CommitPatch(next, []byte("diff --git a/x b/x\nnonsense\n"), "m\n", 1); err == nil {
+		t.Fatal("a bad patch is an error")
+	}
+	for _, branch := range []string{"main", "refs/heads/main", "factory/../main", "release/1", "factory/"} {
+		if err := r.Push(branch, next, ""); err == nil {
+			t.Error("pushed", branch)
+		}
+	}
+	for _, other := range []string{"http://github.com/o/r.git", "ssh://git@github.com/o/r.git", "file:///tmp/x",
+		"ext::sh"} {
+		if _, err := Open(filepath.Join(tmp, "m2.git"), other, Options{PathEnv: os.Getenv("PATH")}); err == nil {
+			t.Error("opened", other)
+		}
+	}
 }
 
 func TestToken(t *testing.T) {
@@ -142,7 +164,58 @@ func TestToken(t *testing.T) {
 }
 
 func TestProgramMustBeOnAnAbsolutePath(t *testing.T) {
-	if _, err := lookGit(".:bin:"); err == nil {
-		t.Fatal("relative PATH entries do not count")
+	// The work folder holds a `git` that relative entries would find.
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "bin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"git", filepath.Join("bin", "git")} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Chdir(dir)
+	if found, err := lookGit(".:bin:"); err == nil {
+		t.Fatal("relative PATH entries do not count:", found)
+	}
+	if found, err := lookGit(dir); err != nil || found != filepath.Join(dir, "git") {
+		t.Fatal(found, err)
+	}
+}
+
+// The settings that keep a mirror from running or following anything.
+func TestTheMirrorsGitIsHardened(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	// No remote to reach: the folder looks like a mirror, so Open only prepares.
+	mirror := filepath.Join(t.TempDir(), "m.git")
+	git(t, t.TempDir(), "init", "-q", "--bare", mirror)
+	repo, err := Open(mirror, "https://github.com/example-org/app.git", Options{PathEnv: os.Getenv("PATH")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := map[string]string{}
+	for _, line := range repo.env {
+		name, value, _ := strings.Cut(line, "=")
+		env[name] = value
+	}
+	settings := map[string]string{}
+	for i := range 20 {
+		if key := env["GIT_CONFIG_KEY_"+strconv.Itoa(i)]; key != "" {
+			settings[key] = env["GIT_CONFIG_VALUE_"+strconv.Itoa(i)]
+		}
+	}
+	want := map[string]string{"core.hooksPath": os.DevNull, "core.symlinks": "false", "core.autocrlf": "false",
+		"core.fsmonitor": "false", "protocol.allow": "never", "protocol.https.allow": "always",
+		"credential.helper": "", "http.followRedirects": "false"}
+	if !maps.Equal(settings, want) {
+		t.Errorf("settings %v", settings)
+	}
+	for name, value := range map[string]string{"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.DevNull,
+		"GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_COUNT": strconv.Itoa(len(want))} {
+		if env[name] != value {
+			t.Errorf("%s=%q", name, env[name])
+		}
 	}
 }

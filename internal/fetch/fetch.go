@@ -1,5 +1,5 @@
 // Package fetch reads the ticket and the authorized comments into
-// `in/ticket.json` and `in/comments.json` (6.1, 11.4), as factory/fetch.py.
+// `in/ticket.json` and `in/comments.json` (6.1, 11.4).
 // The ticket text and comments are untrusted data (12.2): this step copies
 // them, it never acts on them.
 package fetch

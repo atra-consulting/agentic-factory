@@ -32,7 +32,7 @@ Not part of the first slice. Design only. Section numbers match the slice files 
 
 ### 10.4 Cost Per Framework (Internal)
 
-Internal. Not quote-checked. Source: the Lekkerland workshop lab (`02-agent-factory/einrichtung/factory/README.md`).
+Internal. Not quote-checked. Source: an internal workshop lab.
 
 - Same small demo ticket per framework. One run each.
 - Copilot CLI 1.0.115, model `claude-sonnet-5.5`.

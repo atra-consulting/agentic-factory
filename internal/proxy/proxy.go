@@ -1,5 +1,5 @@
 // Package proxy is `factory proxy` (12.5, spike S4): the model proxy of the
-// agent job, as factory/proxy.py.
+// agent job.
 //
 // The agent container has no other way out. This proxy holds the real model
 // token; the harness holds only a placeholder. It forwards one thing: `POST
