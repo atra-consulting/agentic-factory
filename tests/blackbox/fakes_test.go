@@ -14,6 +14,9 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
+
+	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
 )
 
 type seen struct {
@@ -206,4 +209,20 @@ func (f *fakeGitHub) serve(route string, data any, status int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.table[route] = answer{status: status, body: string(body)}
+}
+
+// The fake itself, on a code host route that no other test uses.
+func TestFakeGitHubServesACodeHostRouteAndLogsIt(t *testing.T) {
+	b := newBox(t)
+	fake := b.github()
+	const route = "GET /repos/example-org/example-repo/git/ref/heads/main"
+	fake.route(route, "ref-main.json")
+	client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{Proxy: nil}}
+	resp, err := client.Get(fake.url + "/repos/example-org/example-repo/git/ref/heads/main")
+	must(t, err)
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	must(t, err)
+	same(t, parseJSON(t, string(body)).(*strictjson.Object).Has("object"), true)
+	equal(t, fake.routes(), arr(route))
 }
