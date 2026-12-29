@@ -1,10 +1,14 @@
 package adapters
 
 import (
+	"errors"
+	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/httpclient"
 )
@@ -209,5 +213,81 @@ func TestYouTrack(t *testing.T) {
 	}
 	if _, err := tr.GetIssue("AH-12/../x"); err == nil || len(f.sent) != 3 {
 		t.Error("a bad key was used", err)
+	}
+}
+
+// Carried over from tests/test_github_tracker.py.
+func TestGitHubCommentAuthorsAndEdits(t *testing.T) {
+	tr, _ := tracker(t, fixture(t, "comments-graphql-page1.json"), fixture(t, "comments-graphql-page2.json"))
+	comments := must[[]Comment](t)(tr.ListComments(7))
+	if len(comments) != 4 {
+		t.Fatal(comments)
+	}
+	person, bot, edited, ghost := comments[0], comments[1], comments[2], comments[3]
+	for i, c := range comments {
+		if fmt.Sprint(c.ID) != fmt.Sprint(2500000001+i) {
+			t.Error("order:", c.ID)
+		}
+	}
+	if *person.Author.ID != "1001" || person.Author.Login != "alice" || !person.Author.IsPerson() || person.Edited() {
+		t.Error(person)
+	}
+	if *bot.Author.ID != "41898282" || bot.Author.Kind != Bot || bot.Author.IsPerson() ||
+		!strings.Contains(bot.Body, "FACTORY v1 kind=start") {
+		t.Error(bot)
+	}
+	if !edited.Edited() || edited.LastEditedAt.UTC().Format(time.RFC3339) != "2026-12-01T10:30:00Z" {
+		t.Error(edited)
+	}
+	if ghost.Author.Kind != Ghost || ghost.Author.ID != nil {
+		t.Error(ghost)
+	}
+	// Either signal counts as an edit.
+	at := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	if !(Comment{CreatedAt: at, UpdatedAt: at.Add(time.Second)}).Edited() {
+		t.Error("a later update is an edit")
+	}
+}
+
+func TestGitHubLabelEventActors(t *testing.T) {
+	tr, _ := tracker(t, fixture(t, "timeline-page1.json"), fixture(t, "timeline-page2.json"))
+	// page1 alone has no Link header here, so both pages are asked for by hand.
+	events := map[string]LabelEvent{}
+	for range 2 {
+		for _, e := range must[[]LabelEvent](t)(tr.ListLabelEvents(7)) {
+			events[fmt.Sprint(e.ID)] = e
+		}
+	}
+	var ids []string
+	for id := range events {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	want := []string{"9000000002", "9000000003", "9000000010", "9000000011", "9000000012", "9000000013", "9000000015"}
+	if !slices.Equal(ids, want) {
+		t.Fatal(ids)
+	}
+	gate1, app, gate3, gh := events["9000000003"], events["9000000011"], events["9000000012"], events["9000000013"]
+	if gate1.Action != Labeled || gate1.Label != "factory:intent" || *gate1.Actor.ID != "1003" ||
+		gate1.Actor.Kind != User || gate1.ViaApp != nil {
+		t.Error(gate1)
+	}
+	if app.Action != Unlabeled || app.Actor.Kind != Bot || app.ViaApp == nil || *app.ViaApp != "atra-factory" {
+		t.Error(app)
+	}
+	if *gate3.Actor.ID != "1002" || gate3.Label != "factory:plan" {
+		t.Error(gate3)
+	}
+	if gh.Actor.Login != "github-actions[bot]" || gh.Actor.Kind != Bot || events["9000000015"].Actor.Kind != Ghost {
+		t.Error(gh, events["9000000015"])
+	}
+}
+
+func TestGitHubACommentThatIsForbidden(t *testing.T) {
+	tr, _ := tracker(t, answer{403, `{"message":"Resource not accessible"}`})
+	_, err := tr.AddComment(7, "hi")
+	var e *httpclient.Error
+	if !errors.As(err, &e) || e.Kind != httpclient.KindAccessDenied {
+		t.Error(err)
 	}
 }
