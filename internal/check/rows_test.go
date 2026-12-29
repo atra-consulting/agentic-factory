@@ -485,3 +485,23 @@ func TestRowsConfigScan(t *testing.T) {
 func TestRowsUnreadablePatch(t *testing.T) {
 	mustFail(t, "no patch", inputs(t, "build", []byte("not a patch\n")), "patch_validation")
 }
+
+// Every wrapper and every flag that runs inline code, one by one.
+func TestRowsTestCommandWrappersAndInlineFlags(t *testing.T) {
+	in := inputs(t, "build", nil)
+	refused := func(command string) {
+		t.Helper()
+		in.Cfg = with(in.Cfg, "test_command", command)
+		mustFail(t, command, in, "test_command")
+	}
+	for _, program := range []string{"sh", "bash", "zsh", "dash", "fish", "env", "sudo", "xargs", "eval", "exec",
+		"nohup", "timeout"} {
+		refused(program + " make test")
+		refused("/usr/bin/" + strings.ToUpper(program) + " make test")
+	}
+	for _, flag := range []string{"-c", "-e", "--eval", "-Command", "/c", "-r", "--exec"} {
+		refused("tool " + flag + " x")
+	}
+	in.Cfg = with(in.Cfg, "test_command", "make test")
+	mustPassRow(t, "make test", in, "test_command")
+}

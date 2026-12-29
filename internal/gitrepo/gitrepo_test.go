@@ -1,10 +1,12 @@
 package gitrepo
 
 import (
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -164,5 +166,42 @@ func TestToken(t *testing.T) {
 func TestProgramMustBeOnAnAbsolutePath(t *testing.T) {
 	if _, err := lookGit(".:bin:"); err == nil {
 		t.Fatal("relative PATH entries do not count")
+	}
+}
+
+// The settings that keep a mirror from running or following anything.
+func TestTheMirrorsGitIsHardened(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	// No remote to reach: the folder looks like a mirror, so Open only prepares.
+	mirror := filepath.Join(t.TempDir(), "m.git")
+	git(t, t.TempDir(), "init", "-q", "--bare", mirror)
+	repo, err := Open(mirror, "https://github.com/example-org/app.git", Options{PathEnv: os.Getenv("PATH")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := map[string]string{}
+	for _, line := range repo.env {
+		name, value, _ := strings.Cut(line, "=")
+		env[name] = value
+	}
+	settings := map[string]string{}
+	for i := range 20 {
+		if key := env["GIT_CONFIG_KEY_"+strconv.Itoa(i)]; key != "" {
+			settings[key] = env["GIT_CONFIG_VALUE_"+strconv.Itoa(i)]
+		}
+	}
+	want := map[string]string{"core.hooksPath": os.DevNull, "core.symlinks": "false", "core.autocrlf": "false",
+		"core.fsmonitor": "false", "protocol.allow": "never", "protocol.https.allow": "always",
+		"credential.helper": "", "http.followRedirects": "false"}
+	if !maps.Equal(settings, want) {
+		t.Errorf("settings %v", settings)
+	}
+	for name, value := range map[string]string{"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.DevNull,
+		"GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_COUNT": strconv.Itoa(len(want))} {
+		if env[name] != value {
+			t.Errorf("%s=%q", name, env[name])
+		}
 	}
 }

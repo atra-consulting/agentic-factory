@@ -8,6 +8,7 @@ import (
 	"archive/tar"
 	"bytes"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"fmt"
 	"os"
@@ -350,7 +351,11 @@ func TestGuardGitGetsTheTokenAsAHeaderOnly(t *testing.T) {
 	g.exit(g.guard(), 0)
 	argv, env := readFile(t, g.argvLog), readFile(t, g.envLog)
 	contains(t, argv, "fetch\n")
+	// Any local process can read the arguments. The header holds the token in
+	// base64, so that form must not be there either.
 	lacks(t, argv, gitToken)
+	lacks(t, argv, base64.StdEncoding.EncodeToString([]byte("x-access-token:"+gitToken)))
+	lacks(t, argv, "extraHeader")
 	lacks(t, argv+env, trackerToken)
 	contains(t, env, "extraHeader")
 	for _, name := range []string{"FACTORY_", "GITHUB_"} {
@@ -538,4 +543,41 @@ func TestGuardInitGate(t *testing.T) {
 	g := newGuardBox(t)
 	must(t, os.Remove(filepath.Join(g.repo, ".factory", "assessment.md")))
 	g.exit(g.guard(), 7)
+}
+
+// Only the factory's own bot counts, by its account ID. Another app with write
+// access is not the factory.
+func otherBot() *strictjson.Object { return obj("login", "other-app[bot]", "id", 999, "type", "Bot") }
+
+func TestGuardAMarkerOfAnotherBotPassesNoGate(t *testing.T) {
+	for _, forged := range []int{0, 1} { // the gate1 marker, then the intent marker
+		g := newGuardBox(t)
+		events, comments := g.gatedHistory()
+		comments[forged].user = otherBot()
+		g.ticket(ticketDoc{labels: []string{"spec"}, events: events, comments: comments, branch: g.intent})
+		r := g.guard()
+		if r.code == 0 {
+			t.Error(forged, "a run started:", r.err)
+		}
+		lacks(t, r.err, "gate2 passed")
+	}
+}
+
+func TestGuardAnotherBotDoesNotResumeATicket(t *testing.T) {
+	move := func(by *strictjson.Object) (*guardBox, result) {
+		g := newGuardBox(t)
+		events := []event{{1, personDoc(1001), "+", "intent"}, {4, botDoc(), "-", "intent"},
+			{4, botDoc(), "+", "intent_waiting"}, {6, by, "-", "intent_waiting"}, {6, by, "+", "intent"}}
+		g.ticket(ticketDoc{labels: []string{"intent"}, events: events, comments: []comment{
+			{2, botDoc(), "FACTORY v1 kind=gate1 key=7 phase=intent run=r1 runkey=0123456789abcdef actor=1001 " +
+				"tickethash=" + ticketHash + "\n", false},
+			{5, personDoc(1001), "[Human] here is the answer", false}}})
+		return g, g.guard()
+	}
+	g, own := move(botDoc())
+	g.exit(own, 0)
+	_, other := move(otherBot())
+	if other.code == 0 {
+		t.Error("another bot resumed the ticket:", other.err)
+	}
 }

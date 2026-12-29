@@ -516,7 +516,7 @@ tests, or golden replay (`golden_test.go`).
 | `ToolMapTest.test_command_shape` | `TestBuildCommandShape` |
 | `ToolMapTest.test_forbidden_flag_guard` | `TestForbiddenFlagGuard` `TestAgentAFlagTheProjectForbidsStopsTheRun` |
 | `ToolMapTest.test_env` | `TestBuildEnv` `TestAgentTheHarnessGetsACleanEnvironmentAndAFixedCommand` |
-| `ToolMapTest.test_forbidden_env_cannot_steer_harness` | `TestBuildEnv` |
+| `ToolMapTest.test_forbidden_env_cannot_steer_harness` | `TestBuildEnv` `TestTheHarnessGetsNoWebToolsAndSendsNoTelemetry` |
 | `ToolMapTest.test_framework_env_cannot_steer_harness` | `TestBuildEnv` |
 | `ToolMapTest.test_config_refuses_reserved_framework_env` | `TestProblems` `TestConfigRuleCases` |
 | `ToolMapTest.test_parse_output` | `TestParseOutput` |
@@ -725,8 +725,8 @@ tests, or golden replay (`golden_test.go`).
 | `BuildTest.test_bot_id_with_user_kind_is_not_the_bot` | `TestGoldenFetchCases` (golden replay of this call) |
 | `BuildTest.test_codeowners_from_authors_file` | `TestGoldenFetchCases` (golden replay of this call) |
 | `BuildTest.test_comment_edited_after_the_gate_is_kept` | `TestGoldenFetchCases` (golden replay of this call) |
-| `BuildTest.test_group_named_write_does_not_meet_the_write_set` | `TestGoldenFetchCases` (golden replay of this call) |
-| `BuildTest.test_malformed_authors_file_is_exit_3` | `TestGoldenFetchCases` (golden replay of this call) |
+| `BuildTest.test_group_named_write_does_not_meet_the_write_set` | `TestAGroupDoesNotMeetTheBuiltInSetOfItsName` |
+| `BuildTest.test_malformed_authors_file_is_exit_3` | `TestFetchBrokenAuthorsFile` |
 | `BuildTest.test_too_many_comments` | `TestGoldenFetchCases` (golden replay of this call) |
 | `CommandTest.test_writes_both_files` | `TestFetchWritesTicketAndComments` |
 | `CommandTest.test_refuses_foreign_secret` | `TestFetchJobSecretOfAnotherJobAborts` |
@@ -745,7 +745,7 @@ tests, or golden replay (`golden_test.go`).
 | `BranchTest.test_branch_head` | `TestHostBranchHead` |
 | `BranchTest.test_missing_branch_is_none` | `TestHostBranchHead` |
 | `BranchTest.test_ref_for_other_branch_refused` | `TestHostBranchHead` |
-| `BranchTest.test_forbidden_raises` | `TestStatusKinds` |
+| `BranchTest.test_forbidden_raises` | `TestGitHubHostAForbiddenBranchIsAnError` |
 | `BranchTest.test_bad_branch_names` | `TestHostBranchHead` |
 | `BranchTest.test_default_branch_head` | `TestHostDefaultBranchHead` |
 | `BranchTest.test_default_branch_without_head` | `TestHostDefaultBranchHead` |
@@ -759,12 +759,12 @@ tests, or golden replay (`golden_test.go`).
 | `PullTest.test_merged_pull` | `TestHostPulls` |
 | `PullTest.test_merged_flag_disagreeing_refused` | `TestHostPulls` |
 | `PullTest.test_pulls_for_head_drops_forks` | `TestHostPullsForHeadDropsForks` |
-| `PullTest.test_reviews` | `TestHostReviews` |
+| `PullTest.test_reviews` | `TestHostReviews` `TestGitHubHostReviewStatesAndAuthors` |
 | `PullTest.test_create_pull` | `TestHostCreatePull` |
 | `PullTest.test_create_pull_not_retried` | `TestHostCreatePull` |
 | `PullTest.test_create_pull_same_branch_refused` | `TestHostCreatePull` |
 | `StatusTest.test_set_status_uses_configured_context` | `TestHostStatus` |
-| `StatusTest.test_other_context` | `TestHostStatus` |
+| `StatusTest.test_other_context` | `TestGitHubHostStatusUsesTheConfiguredContext` |
 | `StatusTest.test_bad_inputs` | `TestHostStatus` |
 | `PusherTest.test_pusher_is_open` | `TestHostPusherIsOpen` |
 
@@ -786,7 +786,7 @@ tests, or golden replay (`golden_test.go`).
 | `CommentTest.test_page_cap` | `TestTrackerCommentsOverTwoPages` |
 | `LabelEventTest.test_only_label_events_sorted` | `TestTrackerLabelEvents` `TestGitHubLabelEventActors` |
 | `LabelEventTest.test_actors_and_actions` | `TestTrackerLabelEvents` `TestGitHubLabelEventActors` |
-| `LabelEventTest.test_404` | `TestStatusKinds` |
+| `LabelEventTest.test_404` | `TestGitHubAMissingTimelineIsAnError` |
 | `MembershipTest.test_active` | `TestTrackerTeamMembership` |
 | `MembershipTest.test_pending_is_no` | `TestTrackerTeamMembership` |
 | `MembershipTest.test_404_after_visible_team_is_no` | `TestTrackerTeamThatCannotBeRead` |
@@ -851,7 +851,7 @@ tests, or golden replay (`golden_test.go`).
 | `BasicsTest.test_closed_and_stopped_and_backlog_ignored` | `TestGoldenGuardCases` (golden replay of this call) |
 | `BasicsTest.test_unknown_factory_label` | `TestGoldenGuardCases` (golden replay of this call) |
 | `BasicsTest.test_label_mix` | `TestGoldenGuardCases` (golden replay of this call) |
-| `BasicsTest.test_change_name` | `TestGoldenGuardCases` (golden replay of this call) |
+| `BasicsTest.test_change_name` | `TestGoldenSmallCases` (generated `change_name` cases) |
 | `Gate1Test.test_pass` | `TestGoldenGuardCases` (golden replay of this call) |
 | `Gate1Test.test_markers_render` | `TestGoldenGuardCases` (golden replay of this call) |
 | `Gate1Test.test_actor_not_allowed` | `TestGoldenGuardCases` (golden replay of this call) |
@@ -995,9 +995,9 @@ tests, or golden replay (`golden_test.go`).
 | `SecretTest.test_wait_budget_after_connection_error_does_not_chain` | `TestClientWaitBudget` `TestTheTokenNeverPrints` |
 | `SecretTest.test_graphql_error_message_redacted` | `TestTheTokenNeverPrints` `TestStatusKinds` `TestTheLogNamesEachRequestAndNoEchoedToken` |
 | `SecretTest.test_token_not_sent_to_redirect_host` | `TestDownloadTarballFromCodeloadWithoutTheToken` |
-| `ProxyTest.test_proxies_in_environment_are_ignored` | `TestNoProxy` |
-| `ProxyTest.test_proxy_listener_gets_no_connection` | `TestNoProxy` `TestRealTransport` |
-| `ProxyTest.test_default_client_uses_urllib_transport` | Python only: the Go client takes its transport from `DefaultRoundTripper`, which `TestNoProxy` checks. |
+| `ProxyTest.test_proxies_in_environment_are_ignored` | `TestNoProxy` `TestTheClientsOwnTransportUsesNoProxy` |
+| `ProxyTest.test_proxy_listener_gets_no_connection` | `TestTheClientsOwnTransportUsesNoProxy` `TestRealTransport` |
+| `ProxyTest.test_default_client_uses_urllib_transport` | `TestTheClientsOwnTransportUsesNoProxy` |
 | `ProxyTest.test_transport_refuses_plain_http` | `TestRealTransport` |
 
 ### `test_init_doctor.py`

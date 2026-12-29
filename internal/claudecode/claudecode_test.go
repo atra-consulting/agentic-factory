@@ -143,3 +143,36 @@ func TestParseOutput(t *testing.T) {
 		t.Error("a failed exit is an error")
 	}
 }
+
+// What the harness may never do, whatever the config says.
+func TestTheHarnessGetsNoWebToolsAndSendsNoTelemetry(t *testing.T) {
+	for _, mode := range []string{"plan", "build"} {
+		plan, err := MapTools([]any{"read"}, "123", mode, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd, err := BuildCommand(plan, "claude-opus-5-5", strictjson.NewObject(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		at := slices.Index(cmd, "--disallowedTools")
+		if at < 0 || at+2 >= len(cmd) || !slices.Equal(cmd[at+1:at+3], []string{"WebFetch", "WebSearch"}) {
+			t.Error(mode, cmd)
+		}
+	}
+	got, err := BuildEnv(nil, "/h", "t", "", nil, nil, "openspec")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "DISABLE_AUTOUPDATER", "DISABLE_TELEMETRY"} {
+		if got[name] != "1" {
+			t.Errorf("%s=%q", name, got[name])
+		}
+	}
+	// An empty value in forbidden_env removes the variable; "" is not "unset".
+	got, err = BuildEnv(map[string]string{"COPILOT_ALLOW_ALL": "1"}, "/h", "t", "", nil,
+		env("COPILOT_ALLOW_ALL", ""), "openspec")
+	if _, present := got["COPILOT_ALLOW_ALL"]; present || err != nil {
+		t.Error("forbidden_env did not remove the variable:", got, err)
+	}
+}

@@ -311,3 +311,48 @@ func TestYouTrackOddUserIDsAreNoPeople(t *testing.T) {
 		}
 	}
 }
+
+// Only a 404 means "no such branch". A refusal must not read as none.
+func TestGitHubHostAForbiddenBranchIsAnError(t *testing.T) {
+	for _, status := range []int{401, 403} {
+		h := host(t, answer{status, "{}"})
+		if head, err := h.BranchHead("factory/7"); err == nil {
+			t.Error(status, head)
+		}
+	}
+}
+
+// An empty history would hide a past stop.
+func TestGitHubAMissingTimelineIsAnError(t *testing.T) {
+	tr, _ := tracker(t, answer{404, "{}"})
+	if events, err := tr.ListLabelEvents(7); err == nil {
+		t.Error(events)
+	}
+}
+
+func TestGitHubHostStatusUsesTheConfiguredContext(t *testing.T) {
+	c, f := client(t, "https://api.github.com", fixture(t, "status-created.json"))
+	h, err := NewGitHubHost(c, "example-org/example-repo", "ci/other", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	must[*CommitStatus](t)(h.SetStatus(strings.Repeat("a", 40), "success", "ok", nil))
+	if body := string(f.sent[0].Body); !strings.Contains(body, `"context": "ci/other"`) &&
+		!strings.Contains(body, `"context":"ci/other"`) {
+		t.Error(body)
+	}
+}
+
+func TestGitHubHostReviewStatesAndAuthors(t *testing.T) {
+	var got []string
+	for _, r := range must[[]Review](t)(host(t, fixture(t, "reviews.json")).ListReviews(12)) {
+		author := "none"
+		if r.Author.ID != nil {
+			author = *r.Author.ID
+		}
+		got = append(got, r.State+" "+author)
+	}
+	if len(got) < 2 || !slices.Equal(got[:2], []string{"CHANGES_REQUESTED 1002", "APPROVED 1001"}) {
+		t.Error(got)
+	}
+}

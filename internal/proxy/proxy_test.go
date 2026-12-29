@@ -4,6 +4,7 @@ package proxy
 // tests/blackbox/test_proxy.py.
 
 import (
+	"net/http"
 	"strings"
 	"testing"
 
@@ -41,5 +42,13 @@ func TestBetaList(t *testing.T) {
 		if betaList(value) != want {
 			t.Errorf("betaList(%q) != %v", value, want)
 		}
+	}
+}
+
+// The calls carry the real model token: no proxy from the environment.
+func TestTheUpstreamCallUsesNoProxy(t *testing.T) {
+	transport, ok := New("t", "https://api.anthropic.com", nil).(*handler).client.(*http.Transport)
+	if !ok || transport.Proxy != nil {
+		t.Errorf("%#v", transport)
 	}
 }

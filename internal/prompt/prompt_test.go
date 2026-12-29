@@ -28,8 +28,15 @@ func TestTicketBlock(t *testing.T) {
 		t.Errorf("%s, %v", block, err)
 	}
 	for _, phase := range []string{"plan", "build"} {
-		if b, _ := TicketBlock(ticket, comments, phase, 100, 100); strings.Contains(b, "title") {
-			t.Errorf("%s gets ticket text", phase)
+		b, err := TicketBlock(ticket, comments, phase, 100, 100)
+		if err != nil || !strings.Contains(b, `"hi"`) {
+			t.Errorf("%s: %s, %v", phase, b, err)
+		}
+		// Neither the names nor the values of the ticket's own text.
+		for _, text := range []string{"title", "description", `"T"`, "script"} {
+			if strings.Contains(b, text) {
+				t.Errorf("%s gets ticket text: %s", phase, text)
+			}
 		}
 	}
 	for _, caps := range [][2]int{{3, 100}, {100, 1}} {

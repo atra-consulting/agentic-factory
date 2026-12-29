@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -126,5 +127,31 @@ func TestUnpackLinkChainStaysInside(t *testing.T) {
 		if err != nil || (real != root && !strings.HasPrefix(real, root+string(filepath.Separator))) {
 			t.Errorf("%s resolves to %s, %v", name, real, err)
 		}
+	}
+}
+
+// The size caps of an export. The names come from the headers alone.
+func TestUnpackRefusesTooMuch(t *testing.T) {
+	// One entry that claims more than the cap. Its content is never written.
+	huge := filepath.Join(t.TempDir(), "huge.tar")
+	file, err := os.Create(huge)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := tar.NewWriter(file).WriteHeader(&tar.Header{Name: "top/big", Size: maxBytes + 1, Mode: 0o644,
+		Typeflag: tar.TypeReg}); err != nil || file.Close() != nil {
+		t.Fatal(err)
+	}
+	if _, err := Unpack(huge, filepath.Join(t.TempDir(), "out")); err == nil || !strings.Contains(err.Error(), "too large") {
+		t.Error("bytes:", err)
+	}
+
+	many := make([]tar.Header, maxFiles+1)
+	for i := range many {
+		many[i] = tar.Header{Name: "top/f" + strconv.Itoa(i)}
+	}
+	if _, err := Unpack(archive(t, many...), filepath.Join(t.TempDir(), "out")); err == nil ||
+		!strings.Contains(err.Error(), "too large") {
+		t.Error("files:", err)
 	}
 }
