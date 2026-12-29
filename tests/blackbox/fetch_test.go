@@ -146,3 +146,12 @@ func TestFetchUnexpectedSecretAbortsBeforeAnyCall(t *testing.T) {
 	contains(t, r.err, "SOME_OTHER_TOKEN")
 	equal(t, fake.routes(), []any(nil))
 }
+
+// The guard writes in/authors.json. A file of another shape is not used.
+func TestFetchBrokenAuthorsFile(t *testing.T) {
+	b := newFetchBox(t)
+	b.serveIssue()
+	b.put("in/authors.json", obj("version", 1, "members", obj("admins", arr("1"))))
+	b.exit(b.fetch(), 3)
+	noFile(t, filepath.Join(b.work, "in", "comments.json"))
+}
