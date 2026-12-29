@@ -76,11 +76,11 @@ Order differs from the PRD in one point: Python goes before the templates change
 **Agent:** direct
 **Model:** n/a
 
-- [ ] `scripts/build.sh <version> <dir>`: four files and `SHA256SUMS`, flags as ADR-0059. It takes only a full `X.Y.Z` form or the default.
-- [ ] `internal/cli`: `version` becomes a variable set at link time. Default stays `0.1.0.dev0`.
-- [ ] `go.mod`: exact Go version.
-- [ ] CI `go` job: build twice from two folders, each with an empty `GOCACHE`, compare.
-- [ ] `.github/workflows/release.yml`: check job (read only, tag form, tag on `main`, `scripts/check.sh`), build job (read only, no cache, no tests, two builds, version check) and publish job (no checkout, attest, then create the release). Tag only through `env:`. Actions pinned by SHA.
+- [x] `scripts/build.sh <version> <dir>`: four files and `SHA256SUMS`, flags as ADR-0059. It takes only a full `X.Y.Z` form or the default.
+- [x] `internal/cli`: `version` becomes a variable set at link time. Default stays `0.1.0.dev0`.
+- [x] `go.mod`: exact Go version.
+- [x] CI `go` job: build twice from two folders, each with an empty `GOCACHE`, compare.
+- [x] `.github/workflows/release.yml`: check job (read only, tag form, tag on `main`, `scripts/check.sh`), build job (read only, no cache, no tests, two builds, version check) and publish job (no checkout, attest, then create the release). Tag only through `env:`. Actions pinned by SHA.
 
 ### 7. Docs
 **Agent:** direct

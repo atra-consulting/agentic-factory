@@ -49,9 +49,13 @@ func pins(text, action string) []string {
 	return out
 }
 
+// read takes a path from the repo root, or an absolute one.
 func read(t *testing.T, path string) string {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "..", path))
+	if !filepath.IsAbs(path) {
+		path = filepath.Join("..", "..", path)
+	}
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}

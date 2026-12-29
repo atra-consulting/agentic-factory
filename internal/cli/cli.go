@@ -14,7 +14,8 @@ import (
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
 )
 
-const version = "0.1.0.dev0"
+// A release build sets version at link time (scripts/build.sh).
+var version = "0.1.0.dev0"
 
 // Exit codes of design 11.4. "other" is also used for commands not built yet.
 const (
