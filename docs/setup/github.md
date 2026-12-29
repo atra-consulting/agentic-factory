@@ -18,8 +18,7 @@ The jobs download the `linux/amd64` file of a release and check its sha256. Pin 
   set -euo pipefail
   repo=atra-consulting/ksilz-atra-agent-factory
   tag=vX.Y.Z
-  # Own ref names from the factory's own URL: a tag cannot stand in for `main`.
-  git fetch --no-tags "https://github.com/$repo.git" +refs/heads/main:refs/pin/main "+refs/tags/$tag:refs/pin/tag"
+  git fetch --no-tags "https://github.com/$repo.git" +refs/heads/main:refs/pin/main "+refs/tags/${tag}:refs/pin/tag"
   commit=$(git rev-parse 'refs/pin/tag^{commit}')
   git merge-base --is-ancestor "$commit" refs/pin/main || { echo "STOP: not on main" >&2; exit 1; }
   gh release download "$tag" -R "$repo" -p factory-linux-amd64 --clobber
@@ -31,6 +30,7 @@ The jobs download the `linux/amd64` file of a release and check its sha256. Pin 
 ```
 
 - Run it in a clone of the factory repo. It prints the hash only if every check passed.
+- It fetches into its own ref names, from the factory's own URL, so a tag cannot stand in for `main`.
 - The signer workflow alone does not prove that the commit was reviewed. That is why the commands check `main` too.
 - `core_url` is `https://github.com/<repo>/releases/download/<tag>/factory-linux-amd64`. `core_sha256` is the printed hash.
 - Each job checks the sha256. No job checks the attestation.

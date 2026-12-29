@@ -1,6 +1,6 @@
 # ADR-0059: Releases Are Built in CI From a Tag, and Python Goes
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
 - **Design source:** `docs/factory/02b-slice-runtime.md`, section 12.12, and `docs/factory/ext-compiled-core.md`, section 17.1
 - **First slice:** yes
