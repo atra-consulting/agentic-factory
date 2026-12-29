@@ -54,7 +54,7 @@ class CheckScript(unittest.TestCase):
         code, calls = self.run_script()
         self.assertEqual(code, 0)
         text = "\n".join(calls)
-        for step in ("gofmt -l .", "go vet ./...", "go test ./...", "./cmd/factory\n",
+        for step in ("gofmt -l .", "go vet ./...", "go test -count=1 ./...", "./cmd/factory\n",
                      "./cmd/factory-probe", "-p test_parity.py under=set probe=set"):
             self.assertIn(step, text)
         # The Python program's own run sees no leftover variable.

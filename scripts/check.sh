@@ -28,7 +28,9 @@ check_go() {
   echo "== go vet"
   go vet ./...
   echo "== go test"
-  go test ./...
+  # -count=1: the tests in tests/blackbox build the program, and the test cache
+  # does not see a change to it.
+  go test -count=1 ./...
 
   # Same flags as the release build. The probe is test only; never release it.
   echo "== Build the Go program and the probe"
