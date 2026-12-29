@@ -123,6 +123,26 @@ func TestMirror(t *testing.T) {
 	if err := r.Push("factory/7", next, ""); err == nil {
 		t.Fatal("the lease must refuse a branch that exists")
 	}
+	if err := r.Push("factory/7", next, base); err == nil {
+		t.Fatal("the lease must refuse a branch that moved")
+	}
+	if again, err := r.CommitPatch(next, []byte(patch), "feat: patch\n", 1_700_000_000); err != nil || again != sha {
+		t.Fatal("the same input gives the same commit", again, err)
+	}
+	if _, err := r.CommitPatch(next, []byte("diff --git a/x b/x\nnonsense\n"), "m\n", 1); err == nil {
+		t.Fatal("a bad patch is an error")
+	}
+	for _, branch := range []string{"main", "refs/heads/main", "factory/../main", "release/1", "factory/"} {
+		if err := r.Push(branch, next, ""); err == nil {
+			t.Error("pushed", branch)
+		}
+	}
+	for _, other := range []string{"http://github.com/o/r.git", "ssh://git@github.com/o/r.git", "file:///tmp/x",
+		"ext::sh"} {
+		if _, err := Open(filepath.Join(tmp, "m2.git"), other, Options{PathEnv: os.Getenv("PATH")}); err == nil {
+			t.Error("opened", other)
+		}
+	}
 }
 
 func TestToken(t *testing.T) {
