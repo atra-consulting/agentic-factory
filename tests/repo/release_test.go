@@ -4,6 +4,9 @@ package repo
 // (ADR-0059).
 
 import (
+	"os"
+	"os/exec"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -80,5 +83,57 @@ func TestTheReleaseWorkflowKeepsItsShape(t *testing.T) {
 		if !strings.Contains(jobs["run"], "file: "+file+" }") || !strings.Contains(publish, file) {
 			t.Error(file, "is not started or not released")
 		}
+	}
+}
+
+// The tag step itself, run in a small repo with an `origin/main`.
+func TestTheReleaseRefusesBadTagsAndCommitsOffMain(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	_, step, found := strings.Cut(read(t, ".github/workflows/release.yml"), "      - id: tag\n")
+	_, step, run := strings.Cut(step, "        run: |\n")
+	step, _, ends := strings.Cut(step, "      - uses:")
+	if !found || !run || !ends {
+		t.Fatal("no tag step")
+	}
+	dir := t.TempDir()
+	env := []string{"PATH=" + os.Getenv("PATH"), "HOME=" + dir, "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=" + os.DevNull,
+		"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.test", "GIT_COMMITTER_NAME=t",
+		"GIT_COMMITTER_EMAIL=t@example.test"}
+	git := func(args ...string) {
+		t.Helper()
+		command := exec.Command("git", args...)
+		command.Dir, command.Env = dir, env
+		if out, err := command.CombinedOutput(); err != nil {
+			t.Fatal(args, err, string(out))
+		}
+	}
+	output := filepath.Join(t.TempDir(), "output")
+	release := func(tag string) (bool, string) {
+		t.Helper()
+		if err := os.WriteFile(output, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		command := exec.Command("bash", "-c", step)
+		command.Dir, command.Env = dir, append(slices.Clone(env), "TAG="+tag, "GITHUB_OUTPUT="+output)
+		err := command.Run()
+		return err == nil, read(t, output)
+	}
+	git("init", "-q")
+	git("commit", "-q", "--allow-empty", "-m", "a")
+	git("update-ref", "refs/remotes/origin/main", "HEAD")
+	if ok, out := release("v1.20.3"); !ok || out != "tag=v1.20.3\nversion=1.20.3\n" {
+		t.Error("a good tag:", ok, out)
+	}
+	for _, tag := range []string{"", "1.2.3", "v1.2", "v1.2.3.4", "v01.2.3", "v1.2.3-rc1", "v1.2.3 ", "va.b.c",
+		"v1.2.3;true", "v1.2.3\nversion=9.9.9"} {
+		if ok, out := release(tag); ok || out != "" {
+			t.Errorf("%q passed: %q", tag, out)
+		}
+	}
+	git("commit", "-q", "--allow-empty", "-m", "b") // not on main
+	if ok, out := release("v1.2.3"); ok || out != "" {
+		t.Error("a commit off main passed:", out)
 	}
 }

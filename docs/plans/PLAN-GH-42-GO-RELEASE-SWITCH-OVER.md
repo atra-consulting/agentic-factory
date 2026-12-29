@@ -87,7 +87,7 @@ Order differs from the PRD in one point: Python goes before the templates change
 **Model:** n/a
 
 - [x] `README.md`, `AGENTS.md`, design 17.1 and OQ 42, `docs/notes/` (old notes marked as history).
-- [ ] `Changed by` lines on ADR-0028 and ADR-0035. ADR-0059 to `Accepted` only when built and checked.
+- [x] `Changed by` lines on ADR-0028 and ADR-0035. ADR-0059 to `Accepted` only when built and checked.
 
 ### 8. Verification
 **Agent:** direct
