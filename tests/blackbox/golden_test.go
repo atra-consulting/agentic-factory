@@ -103,14 +103,27 @@ func TestGoldenGuardHistories(t *testing.T) {
 
 // --- whole-program runs of `init` and `doctor` ---------------------------------
 
-// goldenRepo makes a frozen repo again, step by step.
+// goldenRepo makes a frozen repo again, step by step. The answers were frozen
+// on a disk that ignores letter case: there `adr/x` lands in an existing `ADR`
+// folder. The same spelling must come out on every disk, or commit hashes differ.
 func goldenRepo(t *testing.T, dir string, steps any) {
 	t.Helper()
+	spelling := map[string]string{} // lower-case path -> the first spelling
 	sorted := func(v any) []file {
 		o := v.(*strictjson.Object)
 		var out []file
 		for _, name := range o.Keys {
-			out = append(out, file{name, o.Value(name).(string)})
+			path := ""
+			for _, part := range strings.Split(name, "/") {
+				next := filepath.Join(path, part)
+				if first, seen := spelling[strings.ToLower(next)]; seen {
+					next = first
+				} else {
+					spelling[strings.ToLower(next)] = next
+				}
+				path = next
+			}
+			out = append(out, file{path, o.Value(name).(string)})
 		}
 		return out
 	}
