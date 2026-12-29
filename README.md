@@ -58,7 +58,7 @@ The other jobs (guard, fetch, check, publish, failure) use no image.
 
 ### Who Provides Which Image
 
-This is the plan in [ADR-0060](docs/adr/0060-the-factory-pins-the-proxy-image.md). It is **not approved or built yet**. Today, the workflow template still takes all three images as values (`docs/setup/github.md`).
+This is the plan in [ADR-0060](docs/adr/0060-the-factory-pins-the-proxy-image.md). It is approved but **not built yet**. Today, the workflow template still takes all three images as values (`docs/setup/github.md`).
 
 | Image | The factory | Your project |
 |---|---|---|
@@ -77,7 +77,7 @@ You build an image once, not for every ticket. Build again when its recipe or yo
 - **In CI:** you do nothing per run. Each job downloads the file that `factory.yml` names and checks its sha256. You set the URL and hash once, after you check the release (`docs/setup/github.md`, "Pin a Release").
 - **On your machine,** for `factory init` and `factory doctor`: download the file for your system from the [releases](https://github.com/atra-consulting/agentic-factory/releases). Only the Linux `amd64` file is tested. The others are built and started.
 
-**The images, once ADR-0060 is approved and built:**
+**The images, once ADR-0060 is built:**
 
 | Image | Where it comes from | How a run gets it | What you do |
 |---|---|---|---|

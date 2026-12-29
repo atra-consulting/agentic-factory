@@ -5,7 +5,7 @@
 - **Design source:** `docs/factory/02b-slice-runtime.md`, sections 12.5, 12.12 and 13.2
 - **First slice:** yes
 - **Changes:** ADR-0012: the job token of the agent and test jobs can also read packages. ADR-0054: `doctor` also compares the image workflow.
-- **Approved by:** not yet
+- **Approved by:** Karsten Silz, 2026-12-29
 
 ## Context
 
