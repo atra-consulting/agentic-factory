@@ -5,10 +5,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/adapters"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/guard"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/trackers"
+	"github.com/atra-consulting/agentic-factory/internal/adapters"
+	"github.com/atra-consulting/agentic-factory/internal/guard"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/trackers"
 )
 
 var errAdd = errors.New("no label today")

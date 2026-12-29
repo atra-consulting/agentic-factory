@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/doctor"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/repotest"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/shipped"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/workflow"
+	"github.com/atra-consulting/agentic-factory/internal/doctor"
+	"github.com/atra-consulting/agentic-factory/internal/repotest"
+	"github.com/atra-consulting/agentic-factory/internal/shipped"
+	"github.com/atra-consulting/agentic-factory/internal/workflow"
 )
 
 const checkout = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"

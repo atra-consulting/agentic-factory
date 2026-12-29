@@ -12,7 +12,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
+	"github.com/atra-consulting/agentic-factory/internal/pycompat"
 )
 
 // FileChange is one changed file. Added and Removed hold the lines without

@@ -8,10 +8,10 @@ import (
 	"runtime/debug"
 	"strings"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/config"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/envcheck"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/httpclient"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
+	"github.com/atra-consulting/agentic-factory/internal/config"
+	"github.com/atra-consulting/agentic-factory/internal/envcheck"
+	"github.com/atra-consulting/agentic-factory/internal/httpclient"
+	"github.com/atra-consulting/agentic-factory/internal/pycompat"
 )
 
 // A release build sets version at link time (scripts/build.sh).

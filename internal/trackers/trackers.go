@@ -12,11 +12,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/adapters"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/httpclient"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pattern"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/adapters"
+	"github.com/atra-consulting/agentic-factory/internal/httpclient"
+	"github.com/atra-consulting/agentic-factory/internal/pattern"
+	"github.com/atra-consulting/agentic-factory/internal/pycompat"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 var keyShape = map[string]*regexp.Regexp{

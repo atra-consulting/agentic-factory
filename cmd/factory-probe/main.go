@@ -13,13 +13,13 @@ import (
 	"os"
 	"slices"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/config"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/dod"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/markers"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pattern"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/runfiles"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/config"
+	"github.com/atra-consulting/agentic-factory/internal/dod"
+	"github.com/atra-consulting/agentic-factory/internal/markers"
+	"github.com/atra-consulting/agentic-factory/internal/pattern"
+	"github.com/atra-consulting/agentic-factory/internal/pycompat"
+	"github.com/atra-consulting/agentic-factory/internal/runfiles"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 type request struct{ *strictjson.Object }

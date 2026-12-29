@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 var initFiles = []string{".factory/assessment.md", ".factory/config.json", ".factory/dod/build.md",

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 func config(t *testing.T, text string) *strictjson.Object {

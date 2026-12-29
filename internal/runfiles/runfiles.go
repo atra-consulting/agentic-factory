@@ -12,8 +12,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/shipped"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/shipped"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 type check func(path string, v any, out *[]string)

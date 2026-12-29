@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/export"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/patch"
+	"github.com/atra-consulting/agentic-factory/internal/export"
+	"github.com/atra-consulting/agentic-factory/internal/patch"
 )
 
 func write(t *testing.T, root, name, text string) {

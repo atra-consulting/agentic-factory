@@ -16,7 +16,7 @@ The jobs download the `linux/amd64` file of a release and check its sha256. Pin 
 ```bash
 (
   set -euo pipefail
-  repo=atra-consulting/ksilz-atra-agent-factory
+  repo=atra-consulting/agentic-factory
   tag=vX.Y.Z
   git fetch --no-tags "https://github.com/$repo.git" +refs/heads/main:refs/pin/main "+refs/tags/${tag}:refs/pin/tag"
   commit=$(git rev-parse 'refs/pin/tag^{commit}')
@@ -31,6 +31,7 @@ The jobs download the `linux/amd64` file of a release and check its sha256. Pin 
 
 - Run it in a clone of the factory repo. It prints the hash only if every check passed.
 - It fetches into its own ref names, from the factory's own URL, so a tag cannot stand in for `main`.
+- Pin `v0.1.1` or later. `v0.1.0` was built while the repo was named `ksilz-atra-agent-factory`, so these commands fail for it.
 - The signer workflow alone does not prove that the commit was reviewed. That is why the commands check `main` too.
 - `core_url` is `https://github.com/<repo>/releases/download/<tag>/factory-linux-amd64`. `core_sha256` is the printed hash.
 - Each job checks the sha256. No job checks the attestation.
@@ -42,7 +43,7 @@ Run this in the clone where you pinned the release, so the templates match the p
 ```bash
 cat > values.json <<'EOF'
 [{"op": "workflow_render", "name": "factory.yml", "values": {
-  "core_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/releases/download/vX.Y.Z/factory-linux-amd64",
+  "core_url": "https://github.com/atra-consulting/agentic-factory/releases/download/vX.Y.Z/factory-linux-amd64",
   "core_sha256": "<64 hex digits>",
   "harness_image": "<name>@sha256:<digest>",
   "proxy_image": "<name>@sha256:<digest>",

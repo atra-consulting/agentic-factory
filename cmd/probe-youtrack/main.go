@@ -16,10 +16,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/adapters"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/httpclient"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/adapters"
+	"github.com/atra-consulting/agentic-factory/internal/httpclient"
+	"github.com/atra-consulting/agentic-factory/internal/pycompat"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 const usage = "usage: probe-youtrack SITE KEY [--field NAME]"

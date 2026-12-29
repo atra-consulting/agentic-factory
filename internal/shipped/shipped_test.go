@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 // pinned is the first 16 hex digits of the sha256 of each shipped value. These

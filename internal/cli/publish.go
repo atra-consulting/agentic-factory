@@ -7,15 +7,15 @@ import (
 	"os"
 	"path/filepath"
 
-	checks "github.com/atra-consulting/ksilz-atra-agent-factory/internal/check"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/config"
-	failures "github.com/atra-consulting/ksilz-atra-agent-factory/internal/failure"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/publish"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/runtests"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/snapshot"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/trackers"
+	checks "github.com/atra-consulting/agentic-factory/internal/check"
+	"github.com/atra-consulting/agentic-factory/internal/config"
+	failures "github.com/atra-consulting/agentic-factory/internal/failure"
+	"github.com/atra-consulting/agentic-factory/internal/publish"
+	"github.com/atra-consulting/agentic-factory/internal/pycompat"
+	"github.com/atra-consulting/agentic-factory/internal/runtests"
+	"github.com/atra-consulting/agentic-factory/internal/snapshot"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/trackers"
 )
 
 // check runs the deterministic checks and writes out/verdict.json.

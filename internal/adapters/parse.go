@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/httpclient"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/httpclient"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 // ValueError is a bad input or a value out of range: a bug of the caller, not

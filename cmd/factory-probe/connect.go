@@ -13,11 +13,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/adapters"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/config"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/httpclient"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/trackers"
+	"github.com/atra-consulting/agentic-factory/internal/adapters"
+	"github.com/atra-consulting/agentic-factory/internal/config"
+	"github.com/atra-consulting/agentic-factory/internal/httpclient"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/trackers"
 )
 
 // toFake sends `https://host/path` to `<fake>/host/path`, with the real

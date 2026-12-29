@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/assess"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/exits"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/initcmd"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/repoblob"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/repotest"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/assess"
+	"github.com/atra-consulting/agentic-factory/internal/exits"
+	"github.com/atra-consulting/agentic-factory/internal/initcmd"
+	"github.com/atra-consulting/agentic-factory/internal/repoblob"
+	"github.com/atra-consulting/agentic-factory/internal/repotest"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 var answers = map[string]string{

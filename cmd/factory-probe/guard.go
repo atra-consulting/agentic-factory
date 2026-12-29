@@ -14,17 +14,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/adapters"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/cli"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/effects"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/envcheck"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/fetch"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/guard"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/httpclient"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/markers"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/roles"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/snapshot"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
+	"github.com/atra-consulting/agentic-factory/internal/adapters"
+	"github.com/atra-consulting/agentic-factory/internal/cli"
+	"github.com/atra-consulting/agentic-factory/internal/effects"
+	"github.com/atra-consulting/agentic-factory/internal/envcheck"
+	"github.com/atra-consulting/agentic-factory/internal/fetch"
+	"github.com/atra-consulting/agentic-factory/internal/guard"
+	"github.com/atra-consulting/agentic-factory/internal/httpclient"
+	"github.com/atra-consulting/agentic-factory/internal/markers"
+	"github.com/atra-consulting/agentic-factory/internal/roles"
+	"github.com/atra-consulting/agentic-factory/internal/snapshot"
+	"github.com/atra-consulting/agentic-factory/internal/strictjson"
 )
 
 // testHosts are the hosts a test may fake, by the variable that names the fake.

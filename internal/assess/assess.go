@@ -14,11 +14,11 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/check"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/config"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pattern"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/pycompat"
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/repoblob"
+	"github.com/atra-consulting/agentic-factory/internal/check"
+	"github.com/atra-consulting/agentic-factory/internal/config"
+	"github.com/atra-consulting/agentic-factory/internal/pattern"
+	"github.com/atra-consulting/agentic-factory/internal/pycompat"
+	"github.com/atra-consulting/agentic-factory/internal/repoblob"
 )
 
 // end is Python's `$`: the end, or before a last newline.

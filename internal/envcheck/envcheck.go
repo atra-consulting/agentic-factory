@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/shipped"
+	"github.com/atra-consulting/agentic-factory/internal/shipped"
 )
 
 var (
