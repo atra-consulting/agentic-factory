@@ -1,0 +1,105 @@
+{
+  "meta": {
+    "schema_version": "1.3",
+    "skill": "bpf-update-claude-files",
+    "skill_version": "1.5.0",
+    "command": "/bpf-update-claude-files",
+    "mode": "embedded",
+    "task_key": "gh-42-go-release-switch-over",
+    "branch": "gh-42-go-release-switch-over",
+    "repo": "git@github.com:atra-consulting/ksilz-atra-agent-factory.git",
+    "repo_source": "remote",
+    "started_at": "2026-12-29T11:53:10Z",
+    "ended_at": "2026-12-29T11:53:10Z",
+    "audience": "technical",
+    "audience_source": "global",
+    "git_user": "redacted",
+    "git_user_source": "user.email",
+    "unattended": false,
+    "parent_profile": "docs/profiles/plan-and-do/PROFILE-GH-42-GO-RELEASE-SWITCH-OVER-20261228T235447Z.json"
+  },
+  "reads": [
+    {
+      "step": "1.5",
+      "file": "bpf-update-claude-files-delegation.md",
+      "lines": 180,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    },
+    {
+      "step": "1.5",
+      "file": "bpf-update-claude-files-embedded-result.md",
+      "lines": 56,
+      "scope": "reference",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    },
+    {
+      "step": "6.1",
+      "file": "CLAUDE.md",
+      "lines": 9,
+      "scope": "target_project",
+      "repeat_of": null,
+      "repeat_cause": null,
+      "sections": [
+        "*"
+      ],
+      "used": true,
+      "unused_reason": null
+    }
+  ],
+  "dispatches": [
+    {
+      "step": "6.3",
+      "slice": ".claude/agents/security-reviewer.md",
+      "agent": "general-purpose",
+      "model": "sonnet",
+      "subagent_tokens": 62936,
+      "duration_s": 27,
+      "verdict": "PASS",
+      "attempt": 1,
+      "escalated_from": null
+    },
+    {
+      "step": "6.3",
+      "slice": "CLAUDE.md, AGENTS.md",
+      "agent": "general-purpose",
+      "model": "sonnet",
+      "subagent_tokens": 88675,
+      "duration_s": 51,
+      "verdict": "PASS",
+      "attempt": 1,
+      "escalated_from": null
+    }
+  ],
+  "checkpoints": [],
+  "steps": [],
+  "tests": [],
+  "review": null,
+  "tickets": [],
+  "children": [],
+  "totals": {
+    "reference_lines_loaded": 236,
+    "unique_reference_lines": 236,
+    "repeat_ratio": 0,
+    "target_project_lines_loaded": 9,
+    "total_lines_loaded": 245,
+    "dispatches": 2,
+    "subagent_tokens": 151611,
+    "orchestrator_reads": 3,
+    "checkpoints": 0,
+    "wall_clock_s": null,
+    "blocked": false
+  }
+}
