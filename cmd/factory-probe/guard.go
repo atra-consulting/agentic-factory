@@ -2,8 +2,7 @@ package main
 
 // The probe ops of the guard and fetch, and `factory-probe cli`: the command
 // line with calls to api.github.com and to the test's YouTrack site sent to
-// local fakes. The Python twins are tests/blackbox/probe_guard.py and
-// launch_py.py.
+// local fakes.
 
 import (
 	"errors"

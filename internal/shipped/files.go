@@ -2,8 +2,7 @@ package shipped
 
 import "embed"
 
-// Copies of factory/templates/github and factory/defaults/dod, written by
-// scripts/export_shipped.py.
+// The workflow templates and definition-of-done files that ship with the program.
 //
 //go:embed files
 var files embed.FS

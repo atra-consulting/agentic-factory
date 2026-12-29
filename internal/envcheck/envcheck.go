@@ -1,5 +1,5 @@
-// Package envcheck is the environment allowlist of the cloud jobs, as
-// factory/envcheck.py. Design 11.4.
+// Package envcheck is the environment allowlist of the cloud jobs.
+// Design 11.4.
 //
 // Each job aborts on any variable that is neither the runner's own nor on the
 // factory allowlist. It also aborts on secrets the job should not hold.

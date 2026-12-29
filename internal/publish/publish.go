@@ -1,4 +1,4 @@
-// Package publish is factory/publish.py, `factory publish` (6.1, 6.7, 7): the
+// Package publish is `factory publish` (6.1, 6.7, 7): the
 // only step that acts on agent output.
 //
 // It trusts only `out/patch` and `out/result.json`, as data, and derives the

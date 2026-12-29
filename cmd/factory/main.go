@@ -1,5 +1,5 @@
-// Command factory is the Go core of the agent factory (ADR-0035). The Python
-// core is the reference. The command line is in internal/cli.
+// Command factory is the agent factory (ADR-0035, ADR-0059). The command line
+// is in internal/cli.
 package main
 
 import (

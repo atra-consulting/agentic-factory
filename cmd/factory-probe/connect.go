@@ -1,7 +1,7 @@
 package main
 
 // The probe op `connect`: run calls on one client or adapter, against the local
-// fake. The Python twin is tests/blackbox/probe_connect.py.
+// fake.
 
 import (
 	"errors"

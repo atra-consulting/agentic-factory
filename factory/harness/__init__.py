@@ -1,1 +1,0 @@
-"""Harness adapters (9)."""

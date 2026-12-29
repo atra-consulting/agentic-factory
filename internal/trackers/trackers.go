@@ -1,5 +1,5 @@
 // Package trackers picks the tracker adapter and says how a ticket key reads
-// on it, as factory/trackers.py. Design 6.2.
+// on it. Design 6.2.
 //
 // GitHub Issues keys are issue numbers (123). YouTrack keys carry the project
 // (AH-12). Each key passes its tracker's fixed shape and the config's

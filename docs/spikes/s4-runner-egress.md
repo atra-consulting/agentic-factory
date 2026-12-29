@@ -52,7 +52,7 @@ Can the agent job reach only the model endpoint, and the test job reach nothing?
 
 ## Result
 
-**Pass for option 2:** GitHub-hosted runner, a Docker `--internal` network for the agent, and a proxy container on both networks. Throwaway repo `atra-consulting/factory-spike-egress`, branch `spike`, runs 50397525284 and 50398399455. Workflow, proxy and harness image: `results/s4/`.
+**Pass for option 2:** GitHub-hosted runner, a Docker `--internal` network for the agent, and a proxy container on both networks. Throwaway repo `atra-consulting/factory-spike-egress`, branch `spike`, runs 50397525284 and 50398399455. Workflow and harness image: `results/s4/`. The throwaway Python proxy was removed with the Python code; it is in Git history (`git show e1d1ebd:docs/spikes/results/s4/proxy.py`).
 
 The runner itself (step 1):
 - Open egress: `example.com` 200, `api.anthropic.com` reachable. Cloud metadata answers (400).

@@ -1,4 +1,4 @@
-// Package approvers parses approver specs (factory/approvers.py).
+// Package approvers parses approver specs.
 package approvers
 
 import (

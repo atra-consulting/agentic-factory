@@ -1,7 +1,4 @@
-// Package cli is the command line of the Go core (ADR-0035). The Python core is
-// the reference. So far ported: `config show`, `config validate`, `guard`,
-// `fetch`, `agent`, `proxy`, `check`, `run-tests`, `publish`, `publish
-// --failure` and the init gate of the commands that are not built.
+// Package cli is the command line of the factory.
 package cli
 
 import (
@@ -28,7 +25,7 @@ const (
 	exitInitIncomplete = 7
 )
 
-// notBuilt lists the commands the Python core has not built either. The value
+// notBuilt lists the commands of the design that are not built. The value
 // says whether they need a completed init (13.8).
 var notBuilt = map[string]bool{
 	"publish --local": true, "answer": true, "assess": true, "refine": true, "intent": true, "spec": true,

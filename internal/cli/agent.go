@@ -1,6 +1,6 @@
 package cli
 
-// The `agent` and `proxy` commands, as factory/cli.py.
+// The `agent` and `proxy` commands.
 
 import (
 	"fmt"

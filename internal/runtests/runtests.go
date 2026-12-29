@@ -1,4 +1,4 @@
-// Package runtests is factory/run_tests.py, `factory run-tests [--trial]` (7.1,
+// Package runtests is `factory run-tests [--trial]` (7.1,
 // 11.4): the test job.
 //
 // It runs `test_command` on a fresh export of the input commit plus

@@ -1,5 +1,5 @@
 // Package export is the throwaway export of the input commit (6.7), and Git
-// without config, as factory/export.py. The archive is untrusted input.
+// without config. The archive is untrusted input.
 package export
 
 import (
@@ -57,8 +57,7 @@ func hfsIgnored(r rune) bool {
 	return r >= 0x200c && r <= 0x200f || r >= 0x202a && r <= 0x202e || r >= 0x206a && r <= 0x206f || r == 0xfeff
 }
 
-// Folded is the name as a filesystem that ignores case may read it (ADR-0053),
-// as folded() in factory/paths.py.
+// Folded is the name as a filesystem that ignores case may read it (ADR-0053).
 func Folded(name string) string {
 	return pycompat.Casefold(norm.NFKC.String(strings.Map(func(r rune) rune {
 		if hfsIgnored(r) {

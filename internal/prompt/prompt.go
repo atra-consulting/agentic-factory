@@ -1,5 +1,5 @@
 // Package prompt builds the prompts and reads the structured answers (10.3,
-// 12.2), as factory/prompt.py. Ticket text enters a prompt only as escaped
+// 12.2). Ticket text enters a prompt only as escaped
 // JSON, so it can never write a template's closing marker.
 package prompt
 

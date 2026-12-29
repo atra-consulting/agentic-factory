@@ -1,4 +1,4 @@
-// Package failure is factory/failure.py, `factory publish --failure` (11.4):
+// Package failure is `factory publish --failure` (11.4):
 // the failure job.
 //
 // It reads only job results and guard outputs, never agent output:

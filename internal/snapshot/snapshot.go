@@ -1,5 +1,5 @@
 // Package snapshot builds the guard's snapshot from the tracker, the host and
-// the local mirror, as factory/snapshot.py. It reads only.
+// the local mirror. It reads only.
 //
 // Slice limits (4.4): approvers are `users:` lists. `group:` entries resolve by
 // team membership, per account, bound to the account ID. `codeowners` lists

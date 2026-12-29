@@ -1,5 +1,5 @@
 // Package agent is `factory agent` (6.1, 6.7, 9.1): run the harness on a
-// throwaway export, as factory/agent.py. It holds only the model token.
+// throwaway export. It holds only the model token.
 //
 // The intent run (7.7) gets no code and writes no file. It finds the intent
 // section in the ticket and, if that passes, makes one read-only model call

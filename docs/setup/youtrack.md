@@ -9,7 +9,7 @@ Status: built and tested against a fake YouTrack. The REST shapes come from JetB
 Read-only. Use any token that can read the project, and a ticket whose `State` has changed:
 
 ```bash
-YT_TOKEN=perm:... python3 -I scripts/probe_youtrack.py https://bpf.youtrack.cloud AH-16 --field State
+YT_TOKEN=perm:... go run ./cmd/probe-youtrack https://bpf.youtrack.cloud AH-16 --field State
 ```
 
 It prints the field's history and comment counts, never comment text. A shape error here means the adapter needs a fix before anything else.

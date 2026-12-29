@@ -1,7 +1,6 @@
 package cli
 
-// The cloud jobs `check`, `run-tests`, `publish` and `publish --failure`, as
-// their commands in factory/cli.py.
+// The cloud jobs `check`, `run-tests`, `publish` and `publish --failure`.
 
 import (
 	"fmt"

@@ -1,4 +1,4 @@
-// Package httpclient is JSON over HTTPS, as factory/http.py. Design 6.1,
+// Package httpclient is JSON over HTTPS. Design 6.1,
 // 11.4, 12.4.
 //
 // The client holds all policy: https only, allowed hosts, retries, size caps,
@@ -27,7 +27,7 @@ import (
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
 )
 
-// Limits and fixed values, the same as in factory/http.py.
+// Limits and fixed values.
 const (
 	DefaultMaxBytes   = 10 * 1024 * 1024 // JSON responses
 	DefaultTimeout    = 30 * time.Second // per step of one attempt

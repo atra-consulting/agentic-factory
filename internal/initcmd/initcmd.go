@@ -1,4 +1,4 @@
-// Package initcmd is `factory init` (13.5, 13.7, 13.8), as factory/init_cmd.py:
+// Package initcmd is `factory init` (13.5, 13.7, 13.8):
 // set up or complete a project's config.
 //
 //   - Scan: ask nothing; print the assessment of what the repo shows.
@@ -538,7 +538,7 @@ func lfLines(s string) []string {
 	return lines
 }
 
-// ShownDiff is shown_diff() in factory/init_cmd.py: the diff as a person reads
+// ShownDiff is the diff as a person reads
 // it. Repo text is escaped, tabs stay (ADR-0056).
 func ShownDiff(old, content, rel string) string {
 	var out strings.Builder

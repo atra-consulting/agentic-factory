@@ -1,5 +1,5 @@
-// Package envrules holds the config rules for environment variables
-// (factory/envcheck.py). The job environment checks come with the jobs.
+// Package envrules holds the config rules for environment variables.
+// The job environment checks are in internal/envcheck.
 package envrules
 
 import (

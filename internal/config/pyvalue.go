@@ -7,8 +7,8 @@ import (
 	"github.com/atra-consulting/ksilz-atra-agent-factory/internal/strictjson"
 )
 
-// The Python core lets a few broken shapes end in a TypeError or
-// AttributeError, and still exits 4. These helpers follow it: they panic with
+// A few broken shapes exit 4 as they did in the Python core, where they ended
+// in a TypeError or AttributeError. These helpers keep that: they panic with
 // PyError, and the callers recover.
 
 // PyError names the Python exception that the same input raises.

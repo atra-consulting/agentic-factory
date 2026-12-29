@@ -1,5 +1,5 @@
-// Package repoblob reads a repo's committed files as Git blobs, as
-// factory/repoblob.py (13.5: the repo is hostile input).
+// Package repoblob reads a repo's committed files as Git blobs
+// (13.5: the repo is hostile input).
 //
 // Git runs in a temporary bare Git folder that borrows the repo's objects
 // through `alternates`. So the repo's config, hooks and attributes never load,

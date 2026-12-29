@@ -1,5 +1,5 @@
 // Package assess is the project assessment (13.6): a deterministic scan of
-// committed files, as factory/assess.py.
+// committed files.
 //
 // No model call, no score. Findings only: `blocker` (the factory cannot go
 // live; `doctor` fails), `gap` (a person decides), `info` (a measurement).

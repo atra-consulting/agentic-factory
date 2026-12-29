@@ -14,7 +14,7 @@ First the tests move to Go and Python's answers are frozen. Then Python goes, th
 
 ## Gate Before Any Code
 
-- [ ] A person approves ADR-0059 (`docs/adr/0059-releases-are-built-in-ci-from-a-tag-and-python-goes.md`). Approving this plan is not enough (ADR-0036).
+- [x] A person approves ADR-0059 (`docs/adr/0059-releases-are-built-in-ci-from-a-tag-and-python-goes.md`). Approving this plan is not enough (ADR-0036).
 
 ## Tasks
 
@@ -24,45 +24,45 @@ Order differs from the PRD in one point: Python goes before the templates change
 **Agent:** direct
 **Model:** n/a
 
-- [ ] `tests/blackbox/*_test.go`: harness with a clean environment. It builds program and probe unless `FACTORY_UNDER_TEST` and `FACTORY_PROBE` name them. Fake API, fake GitHub, job files, Git repos.
-- [ ] Pseudo terminal for `init`, with `syscall` only, for linux and darwin.
-- [ ] Port the modules in job order: version, usage, config, formats, connections, guard, fetch, agent, proxy, check, run-tests, publish, failure, init, doctor, workflow.
-- [ ] For each module: same cases, run against the Go build, break one behavior to see it fail.
-- [ ] The fake `claude` is the test binary run again, not a Python script.
-- [ ] `scripts/check.sh` uses `go test -count=1`. The cache does not see changes to the built program.
-- [ ] `test_connections` stays outside-in on the probe operations.
-- [ ] `docs/notes/go-port-test-map.md`: Python test, Go twin or reason.
+- [x] `tests/blackbox/*_test.go`: harness with a clean environment. It builds program and probe unless `FACTORY_UNDER_TEST` and `FACTORY_PROBE` name them. Fake API, fake GitHub, job files, Git repos.
+- [x] Pseudo terminal for `init`, with `syscall` only, for linux and darwin.
+- [x] Port the modules in job order: version, usage, config, formats, connections, guard, fetch, agent, proxy, check, run-tests, publish, failure, init, doctor, workflow.
+- [x] For each module: same cases, run against the Go build, break one behavior to see it fail.
+- [x] The fake `claude` is the test binary run again, not a Python script.
+- [x] `scripts/check.sh` uses `go test -count=1`. The cache does not see changes to the built program.
+- [x] `test_connections` stays outside-in on the probe operations.
+- [x] `docs/notes/go-port-test-map.md`: Python test, Go twin or reason.
 
 ### 2. Coverage From the In-Process Python Tests
 **Agent:** direct
 **Model:** n/a
 
-- [ ] For each `tests/test_*.py`, find the Go test that covers each case. Add the missing ones to `internal/*/…_test.go`.
-- [ ] Trust tests first: guard, check, patch, export, env rules, HTTP, proxy.
-- [ ] A difference in behavior found here is a finding. Fix Go to match Python, and note it.
+- [x] For each `tests/test_*.py`, find the Go test that covers each case. Add the missing ones to `internal/*/…_test.go`.
+- [x] Trust tests first: guard, check, patch, export, env rules, HTTP, proxy.
+- [x] A difference in behavior found here is a finding. Fix Go to match Python, and note it.
 
 ### 3. Golden Files and Measurements (Last Use of Python)
 **Agent:** direct
 **Model:** n/a
 
-- [ ] Freeze golden files with inputs and answers, on Python 3.13, compressed in `testdata/`: the generated cases of `test_parity`, `test_guard_parity` and `test_setup_parity`, the calls `test_guard_parity` records from `test_guard`, `test_fetch` and `test_snapshot`, and its `small_cases()`. Go tests replay them.
-- [ ] Whole-program `init`, `doctor` and `--apply` comparisons: freeze output and files for fixed fixture repos, temp paths replaced.
-- [ ] Render and mismatch cases depend on the templates, which change in group 5. Write them as Go cases instead.
-- [ ] Check by script that every Python test name is in the test map. Delete nothing before it passes.
-- [ ] Measure wall time and peak memory per command, Python against Go, with `/usr/bin/time -l` on this Mac over the same test inputs. Record in `docs/notes/go-port-measurements.md`.
+- [x] Freeze golden files with inputs and answers, on Python 3.13, compressed in `testdata/`: the generated cases of `test_parity`, `test_guard_parity` and `test_setup_parity`, the calls `test_guard_parity` records from `test_guard`, `test_fetch` and `test_snapshot`, and its `small_cases()`. Go tests replay them.
+- [x] Whole-program `init`, `doctor` and `--apply` comparisons: freeze output and files for fixed fixture repos, temp paths replaced.
+- [x] Render and mismatch cases depend on the templates, which change in group 5. Write them as Go cases instead.
+- [x] Check by script that every Python test name is in the test map. Delete nothing before it passes.
+- [x] Measure wall time and peak memory per command, Python against Go, with `/usr/bin/time -l` on this Mac over the same test inputs. Record in `docs/notes/go-port-measurements.md`.
 
 ### 4. Remove Python
 **Agent:** direct
 **Model:** n/a
 
-- [ ] Delete `factory/`, `tests/*.py`, `tests/blackbox/*.py`, `scripts/build_pyz.py`, `scripts/export_shipped.py`, `.claude/agents/parity-reviewer.md`.
-- [ ] `internal/shipped/`: now the source. Move the reasons from `factory/shipped.py` into Go comments. `shipped.json` stays byte-identical.
-- [ ] `scripts/probe_youtrack.py` becomes `cmd/probe-youtrack`, read-only, never released.
-- [ ] `cmd/factory-probe` stays as it is, without its Python twin.
-- [ ] A Go test pins the lists in `shipped.json` and fails on a removed or unknown key.
-- [ ] Port `test_ci_pins` and `test_check_script` to Go. Simplify `scripts/check.sh`.
-- [ ] `.github/workflows/test.yml`: drop the `test` matrix job and Python setup.
-- [ ] `security-reviewer.md`: take over the `run` wrapper, new paths. `CLAUDE.md`: agent table.
+- [x] Delete `factory/`, `tests/*.py`, `tests/blackbox/*.py`, `scripts/build_pyz.py`, `scripts/export_shipped.py`, `.claude/agents/parity-reviewer.md`.
+- [x] `internal/shipped/`: now the source. Move the reasons from `factory/shipped.py` into Go comments. `shipped.json` stays byte-identical.
+- [x] `scripts/probe_youtrack.py` becomes `cmd/probe-youtrack`, read-only, never released.
+- [x] `cmd/factory-probe` stays as it is, without its Python twin.
+- [x] A Go test pins the lists in `shipped.json` and fails on a removed or unknown key.
+- [x] Port `test_ci_pins` and `test_check_script` to Go. Simplify `scripts/check.sh`.
+- [x] `.github/workflows/test.yml`: drop the `test` matrix job and Python setup.
+- [x] `security-reviewer.md`: take over the `run` wrapper, new paths. `CLAUDE.md`: agent table.
 
 ### 5. Switch the Workflow Templates
 **Agent:** direct

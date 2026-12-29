@@ -1,6 +1,5 @@
 // Package pattern handles config regexes: the syntax Python `re` and RE2 read
-// the same way (factory/regexsubset.py is the twin), and matching as Python
-// does it.
+// the same way (ADR-0038), and matching as Python does it.
 package pattern
 
 import (
@@ -389,7 +388,7 @@ func (r *Regex) MatchPrefix(s string) (group, rest string, ok bool) {
 	return group, string(original[offset(at[1]):]), true
 }
 
-// MatchesAny is factory/paths.py: search every pattern in the NFKC form.
+// MatchesAny searches every pattern in the NFKC form.
 func MatchesAny(path string, patterns []*Regex) bool {
 	path = norm.NFKC.String(path)
 	for _, p := range patterns {

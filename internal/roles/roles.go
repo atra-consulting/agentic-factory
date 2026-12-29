@@ -1,4 +1,4 @@
-// Package roles says who holds which role, as factory/roles.py. The guard and
+// Package roles says who holds which role. The guard and
 // fetch share it, so both apply one rule.
 //
 // Members maps `group:<name>`, `codeowners` or `write` to the account IDs the

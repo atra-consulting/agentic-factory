@@ -1,4 +1,4 @@
-// Package runfiles is factory/runfiles.py: the schemas of the `in/` and `out/`
+// Package runfiles holds the schemas of the `in/` and `out/`
 // files and the Q&A summary (design 8.9). JSON, `"version": 1`, strict.
 // Each validator returns the problems; none means valid. Documents come from
 // strictjson.

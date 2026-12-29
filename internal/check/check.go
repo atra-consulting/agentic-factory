@@ -1,4 +1,4 @@
-// Package check is factory/check.py, `factory check` (12.8): deterministic
+// Package check is `factory check` (12.8): deterministic
 // checks over `in/` and `out/`.
 //
 // No secrets, no network. Rows that need live state run in guard and publish.

@@ -1,5 +1,4 @@
-// Package markers is factory/markers.py: the marker grammar, run keys and
-// hashes of design 8.8.
+// Package markers holds the marker grammar, run keys and hashes of design 8.8.
 //
 //	marker = "FACTORY v1" 1*( " " field )
 //	field  = name "=" value

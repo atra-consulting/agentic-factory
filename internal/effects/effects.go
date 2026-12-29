@@ -1,5 +1,5 @@
 // Package effects changes the tracker: marker comments and state moves (6.1,
-// 7.6), as factory/effects.py. Only guard, publish and the failure job call it.
+// 7.6). Only guard, publish and the failure job call it.
 package effects
 
 import (
