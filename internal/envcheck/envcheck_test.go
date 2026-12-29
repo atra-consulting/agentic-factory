@@ -61,3 +61,16 @@ func TestChildEnv(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+// The inputs of the failure job belong to it alone.
+func TestCheckFailureInputsOnlyInTheFailureJob(t *testing.T) {
+	for name, value := range map[string]string{"FACTORY_EXITS": "guard=0", "FACTORY_RUN": "9-1"} {
+		env := map[string]string{name: value}
+		if len(Check("publish", env)) == 0 {
+			t.Errorf("publish accepts %s", name)
+		}
+		if problems := Check("failure", env); len(problems) != 0 {
+			t.Error(problems)
+		}
+	}
+}

@@ -99,7 +99,7 @@ func (p *publishBox) absorb() {
 		switch {
 		case r.route == "POST "+ghPath+"/issues/7/comments":
 			p.comments = append(p.comments,
-				comment{p.tick(), botDoc(), dig(parseJSON(p.t, string(r.body)), "body").(string)})
+				comment{p.tick(), botDoc(), dig(parseJSON(p.t, string(r.body)), "body").(string), false})
 		case r.route == "POST "+ghPath+"/issues/7/labels":
 			for _, label := range addedLabels(p.t, r.body) {
 				state := stateOf[label.(string)]

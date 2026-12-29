@@ -172,11 +172,12 @@ func TestFailureKillSwitch(t *testing.T) {
 
 func TestFailureAResultOfThisRunIsEnough(t *testing.T) { // ADR-0042
 	g := newGuardBox(t)
-	for _, kind := range []string{"stop", "build"} {
+	// The last one comes from a repeated job of the same run.
+	for _, result := range [][2]string{{"stop", "9-1"}, {"build", "9-1"}, {"build", "9-2"}} {
 		r := g.exit(g.failure(failureRun{exits: "guard=0,check=3",
-			comments: []comment{botMarker("start", "9-1"), botMarker(kind, "9-1")}}), 0)
+			comments: []comment{botMarker("start", "9-1"), botMarker(result[0], result[1])}}), 0)
 		equal(t, g.done(), []string{})
-		contains(t, r.err, "already has a "+kind+" marker; nothing posted")
+		contains(t, r.err, "already has a "+result[0]+" marker; nothing posted")
 	}
 }
 
@@ -188,7 +189,12 @@ func TestFailureOtherMarkersDoNotHideACrash(t *testing.T) { // ADR-0042
 		"a person":        {botMarker("start", "9-1"), runMarker("stop", "9-1", failRunkey, personDoc(1001))},
 		"a second own start": {botMarker("start", "9-1"), botMarker("stop", "9-1"),
 			botMarker("start", "9-1")},
-		"a broken marker": {botMarker("start", "9-1"), {user: botDoc(), body: "FACTORY v1 kind=stop nonsense\n"}},
+		"a broken marker":            {botMarker("start", "9-1"), {user: botDoc(), body: "FACTORY v1 kind=stop nonsense\n"}},
+		"an edited start":            {edited(botMarker("start", "9-1")), botMarker("stop", "9-1")},
+		"an edited result":           {botMarker("start", "9-1"), edited(botMarker("stop", "9-1"))},
+		"a start by a person":        {runMarker("start", "9-1", failRunkey, personDoc(1001)), botMarker("stop", "9-1")},
+		"another run's start":        {botMarker("start", "99-1"), botMarker("stop", "9-1")},
+		"a start of another run key": {runMarker("start", "9-1", otherRunkey, botDoc()), botMarker("stop", "9-1")},
 	} {
 		t.Run(name, func(t *testing.T) {
 			g := newGuardBox(t)
@@ -198,12 +204,17 @@ func TestFailureOtherMarkersDoNotHideACrash(t *testing.T) { // ADR-0042
 	}
 }
 
+func edited(c comment) comment { c.edited = true; return c }
+
+// Without a well-formed run value of this attempt, no start is the run's own.
 func TestFailureABadRunValueCountsNoResult(t *testing.T) {
-	g := newGuardBox(t)
-	g.failure(failureRun{exits: "guard=0,check=3",
-		comments: []comment{botMarker("start", "x"), botMarker("stop", "x")},
-		env:      map[string]string{"FACTORY_RUN": "x"}})
-	equal(t, g.posted(), []string{stopComment("check_failed")})
+	for _, x := range []struct{ start, run string }{{"x", "x"}, {"9-1", ""}, {"9-1", "9-2"}} {
+		g := newGuardBox(t)
+		g.failure(failureRun{exits: "guard=0,check=3",
+			comments: []comment{botMarker("start", x.start), botMarker("stop", "9-1")},
+			env:      map[string]string{"FACTORY_RUN": x.run}})
+		equal(t, g.posted(), []string{stopComment("check_failed")})
+	}
 }
 
 func TestFailureAFailedLabelAddStillPostsTheStop(t *testing.T) {
@@ -211,6 +222,7 @@ func TestFailureAFailedLabelAddStillPostsTheStop(t *testing.T) {
 	g.exit(g.failure(failureRun{exits: "guard=0,check=3",
 		routes: map[string]int{"POST " + ghPath + "/issues/7/labels": 403}}), 5)
 	contains(t, strings.Join(g.done(), " "), "comment")
+	contains(t, strings.Join(g.done(), " "), "-factory:build")
 }
 
 func TestFailureBadInputs(t *testing.T) {

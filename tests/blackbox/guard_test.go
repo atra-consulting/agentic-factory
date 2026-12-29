@@ -136,6 +136,7 @@ type comment struct {
 	minute int
 	user   *strictjson.Object
 	body   string
+	edited bool
 }
 
 type ticketDoc struct {
@@ -191,8 +192,12 @@ func (g *guardBox) ticket(x ticketDoc) *fakeGitHub {
 		"userContentEdits", obj("totalCount", 0))))), 200)
 	nodes := []any{}
 	for i, c := range x.comments {
+		var edited any
+		if c.edited {
+			edited = at(c.minute + 1)
+		}
 		nodes = append(nodes, obj("id", fmt.Sprintf("IC_%d", i), "fullDatabaseId", fmt.Sprint(2500000000+i),
-			"body", c.body, "createdAt", at(c.minute), "updatedAt", at(c.minute), "lastEditedAt", nil,
+			"body", c.body, "createdAt", at(c.minute), "updatedAt", at(c.minute), "lastEditedAt", edited,
 			"author", graphqlActor(c.user)))
 	}
 	fake.serve("graphql comments", obj("data", obj("repository", obj("issue", obj("comments", obj(
@@ -290,9 +295,9 @@ func (g *guardBox) gatedHistory() ([]event, []comment) {
 	events := []event{{1, personDoc(1001), "+", "intent"}, {4, botDoc(), "-", "intent"},
 		{4, botDoc(), "+", "intent_review"}, {6, personDoc(1001), "-", "intent_review"},
 		{6, personDoc(1001), "+", "spec"}}
-	comments := []comment{{2, botDoc(), marker("gate1", "actor=1001 tickethash="+ticketHash)},
+	comments := []comment{{2, botDoc(), marker("gate1", "actor=1001 tickethash="+ticketHash), false},
 		{3, botDoc(), marker("intent", "commit="+g.intent+" base="+g.base+" framework=openspec change=7 hash="+
-			files+" assumes=- source=drafted")}}
+			files+" assumes=- source=drafted"), false}}
 	return events, comments
 }
 
@@ -414,7 +419,7 @@ func (g *guardBox) stoppedThenMovedBack(comments ...comment) {
 	events := []event{{1, personDoc(1001), "+", "intent"}, {2, botDoc(), "-", "intent"},
 		{2, botDoc(), "+", "stopped"}, {3, personDoc(9999), "-", "stopped"}, {3, personDoc(9999), "+", "intent"}}
 	g.ticket(ticketDoc{labels: []string{"intent"}, events: events,
-		comments: append(comments, comment{4, personDoc(1001), "[Human] please go on"})})
+		comments: append(comments, comment{4, personDoc(1001), "[Human] please go on", false})})
 }
 
 func TestGuardADeletedStopCommentDoesNotRestart(t *testing.T) {
@@ -427,7 +432,7 @@ func TestGuardADeletedStopCommentDoesNotRestart(t *testing.T) {
 
 func TestGuardAnEmptiedStopCommentDoesNotRestart(t *testing.T) {
 	g := newGuardBox(t)
-	g.stoppedThenMovedBack(comment{2, botDoc(), "[AI] ok"})
+	g.stoppedThenMovedBack(comment{2, botDoc(), "[AI] ok", false})
 	g.exit(g.guard(), 10)
 	equal(t, g.writes(), []string{})
 }
@@ -492,7 +497,7 @@ func TestGuardGroupsAndCodeownersResolveToAccountIDs(t *testing.T) {
 	set(cfg, arr("gate1_actors", "codeowners"), "tracker", "comment_authors")
 	g.project(cfg)
 	x := intentStart()
-	x.comments = []comment{{2, personDoc(1002), "[Human] hi\n"}}
+	x.comments = []comment{{2, personDoc(1002), "[Human] hi\n", false}}
 	fake := g.ticket(x)
 	const team = "/orgs/example-org/teams/devs"
 	fake.serve("GET "+team, obj("slug", "devs"), 200)
