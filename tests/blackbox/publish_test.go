@@ -413,6 +413,22 @@ func TestPublishTicketEditedDuringTheRunStops(t *testing.T) {
 	same(t, p.head(), "")
 }
 
+// The ticket changes after the first re-check: the one right before the push
+// must see it (6.7).
+func TestPublishATicketEditedRightBeforeThePushStops(t *testing.T) {
+	p := newPublishBox(t)
+	p.start("77")
+	p.agent(readyDoc, "")
+	p.body = guardBody + "More.\n"
+	edited := p.serve().table["graphql issue"]
+	p.body = guardBody
+	p.fake.afterNext("graphql issue", edited)
+	r := p.exit(p.publish(), 2)
+	contains(t, r.err, "factory publish: re-verification failed: ")
+	equal(t, p.writesNow(), []string{"+factory:stopped", "comment stop", "-factory:intent"})
+	same(t, p.head(), "")
+}
+
 func TestPublishAStopInTheLabelHistoryStops(t *testing.T) { // ADR-0041
 	p := newPublishBox(t)
 	p.start("77")

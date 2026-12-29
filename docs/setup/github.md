@@ -37,7 +37,7 @@ The jobs download the `linux/amd64` file of a release and check its sha256. Pin 
 
 ## Render the Workflows
 
-Run this in a checkout of the factory repo at the release tag, so the templates match the program. `step_minutes` is `caps.step_minutes`.
+Run this in the clone where you pinned the release, so the templates match the program. First check out the commit you verified: `git checkout --detach refs/pin/tag`. A local tag of the same name may point elsewhere. `step_minutes` is `caps.step_minutes`.
 
 ```bash
 cat > values.json <<'EOF'
@@ -49,7 +49,11 @@ cat > values.json <<'EOF'
   "test_image": "<name>@sha256:<digest>",
   "step_minutes": "20"}}]
 EOF
-go run ./cmd/factory-probe < values.json | jq -j '.[0] | .ok // error(.error)' > factory.yml
+(
+  set -euo pipefail
+  go run ./cmd/factory-probe < values.json | jq -j '.[0] | .ok // error(.error)' > factory.yml.new
+  mv factory.yml.new factory.yml
+)
 ```
 
 For `factory-events.yml`, the values are `default_branch` and `label_prefix`. `factory-probe` is a test tool of this repo. It is never released.
@@ -78,10 +82,12 @@ The check and test jobs use no environment and hold no secret.
 
 A stop holds even if someone edits or deletes its comment, or removes the label (ADR-0041). Only a person in `gate1_actors` ends it, by removing the stopped label.
 
-- **The run log says `the stopped label was added after the last reset`:** this is the message for every stopped ticket, with or without the label.\n- **The label is gone, but the ticket stays stopped:** a person outside `gate1_actors` removed it. A Gate 1 actor removes every other `factory:` label, adds the stopped label and removes it again. Then they pass Gate 1 again. A leftover working label stops the ticket again.
+- **The run log says `the stopped label was added after the last reset`:** this is the message for every stopped ticket, with or without the label.
+- **The label is gone, but the ticket stays stopped:** a person outside `gate1_actors` removed it. A Gate 1 actor removes every other `factory:` label, adds the stopped label and removes it again. Then they pass Gate 1 again. A leftover working label stops the ticket again.
 - **After an update to a release with ADR-0041:** a ticket that someone restarted without such a reset halts at its next trigger, and a run in flight fails at publish. Recover it the same way.
 - Do not delete the stopped label from the repo. If a Gate 1 actor deletes it, every ticket that carries it is reset. After a rename, restore the name before you remove it from a ticket.
-- Use only ASCII letters in the stopped label name. The guard ignores letter case for ASCII only.\n- Use a dedicated bot account. An edit of any of its comments stops a factory ticket.
+- Use only ASCII letters in the stopped label name. The guard ignores letter case for ASCII only.
+- Use a dedicated bot account. An edit of any of its comments stops a factory ticket.
 
 ## Images
 

@@ -153,6 +153,7 @@ type fakeGitHub struct {
 	server
 	t     testing.TB
 	table map[string]answer
+	later map[string]answer // replaces a route's answer after its next request
 }
 
 func newFakeGitHub(t testing.TB) *fakeGitHub {
@@ -182,12 +183,24 @@ func newFakeGitHub(t testing.TB) *fakeGitHub {
 			a = answer{status: 404, body: notFound}
 		}
 		f.mu.Unlock()
+		if next, change := f.later[route]; change {
+			f.table[route] = next
+			delete(f.later, route)
+		}
 		headers := map[string]string{"Content-Type": "application/json"}
 		maps.Copy(headers, a.headers)
 		a.headers = headers
 		send(w, a)
 	})
 	return f
+}
+
+// afterNext changes a route's answer once the next request has had the old one:
+// someone edits the ticket or a team while a command runs.
+func (f *fakeGitHub) afterNext(route string, a answer) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.later = map[string]answer{route: a}
 }
 
 // route serves a fixture file.

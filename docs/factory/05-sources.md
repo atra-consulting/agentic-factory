@@ -90,6 +90,4 @@ Analysis used: `briefs/agentic-factory-blueprint.research.md`.
 
 ### Internal Sources (Not Quote-Checked)
 
-- `/Users/karsten/workspaces/claude/prior-art/lekkerland/02-agent-factory/einrichtung/template/` (workshop template: README.md, aufbau.md, agentic-factory.py, config.json, pipelines.example.yml, readiness.md)
-- `/Users/karsten/workspaces/claude/prior-art/factory-lab/factory/` (factory-base: README.md, agent.py, guard.py, check.py, prepare.py, publish.py, local.py, pipelines.template.yml, readiness.md)
-- `/Users/karsten/workspaces/claude/almanach/docs/atra-agentic-factory-blueprint.md` (Blueprint v1, Nov 15, 2026, with pre-test results)
+The design also draws on internal sources. They are not published.

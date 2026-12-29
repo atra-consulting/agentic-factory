@@ -68,3 +68,23 @@ func must(t *testing.T, err error) {
 		t.Fatal(err)
 	}
 }
+
+func TestProgramMustBeOnAnAbsolutePath(t *testing.T) {
+	// The work folder holds a `git` that relative entries would find.
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "bin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"git", filepath.Join("bin", "git")} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Chdir(dir)
+	if found, err := Look("git", ".:bin:"); err == nil {
+		t.Fatal("relative PATH entries do not count:", found)
+	}
+	if found, err := Look("git", dir); err != nil || found != filepath.Join(dir, "git") {
+		t.Fatal(found, err)
+	}
+}

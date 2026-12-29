@@ -148,6 +148,7 @@ type ticketDoc struct {
 	state    string // "": OPEN
 	title    string // "": guardTitle
 	body     string // "": guardBody
+	edited   int    // minute of the last edit of the description; 0: never
 }
 
 func stateLabel(t testing.TB, name string) string {
@@ -186,9 +187,13 @@ func (g *guardBox) ticket(x ticketDoc) *fakeGitHub {
 	for _, name := range x.labels {
 		labels = append(labels, obj("name", stateLabel(g.t, name)))
 	}
+	var lastEdit any
+	if x.edited != 0 {
+		lastEdit = at(x.edited)
+	}
 	fake.serve("graphql issue", obj("data", obj("repository", obj("issue", obj(
 		"id", "I_1", "number", 7, "title", x.title, "body", x.body, "state", x.state, "createdAt", at(0),
-		"updatedAt", at(0), "lastEditedAt", nil, "author", graphqlActor(personDoc(1001)),
+		"updatedAt", at(0), "lastEditedAt", lastEdit, "author", graphqlActor(personDoc(1001)),
 		"labels", obj("totalCount", len(labels), "pageInfo", obj("hasNextPage", false), "nodes", labels),
 		"userContentEdits", obj("totalCount", 0))))), 200)
 	nodes := []any{}
@@ -502,17 +507,25 @@ func TestGuardGroupsAndCodeownersResolveToAccountIDs(t *testing.T) {
 	set(cfg, arr("gate1_actors", "codeowners"), "tracker", "comment_authors")
 	g.project(cfg)
 	x := intentStart()
-	x.comments = []comment{{2, personDoc(1002), "[Human] hi\n", false}}
+	x.comments = []comment{{2, personDoc(1002), "[Human] hi\n", false}, {3, personDoc(1003), "hi\n", false},
+		{4, botDoc(), "hi\n", false}}
 	fake := g.ticket(x)
 	const team = "/orgs/example-org/teams/devs"
 	fake.serve("GET "+team, obj("slug", "devs"), 200)
 	fake.serve("GET "+team+"/memberships/user1001", obj("state", "active", "role", "member"), 200)
-	fake.serve("GET "+team+"/memberships/user1002", obj("message", "Not Found"), 404)
+	// The login of account 1002 names another account now (ADR-0016).
+	fake.serve("GET "+team+"/memberships/user1002", obj("state", "active", "role", "member"), 200)
+	fake.serve("GET /users/user1002", personDoc(9999), 200)
+	// An unreadable membership is no membership.
+	fake.serve("GET "+team+"/memberships/user1003", obj("message", "Forbidden"), 403)
+	// A bot holds no role, whatever the team says.
+	fake.serve("GET "+team+"/memberships/github-actions*", obj("state", "active", "role", "member"), 200)
+	fake.serve("GET /users/github-actions*", botDoc(), 200)
 	fake.serve("GET /users/user1001", personDoc(1001), 200)
 	g.exit(g.guard(), 0)
 	equal(t, g.get("in/authors.json"), obj("version", 1, "members", obj(
 		"codeowners", arr("1001"), "group:example-org/devs", arr("1001"))))
-	equal(t, dig(g.get("in/guard.json"), "input"), nil) // 1002 holds no role
+	equal(t, dig(g.get("in/guard.json"), "input"), nil) // the writers of the comments hold no role
 }
 
 func TestGuardOddEnvironmentsFailClosed(t *testing.T) {
@@ -561,6 +574,31 @@ func TestGuardAMarkerOfAnotherBotPassesNoGate(t *testing.T) {
 		}
 		lacks(t, r.err, "gate2 passed")
 	}
+}
+
+// A marker that someone edited proves nothing (7.2).
+func TestGuardAnEditedMarkerPassesNoGate(t *testing.T) {
+	for _, edited := range []int{0, 1} { // the gate1 marker, then the intent marker
+		g := newGuardBox(t)
+		events, comments := g.gatedHistory()
+		comments[edited].edited = true
+		g.ticket(ticketDoc{labels: []string{"spec"}, events: events, comments: comments, branch: g.intent})
+		r := g.guard()
+		if r.code == 0 {
+			t.Error(edited, "a run started:", r.err)
+		}
+		lacks(t, r.err, "gate2 passed")
+	}
+}
+
+// The description must be the one a person moved to intent (7.3).
+func TestGuardADescriptionEditedAfterGate1Stops(t *testing.T) {
+	g := newGuardBox(t)
+	x := intentStart()
+	x.edited = 30
+	g.ticket(x)
+	r := g.exit(g.guard(), 2)
+	contains(t, r.err, "ticket_changed: the description was edited after the Gate 1 move")
 }
 
 func TestGuardAnotherBotDoesNotResumeATicket(t *testing.T) {

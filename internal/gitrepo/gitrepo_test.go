@@ -164,8 +164,22 @@ func TestToken(t *testing.T) {
 }
 
 func TestProgramMustBeOnAnAbsolutePath(t *testing.T) {
-	if _, err := lookGit(".:bin:"); err == nil {
-		t.Fatal("relative PATH entries do not count")
+	// The work folder holds a `git` that relative entries would find.
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "bin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"git", filepath.Join("bin", "git")} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Chdir(dir)
+	if found, err := lookGit(".:bin:"); err == nil {
+		t.Fatal("relative PATH entries do not count:", found)
+	}
+	if found, err := lookGit(dir); err != nil || found != filepath.Join(dir, "git") {
+		t.Fatal(found, err)
 	}
 }
 

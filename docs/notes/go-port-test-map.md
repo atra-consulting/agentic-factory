@@ -586,21 +586,21 @@ tests, or golden replay (`golden_test.go`).
 
 | Python | Go |
 |---|---|
-| `CheckScript.test_all_runs_every_step` | Ported in plan group 4, with the new `scripts/check.sh`. |
-| `CheckScript.test_every_listed_module_runs` | Ported in plan group 4, with the new `scripts/check.sh`. |
-| `CheckScript.test_modes_run_only_their_steps` | Ported in plan group 4, with the new `scripts/check.sh`. |
-| `CheckScript.test_each_failing_step_fails_the_script` | Ported in plan group 4, with the new `scripts/check.sh`. |
-| `CheckScript.test_unformatted_go_file_fails` | Ported in plan group 4, with the new `scripts/check.sh`. |
-| `CheckScript.test_unknown_argument_runs_nothing` | Ported in plan group 4, with the new `scripts/check.sh`. |
-| `CheckScript.test_ci_uses_the_script_and_holds_no_module_list` | Ported in plan group 4, with the new `scripts/check.sh`. |
+| `CheckScript.test_all_runs_every_step` | `TestCheckRunsEveryStep` |
+| `CheckScript.test_every_listed_module_runs` | Dropped: there is no module list. `TestCheckRunsEveryStep` holds `go test ./...`. |
+| `CheckScript.test_modes_run_only_their_steps` | Dropped: the script has no modes (`TestCheckAnArgumentRunsNothing`). |
+| `CheckScript.test_each_failing_step_fails_the_script` | `TestCheckFailsWithEachFailingStep` |
+| `CheckScript.test_unformatted_go_file_fails` | `TestCheckAnUnformattedFileFails` |
+| `CheckScript.test_unknown_argument_runs_nothing` | `TestCheckAnArgumentRunsNothing` |
+| `CheckScript.test_ci_uses_the_script_and_holds_no_module_list` | `TestCIUsesTheCheckScript` |
 
 ### `test_ci_pins.py`
 
 | Python | Go |
 |---|---|
-| `CiPinTest.test_every_action_is_pinned` | Ported in plan group 4. |
-| `CiPinTest.test_checkout_is_the_shipped_one` | Ported in plan group 4. |
-| `CiPinTest.test_the_rule_rejects` | Ported in plan group 4. |
+| `CiPinTest.test_every_action_is_pinned` | `TestEveryActionIsPinned` |
+| `CiPinTest.test_checkout_is_the_shipped_one` | `TestCheckoutIsTheShippedOne` |
+| `CiPinTest.test_the_rule_rejects` | `TestThePinRuleRejects` |
 
 ### `test_cli.py`
 

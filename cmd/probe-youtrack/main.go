@@ -1,7 +1,7 @@
 // Command probe-youtrack is a read-only live check of the YouTrack adapter
 // (OQ 55). It writes nothing and is never released.
 //
-//	YT_TOKEN=perm:... go run ./cmd/probe-youtrack https://bpf.youtrack.cloud AH-1 --field State
+//	YT_TOKEN=perm:... go run ./cmd/probe-youtrack https://example.youtrack.cloud AH-1 --field State
 //
 // It reads one issue, the history of one enum field and the comments, through
 // the real adapter. It prints shapes and counts, never comment text or the
