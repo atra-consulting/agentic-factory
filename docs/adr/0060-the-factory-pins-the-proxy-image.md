@@ -5,7 +5,7 @@
 - **Design source:** `docs/factory/02b-slice-runtime.md`, sections 12.5, 12.12 and 13.2
 - **First slice:** yes
 - **Changes:** ADR-0012: the job token of the agent and test jobs can also read packages. ADR-0054: `doctor` also compares the image workflow.
-- **Approved by:** Karsten Silz, 2026-12-29
+- **Approved by:** Karsten Silz, 2026-12-29 (also the `main` commit and public repo rules, added after review)
 
 ## Context
 
@@ -33,12 +33,13 @@ We pin the proxy image in the shipped workflow template. Each project builds the
 **The Image Workflow**
 
 - The factory ships it as a third workflow template, `factory-images.yml`. A project renders it and does not edit it.
-- Its values are the default branch, the core's URL and sha256, and a commit SHA of the factory repo. It takes the harness recipe from that commit.
+- Its values are the default branch, the core's URL and sha256, and a commit SHA of the factory repo. It takes the harness recipe from that commit, and only if the commit is on the factory's `main`.
 - `doctor` fails the file if the commit has it and it differs from the template.
 - It builds both images. It starts when the test recipe or the workflow itself changes on the default branch, or by hand. Every job refuses any other ref.
 - Build and check jobs have `contents: read` and check out with `persist-credentials: false`. They hold no secrets.
 - A separate push job alone has `packages: write`. It checks out nothing and runs no image and no repo code. It pushes the checked image files after it compares their hashes.
 - It pushes to `ghcr.io` under the project's account and prints each `name@sha256:...`.
+- The build and push jobs refuse a public repo. A package pushed from one can come out public, and every signed-in user can download its build artifacts. Neither can be undone.
 - The ref check does not stop a person with write access who pushes another workflow. So the trust check is where a digest came from (Pins).
 
 **Builds**

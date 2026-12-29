@@ -15,7 +15,7 @@ import (
 
 const checkout = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
 
-var workflowNames = []string{"factory.yml", "factory-events.yml"}
+var workflowNames = []string{"factory.yml", "factory-events.yml", "factory-images.yml"}
 
 // workflowValues are the values the tests render with, plus `changes`.
 func workflowValues(changes ...any) *strictjson.Object {
@@ -23,7 +23,7 @@ func workflowValues(changes ...any) *strictjson.Object {
 	o := obj("core_url", "https://github.com/example-org/factory/releases/download/v0.1.0/factory-linux-amd64",
 		"core_sha256", strings.Repeat("b", 64),
 		"harness_image", "ghcr.io/example-org/factory-harness:1@"+digest,
-		"proxy_image", "alpine:3.22@"+digest,
+		"factory_commit", strings.Repeat("c", 40),
 		"test_image", "ghcr.io/example-org/app-test@"+digest,
 		"default_branch", "main", "label_prefix", "factory:", "step_minutes", "20")
 	for i := 0; i < len(changes); i += 2 {

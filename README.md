@@ -58,7 +58,7 @@ The other jobs (guard, fetch, check, publish, failure) use no image.
 
 ### Who Provides Which Image
 
-This is the plan in [ADR-0060](docs/adr/0060-the-factory-pins-the-proxy-image.md). It is approved but **not built yet**. Today, the workflow template still takes all three images as values (`docs/setup/github.md`).
+[ADR-0060](docs/adr/0060-the-factory-pins-the-proxy-image.md) sets this. It needs release `v0.1.2`. No project has run the image workflow yet. It needs a private project repo.
 
 | Image | The factory | Your project |
 |---|---|---|
@@ -77,7 +77,7 @@ You build an image once, not for every ticket. Build again when its recipe or yo
 - **In CI:** you do nothing per run. Each job downloads the file that `factory.yml` names and checks its sha256. You set the URL and hash once, after you check the release (`docs/setup/github.md`, "Pin a Release").
 - **On your machine,** for `factory init` and `factory doctor`: download the file for your system from the [releases](https://github.com/atra-consulting/agentic-factory/releases). Only the Linux `amd64` file is tested. The others are built and started.
 
-**The images, once ADR-0060 is built:**
+**The images:**
 
 | Image | Where it comes from | How a run gets it | What you do |
 |---|---|---|---|
@@ -112,6 +112,7 @@ You never install an image on your machine to use the factory. The GitHub runner
 | `internal/envcheck/`, `internal/envrules/` | Environment allowlists (11.4). |
 | `internal/initcmd/`, `internal/assess/`, `internal/doctor/`, `internal/dod/` | `factory init`, the assessment (13.6), `factory doctor` (13.3), definition-of-done files (7.9). |
 | `internal/workflow/` | Rendering and the text lint of the templates. |
+| `images/harness/` | The harness image recipe, with its lockfile. Each project builds it (ADR-0060). |
 | `internal/pycompat/`, `internal/strictjson/`, `internal/exits/`, `internal/repotest/` | Shared helpers. |
 | `cmd/factory-probe/`, `cmd/probe-youtrack/` | Test tools. Never released. |
 | `scripts/check.sh` | Runs every check, locally and in CI. |

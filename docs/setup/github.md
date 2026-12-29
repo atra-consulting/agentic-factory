@@ -1,13 +1,14 @@
 # GitHub Setup for the First Slice
 
-What a person sets up once per repo, after `factory init` (13.2). `init` writes no workflow file: the factory owners render the two templates and merge them through a PR. `factory doctor` compares them with the templates it ships and lints them.
+What a person sets up once per repo, after `factory init` (13.2). `init` writes no workflow file: the factory owners render the three templates and merge them through a PR. `factory doctor` compares them with the templates it ships and lints them.
 
 ## Workflows
 
 - `.github/workflows/factory.yml`: the seven jobs of 11.4. Dispatched with the ticket key.
 - `.github/workflows/factory-events.yml`: turns label moves, ticket edits, comments and PR reviews into a dispatch. No secrets. Drops comments from accounts below triage access.
+- `.github/workflows/factory-images.yml`: builds the harness and test images and pushes them to `ghcr.io` (ADR-0060). See "Images".
 
-Both pin actions by commit SHA, the core by sha256, and images by digest. Do not edit them by hand: `factory doctor` fails a file that differs from its shipped template (ADR-0054). Put own steps in own workflow files, or in the test image. After a factory update, render both again. The job limit follows `caps.step_minutes`.
+They pin actions by commit SHA, the core by sha256, and images by digest. Do not edit them by hand: `factory doctor` fails a file that differs from its shipped template (ADR-0054). Put own steps in own workflow files, or in the test image. After a factory update, render all of them again. The job limit follows `caps.step_minutes`.
 
 ## Pin a Release
 
@@ -26,14 +27,17 @@ The jobs download the `linux/amd64` file of a release and check its sha256. Pin 
     --signer-workflow "$repo/.github/workflows/release.yml" \
     --source-ref "refs/tags/$tag" --source-digest "$commit" --deny-self-hosted-runners
   shasum -a 256 factory-linux-amd64
+  echo "factory_commit=$commit"
 )
 ```
 
-- Run it in a clone of the factory repo. It prints the hash only if every check passed.
+- Run it in a clone of the factory repo. It prints the hash and the commit only if every check passed.
 - It fetches into its own ref names, from the factory's own URL, so a tag cannot stand in for `main`.
-- Pin `v0.1.1` or later. `v0.1.0` was built while the repo was named `ksilz-atra-agent-factory`, so these commands fail for it.
+- The workflows here need `v0.1.2` or later.
+- Never pin `v0.1.0`. It was built while the repo was named `ksilz-atra-agent-factory`, so these commands fail for it.
 - The signer workflow alone does not prove that the commit was reviewed. That is why the commands check `main` too.
 - `core_url` is `https://github.com/<repo>/releases/download/<tag>/factory-linux-amd64`. `core_sha256` is the printed hash.
+- `factory_commit` is the printed commit. The image workflow takes the harness recipe from it.
 - Each job checks the sha256. No job checks the attestation.
 
 ## Render the Workflows
@@ -46,7 +50,6 @@ cat > values.json <<'EOF'
   "core_url": "https://github.com/atra-consulting/agentic-factory/releases/download/vX.Y.Z/factory-linux-amd64",
   "core_sha256": "<64 hex digits>",
   "harness_image": "<name>@sha256:<digest>",
-  "proxy_image": "<name>@sha256:<digest>",
   "test_image": "<name>@sha256:<digest>",
   "step_minutes": "20"}}]
 EOF
@@ -58,7 +61,14 @@ EOF
 )
 ```
 
-For `factory-events.yml`, the values are `default_branch` and `label_prefix`. Also replace both `factory.yml` output names in the block, or it overwrites the job workflow. `factory-probe` is a test tool of this repo. It is never released.
+The other two templates take other values:
+
+| Template | Values |
+|---|---|
+| `factory-events.yml` | `default_branch`, `label_prefix` |
+| `factory-images.yml` | `default_branch`, `core_url`, `core_sha256`, `factory_commit` |
+
+Change `name` and `values` in the block for them. Also replace both `factory.yml` output names, or the block overwrites the job workflow. `factory-probe` is a test tool of this repo. It is never released.
 
 ## Environments
 
@@ -93,13 +103,45 @@ A stop holds even if someone edits or deletes its comment, or removes the label 
 
 ## Images
 
-| Value | What |
-|---|---|
-| `harness_image` | Claude Code, OpenSpec and Git, with CA certificates. See `harness.Dockerfile`. |
-| `proxy_image` | Any image with CA certificates, for example `gcr.io/distroless/static-debian12`. It runs `factory proxy`. |
-| `test_image` | The project's toolchain plus Git, with dependencies baked in. Tests run with no network. |
+| Image | What | Who provides it |
+|---|---|---|
+| Proxy | `gcr.io/distroless/static-debian12:nonroot`. It runs `factory proxy`. | The template pins it. You do nothing. |
+| `harness_image` | Claude Code, OpenSpec and Git, with CA certificates. | The factory's recipe, `images/harness/`. Your repo builds it. |
+| `test_image` | Your toolchain plus Git, with dependencies baked in. | Your recipe. Your repo builds it. |
 
-Pin each by digest (`name@sha256:...`). The renderer refuses tags alone.
+### Build the Harness and Test Images
+
+1. Write `.github/images/test/Dockerfile`. See "Test Image Contract".
+2. Render `factory-images.yml` and merge it through a PR. It runs when the recipe or the workflow changes on the default branch. You can also start it by hand, on the default branch only.
+3. The run summary prints `harness_image` and `test_image` as `name@sha256:...`.
+4. Render `factory.yml` with the two names and merge it through a PR. Link the image run in that PR. The reviewer checks that it ran on the default branch at a reviewed commit, and that the digests match. They also run "Pin a Release": `core_sha256` and `factory_commit` must be what it prints.
+
+- The project repo must be private. The build and push jobs refuse a public one.
+- `factory_commit` must be on the factory's `main`. The build job checks it.
+- Both images go from job to job as one artifact. A private repo has a storage quota for artifacts. A large toolchain may exceed it.
+- The workflow builds `linux/amd64` images. It checks them before it pushes: the tools answer, and a trial run of your `test_command` passes.
+- The trial needs `factory init` done and `.factory/config.json` merged.
+- Build again when your dependencies change, or after a factory update with new versions.
+- Only the push job can write packages. It runs no image and no repo code.
+
+### Test Image Contract
+
+- The build context is the repo root: `COPY` paths start there.
+- Pin every base image by digest.
+- It holds `git`, the toolchain and every dependency. Tests run with no network.
+- It works as any user ID, with `HOME=/tmp` and `PATH=/usr/local/bin:/usr/bin:/bin`. The job drops all other variables, the image's own too.
+- Tools are on that `PATH`. Caches are writable by any user ID.
+- Nothing depends on the path of the checkout. The trial and a run use different paths.
+- CODEOWNERS covers `.github/images/`. `doctor` checks it.
+- A tool that needs another variable gets it from a wrapper script in the image. `test_command` calls that script. It runs without a shell.
+- List other files that the build runs or trusts in `protected_paths`, such as the Gradle wrapper jar or `buildSrc/`.
+
+### Package Access
+
+- The images go to `ghcr.io/<owner>/<repo>-factory-harness` and `-test`. Keep them private. GitHub can give a package the visibility of its repo, so the workflow refuses a public repo. Check the visibility after the first push.
+- The agent and test jobs log in with their own `github.token` (`packages: read`), pull, and log out before any container starts. You add no secret.
+- GitHub links a package that a workflow pushes to its repo. If a pull fails, check "Manage Actions access" of the package.
+- An image on another registry must be public.
 
 ## The Factory's Own Repo
 

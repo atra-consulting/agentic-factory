@@ -29,10 +29,15 @@ import (
 	"github.com/atra-consulting/agentic-factory/internal/workflow"
 )
 
-const assessmentRel = ".factory/assessment.md"
+const (
+	assessmentRel = ".factory/assessment.md"
+	// Optional: a project may bring its images another way (ADR-0060).
+	imagesWorkflow = ".github/workflows/factory-images.yml"
+	testRecipe     = ".github/images/test/Dockerfile"
+)
 
 var (
-	workflows = []string{".github/workflows/factory.yml", ".github/workflows/factory-events.yml"}
+	workflows = []string{".github/workflows/factory.yml", ".github/workflows/factory-events.yml", imagesWorkflow}
 	// What CODEOWNERS must cover (13.1): code, the factory folder and CI files.
 	// Then itself, and every committed file of those kinds.
 	mustOwn = []string{"src/example.txt", "src/a/example.txt", ".factory/config.json", ".factory/dod/build.md",
@@ -234,9 +239,14 @@ func codeowners(blobs *repoblob.Blobs, cfg any, problems []config.Problem) (Resu
 		}
 	}
 	required := append(slices.Clone(mustOwn), own)
+	if _, listed := blobs.Index[imagesWorkflow]; listed {
+		// Before it exists too: the pull request that adds it needs an owner.
+		required = append(required, testRecipe)
+	}
 	for _, e := range blobs.Entries {
+		// .github/images/: a merge there starts the image workflow (ADR-0060).
 		if strings.HasPrefix(e.Path, ".factory/") || strings.HasPrefix(e.Path, ".github/workflows/") ||
-			pattern.MatchesAny(e.Path, build) {
+			strings.HasPrefix(e.Path, ".github/images/") || pattern.MatchesAny(e.Path, build) {
 			required = append(required, e.Path)
 		}
 	}
@@ -406,13 +416,14 @@ func Checks(repo string, environ map[string]string) ([]Result, error) {
 
 	// Workflow files: the shipped template (ADR-0054), then the text lint. The
 	// events workflow turns GitHub issue events into runs; YouTrack runs start by
-	// hand, so it needs none. One that is there runs all the same.
+	// hand, so it needs none. One that is there runs all the same, and so does the
+	// image workflow (ADR-0060).
 	githubTickets := true
 	if o, ok := shaped(cfg).(*strictjson.Object); ok {
 		githubTickets = config.Section(o.Value("tracker")).Value("type") != "youtrack"
 	}
 	for i, path := range workflows {
-		if _, listed := blobs.Index[path]; i > 0 && !githubTickets && !listed {
+		if _, listed := blobs.Index[path]; !listed && (path == imagesWorkflow || i > 0 && !githubTickets) {
 			continue
 		}
 		body, found, err := blobs.ReadText(path)

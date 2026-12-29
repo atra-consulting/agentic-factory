@@ -17,10 +17,11 @@ func render(t *testing.T, name string) string {
 	t.Helper()
 	digest := "@sha256:" + strings.Repeat("a", 64)
 	text, err := workflow.Render(name, map[string]any{
-		"core_url":      "https://github.com/example-org/factory/releases/download/v0.1.0/factory-linux-amd64",
-		"core_sha256":   strings.Repeat("b", 64),
-		"harness_image": "ghcr.io/example-org/factory-harness:1" + digest, "proxy_image": "alpine:3.22" + digest,
-		"test_image": "ghcr.io/example-org/app-test" + digest, "default_branch": "main", "label_prefix": "factory:",
+		"core_url":       "https://github.com/example-org/factory/releases/download/v0.1.0/factory-linux-amd64",
+		"core_sha256":    strings.Repeat("b", 64),
+		"harness_image":  "ghcr.io/example-org/factory-harness:1" + digest,
+		"factory_commit": strings.Repeat("c", 40),
+		"test_image":     "ghcr.io/example-org/app-test" + digest, "default_branch": "main", "label_prefix": "factory:",
 		"step_minutes": "20"})
 	if err != nil {
 		t.Fatal(err)
@@ -125,5 +126,52 @@ func TestCodeownersMatching(t *testing.T) {
 		if got, err := doctor.CodeownersCover(c.text, c.path); got != c.want || err != nil {
 			t.Errorf("%q %s: %v %v", c.text, c.path, got, err)
 		}
+	}
+}
+
+// ADR-0060: the image workflow is optional, and must equal the template.
+func TestTheImageWorkflowMustEqualTheTemplate(t *testing.T) {
+	const path = ".github/workflows/factory-images.yml"
+	const row = "workflow " + path
+	r := ready(t)
+	if _, found := results(t, r)[row]; found {
+		t.Error("a row without the file")
+	}
+	good := render(t, "factory-images.yml")
+	r.Write(map[string]string{path: good})
+	r.Commit()
+	if got := results(t, r)[row]; !got.OK {
+		t.Error(got)
+	}
+	r.Write(map[string]string{path: strings.Replace(good, "packages: write", "packages: write, contents: write", 1)})
+	r.Commit()
+	if got := results(t, r)[row]; got.OK || !strings.Contains(got.Detail, "differs from the shipped template") {
+		t.Error(got)
+	}
+}
+
+// ADR-0060: a merged recipe change starts the image workflow, so it needs a
+// code owner.
+func TestTheTestImageRecipeNeedsACodeOwner(t *testing.T) {
+	const check = "CODEOWNERS covers code, .factory/, CI files and itself"
+	const recipe = ".github/images/test/Dockerfile"
+	r := ready(t)
+	// With the image workflow, the recipe needs an owner before it exists: the
+	// pull request that adds it must not merge unreviewed.
+	r.Write(map[string]string{".github/CODEOWNERS": "* @owner\n/.github/images/\n",
+		".github/workflows/factory-images.yml": render(t, "factory-images.yml")})
+	r.Commit()
+	if got := results(t, r)[check]; got.OK || got.Detail != recipe {
+		t.Error(got)
+	}
+	r.Write(map[string]string{".github/CODEOWNERS": "* @owner\n", recipe: "FROM scratch\n"})
+	r.Commit()
+	if got := results(t, r)[check]; !got.OK {
+		t.Error(got)
+	}
+	r.Write(map[string]string{".github/CODEOWNERS": "* @owner\n/.github/images/\n"})
+	r.Commit()
+	if got := results(t, r)[check]; got.OK || got.Detail != recipe {
+		t.Error(got)
 	}
 }

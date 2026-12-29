@@ -80,7 +80,8 @@ func TestNoShippedListIsEmpty(t *testing.T) {
 // then update its digest.
 var pinnedTemplates = map[string]string{
 	"factory-events.yml": "4e037701e563267d",
-	"factory.yml":        "8fcd37cf6aa836a4",
+	"factory-images.yml": "7c04d3f1347633b6",
+	"factory.yml":        "20f73b74dbe10039",
 }
 
 func TestTheWorkflowTemplatesArePinned(t *testing.T) {

@@ -26,3 +26,6 @@ jobs:
           scripts/reproduce.sh dev "$RUNNER_TEMP/release"
           cat "$RUNNER_TEMP/release/SHA256SUMS"
           "$RUNNER_TEMP/release/factory-linux-amd64" --version
+      # Each project builds this recipe (ADR-0060). Build it here; push nothing.
+      - name: Build the harness image
+        run: docker build images/harness
