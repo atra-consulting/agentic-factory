@@ -4,7 +4,7 @@
 - **Date:** 2026-12-29
 - **Design source:** `docs/factory/02b-slice-runtime.md`, sections 12.5, 12.12 and 13.2
 - **First slice:** yes
-- **Changes:** ADR-0012: the job token of the agent and test jobs can also read packages.
+- **Changes:** ADR-0012: the job token of the agent and test jobs can also read packages. ADR-0054: `doctor` also compares the image workflow.
 - **Approved by:** not yet
 
 ## Context
@@ -27,13 +27,15 @@ We pin the proxy image in the shipped workflow template. Each project builds the
 **Recipes**
 
 - The factory repo holds the harness recipe under `images/`. Its CI builds it on every pull request and pushes nothing.
-- The project team writes and owns the test image recipe and its helper files, under `.github/images/`. That is a protected path.
+- The project team writes and owns one thing: the test image recipe, `.github/images/test/Dockerfile`, with its helper files next to it. That is a protected path.
 - Other files that the image build runs or trusts, such as the Gradle wrapper jar or `buildSrc/`, go into the project's `protected_paths`.
 
-**The Project's Image Workflow**
+**The Image Workflow**
 
-- One workflow builds both images. It takes the harness recipe from a pinned commit SHA of the factory repo.
-- It starts on a recipe change on the default branch, or by hand. Every job refuses any other ref.
+- The factory ships it as a third workflow template, `factory-images.yml`. A project renders it and does not edit it.
+- Its values are the default branch, the core's URL and sha256, and a commit SHA of the factory repo. It takes the harness recipe from that commit.
+- `doctor` fails the file if the commit has it and it differs from the template.
+- It builds both images. It starts when the test recipe or the workflow itself changes on the default branch, or by hand. Every job refuses any other ref.
 - Build and check jobs have `contents: read` and check out with `persist-credentials: false`. They hold no secrets.
 - A separate push job alone has `packages: write`. It checks out nothing and runs no image and no repo code. It pushes the checked image files after it compares their hashes.
 - It pushes to `ghcr.io` under the project's account and prints each `name@sha256:...`.
@@ -70,7 +72,7 @@ We pin the proxy image in the shipped workflow template. Each project builds the
 
 - A person renders `factory.yml` with the two digests and merges it through a pull request.
 - That pull request links the build run. The reviewer confirms that the image workflow ran on the default branch at a reviewed commit, and that the printed digests equal the pinned ones. We require no attestation.
-- A new harness or framework version is a factory pull request. Each project then moves its pinned SHA, builds and renders again.
+- A new harness or framework version is a factory pull request. Each project then renders the image workflow with the new commit, builds, and renders `factory.yml` with the new digests.
 
 ## Consequences
 
@@ -78,7 +80,8 @@ We pin the proxy image in the shipped workflow template. Each project builds the
 - No private project data and no Claude Code binary becomes public.
 - A project that cannot reach `gcr.io` cannot run the factory.
 - The factory cannot vouch for a project's harness or test image. A bad harness image can read the code and write a bad patch. A bad test image can fake passing tests. Neither gets a real secret or the internet.
-- Each project maintains one more workflow. A recipe fix reaches it only when it moves its SHA.
+- A project writes only the test recipe. A recipe or workflow fix reaches it only when it renders again.
+- A project cannot add its own steps to the image workflow. They belong in the test recipe or in its own workflow files.
 - A project whose tools need variables changes its `test_command` to the wrapper script.
 - A project rebuilds its test image when its dependencies change. Until then, tests that need a new one fail.
 - `v0.1.1` cannot run these images. Projects render both workflows again with `v0.1.2`.

@@ -63,8 +63,10 @@ This is the plan in [ADR-0060](docs/adr/0060-the-factory-pins-the-proxy-image.md
 | Image | The factory | Your project |
 |---|---|---|
 | Proxy | fixes it in the workflow (a standard minimal image) | does nothing |
-| Harness | ships the recipe | builds it |
-| Test | sets the rules it must meet | writes the recipe and builds it |
+| Harness | ships the recipe and the image workflow | runs the workflow |
+| Test | ships the image workflow and sets the rules the image must meet | writes the recipe and runs the workflow |
+
+The image workflow is a template that the factory ships, like `factory.yml`. You render it and do not edit it. It builds both images.
 
 You build an image once, not for every ticket. Build again when its recipe or your dependencies change.
 
@@ -80,7 +82,7 @@ You build an image once, not for every ticket. Build again when its recipe or yo
 | Image | Where it comes from | How a run gets it | What you do |
 |---|---|---|---|
 | Proxy | Google's public registry, `gcr.io` | Docker pulls it | nothing |
-| Harness | your project's private registry on `ghcr.io` | the job logs in with its own GitHub token and pulls it | run your image workflow, then put the digest into `factory.yml` |
+| Harness | your project's private registry on `ghcr.io` | the job logs in with its own GitHub token and pulls it | run the image workflow, then put the digest into `factory.yml` |
 | Test | the same | the same | the same, plus write the recipe |
 
 You never install an image on your machine to use the factory. The GitHub runner pulls and starts them.
