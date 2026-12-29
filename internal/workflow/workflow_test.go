@@ -11,9 +11,9 @@ import (
 func good() map[string]any {
 	digest := "@sha256:" + strings.Repeat("a", 64)
 	return map[string]any{
-		"core_url":      "https://github.com/example-org/factory/releases/download/v0.1.0/factory.pyz",
+		"core_url":      "https://github.com/example-org/factory/releases/download/v0.1.0/factory-linux-amd64",
 		"core_sha256":   strings.Repeat("b", 64),
-		"harness_image": "ghcr.io/example-org/factory-harness:1" + digest, "proxy_image": "python:3.12-slim" + digest,
+		"harness_image": "ghcr.io/example-org/factory-harness:1" + digest, "proxy_image": "alpine:3.22" + digest,
 		"test_image": "ghcr.io/example-org/app-test" + digest, "default_branch": "main", "label_prefix": "factory:",
 		"step_minutes": "20"}
 }
@@ -41,7 +41,7 @@ func TestTemplatesRenderAndPassTheLint(t *testing.T) {
 
 func TestBadAndMissingValuesAreRefused(t *testing.T) {
 	for _, c := range [][3]string{
-		{"factory.yml", "core_url", "https://x.example/f.pyz' ; curl evil '"}, {"factory.yml", "core_url", "http://x/f"},
+		{"factory.yml", "core_url", "https://x.example/f' ; curl evil '"}, {"factory.yml", "core_url", "http://x/f"},
 		{"factory.yml", "core_sha256", strings.Repeat("B", 64)}, {"factory.yml", "harness_image", "x:latest"},
 		{"factory-events.yml", "default_branch", "main'\nevil"},
 		{"factory-events.yml", "label_prefix", "x' || true || '"}, {"factory.yml", "step_minutes", "0"},
@@ -63,7 +63,7 @@ func TestLintFailures(t *testing.T) {
 	good := render(t, "factory.yml")
 	for _, c := range []struct{ old, new, want string }{
 		{"actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "actions/checkout@v7", "not pinned by commit SHA"},
-		{`run: python3 -I "$RUNNER_TEMP/factory.pyz" publish --failure`, "run: echo ${{ inputs.key }}",
+		{`"$RUNNER_TEMP/factory-core" publish --failure`, "echo ${{ inputs.key }}",
 			"expression inside run"},
 		{"          set +e\n", "          set +e\n          echo \"${{ inputs.key }}\"\n", "expression inside run"},
 		{"secrets.FACTORY_TRACKER_TOKEN", "secrets.FACTORY_MODEL_TOKEN", "FACTORY_MODEL_TOKEN"},
@@ -101,9 +101,21 @@ func TestTheFactoryWorkflowKeepsItsShape(t *testing.T) {
 		if !slices.Contains(lines[name], "    timeout-minutes: 25") {
 			t.Error(name, "has no job limit")
 		}
-		// Every job verifies the core before it runs it.
-		if !strings.Contains(body, "sha256sum -c") {
-			t.Error(name, "does not check the core")
+		// Every job verifies the core before it can run it.
+		check := strings.Index(body, `sha256sum -c --quiet -`)
+		mode := strings.Index(body, `chmod 0755 "$RUNNER_TEMP/factory-core"`)
+		first := slices.IndexFunc(lines[name], func(l string) bool {
+			return strings.HasPrefix(strings.TrimSpace(l), `"$RUNNER_TEMP/factory-core" `)
+		})
+		if check < 0 || mode < check || first >= 0 && first < slices.IndexFunc(lines[name], func(l string) bool {
+			return strings.Contains(l, "chmod 0755")
+		}) {
+			t.Error(name, "does not check the core before it runs it")
+		}
+		// A container gets the checked file, and only to read and run it.
+		if mounts := strings.Count(body, "factory-core:"); mounts !=
+			strings.Count(body, `-v "$RUNNER_TEMP/factory-core:/opt/factory/factory:ro"`) {
+			t.Error(name, "mounts the core another way")
 		}
 	}
 	has := func(job, part string) {
@@ -143,6 +155,8 @@ func TestTheFactoryWorkflowKeepsItsShape(t *testing.T) {
 	has("agent", "--network factory-net")
 	has("agent", "FACTORY_MODEL_TOKEN=factory-proxy-placeholder")
 	has("agent", "--internal")
+	// The image's variables must not steer the proxy, which holds the real token.
+	has("agent", "-e FACTORY_MODEL_TOKEN -e GODEBUG= ")
 	has("test", "--network none")
 	for _, name := range []string{"check", "test"} {
 		if strings.Contains(bodies[name], "secrets.") || strings.Contains(bodies[name], "environment:") {

@@ -35,8 +35,9 @@ jobs:
       - name: Get the factory core
         run: |
           set -euo pipefail
-          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory.pyz" '{{core_url}}'
-          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory.pyz" | sha256sum -c --quiet -
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory-core" '{{core_url}}'
+          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory-core" | sha256sum -c --quiet -
+          chmod 0755 "$RUNNER_TEMP/factory-core"
       - id: run
         name: factory guard
         env:
@@ -47,7 +48,7 @@ jobs:
           FACTORY_GIT_TOKEN: ${{ secrets.FACTORY_GIT_TOKEN }}
         run: |
           set +e
-          python3 -I "$RUNNER_TEMP/factory.pyz" guard --workdir "$RUNNER_TEMP/factory"
+          "$RUNNER_TEMP/factory-core" guard --workdir "$RUNNER_TEMP/factory"
           code=$?
           echo "exit=$code" >> "$GITHUB_OUTPUT"
           [ "$code" = 0 ] || [ "$code" = 10 ]
@@ -70,8 +71,9 @@ jobs:
       - name: Get the factory core
         run: |
           set -euo pipefail
-          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory.pyz" '{{core_url}}'
-          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory.pyz" | sha256sum -c --quiet -
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory-core" '{{core_url}}'
+          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory-core" | sha256sum -c --quiet -
+          chmod 0755 "$RUNNER_TEMP/factory-core"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: factory-in-guard, path: "${{ runner.temp }}/factory/in" }
       - id: run
@@ -80,7 +82,7 @@ jobs:
           FACTORY_TRACKER_TOKEN: ${{ secrets.FACTORY_TRACKER_TOKEN }}
         run: |
           set +e
-          python3 -I "$RUNNER_TEMP/factory.pyz" fetch --workdir "$RUNNER_TEMP/factory"
+          "$RUNNER_TEMP/factory-core" fetch --workdir "$RUNNER_TEMP/factory"
           code=$?
           echo "exit=$code" >> "$GITHUB_OUTPUT"
           exit "$code"
@@ -101,8 +103,9 @@ jobs:
       - name: Get the factory core
         run: |
           set -euo pipefail
-          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory.pyz" '{{core_url}}'
-          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory.pyz" | sha256sum -c --quiet -
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory-core" '{{core_url}}'
+          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory-core" | sha256sum -c --quiet -
+          chmod 0755 "$RUNNER_TEMP/factory-core"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: factory-in-guard, path: "${{ runner.temp }}/factory/in" }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -114,9 +117,9 @@ jobs:
           set -euo pipefail
           docker network create --internal factory-net
           docker run -d --name factory-proxy --network bridge --read-only --cap-drop ALL \
-            --security-opt no-new-privileges -e FACTORY_MODEL_TOKEN \
-            -v "$RUNNER_TEMP/factory.pyz:/opt/factory/factory.pyz:ro" \
-            '{{proxy_image}}' python3 -I /opt/factory/factory.pyz proxy --listen 0.0.0.0:8080
+            --security-opt no-new-privileges -e FACTORY_MODEL_TOKEN -e GODEBUG= \
+            -v "$RUNNER_TEMP/factory-core:/opt/factory/factory:ro" \
+            '{{proxy_image}}' /opt/factory/factory proxy --listen 0.0.0.0:8080
           docker network connect factory-net factory-proxy
       - id: run
         name: factory agent (internal network, placeholder token)
@@ -127,10 +130,10 @@ jobs:
             --security-opt no-new-privileges --pids-limit 512 \
             -v "$GITHUB_WORKSPACE/.factory:/repo/.factory:ro" \
             -v "$RUNNER_TEMP/factory:/work" \
-            -v "$RUNNER_TEMP/factory.pyz:/opt/factory/factory.pyz:ro" \
+            -v "$RUNNER_TEMP/factory-core:/opt/factory/factory:ro" \
             '{{harness_image}}' env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/tmp \
               FACTORY_MODEL_TOKEN=factory-proxy-placeholder FACTORY_MODEL_URL=http://factory-proxy:8080 \
-              python3 -I /opt/factory/factory.pyz --repo /repo agent --workdir /work
+              /opt/factory/factory --repo /repo agent --workdir /work
           code=$?
           echo "exit=$code" >> "$GITHUB_OUTPUT"
           docker logs factory-proxy 2>&1 | tail -50
@@ -152,8 +155,9 @@ jobs:
       - name: Get the factory core
         run: |
           set -euo pipefail
-          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory.pyz" '{{core_url}}'
-          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory.pyz" | sha256sum -c --quiet -
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory-core" '{{core_url}}'
+          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory-core" | sha256sum -c --quiet -
+          chmod 0755 "$RUNNER_TEMP/factory-core"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: factory-in-guard, path: "${{ runner.temp }}/factory/in" }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -164,7 +168,7 @@ jobs:
         name: factory check (no secrets)
         run: |
           set +e
-          python3 -I "$RUNNER_TEMP/factory.pyz" check --workdir "$RUNNER_TEMP/factory"
+          "$RUNNER_TEMP/factory-core" check --workdir "$RUNNER_TEMP/factory"
           code=$?
           echo "exit=$code" >> "$GITHUB_OUTPUT"
           exit "$code"
@@ -186,8 +190,9 @@ jobs:
       - name: Get the factory core
         run: |
           set -euo pipefail
-          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory.pyz" '{{core_url}}'
-          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory.pyz" | sha256sum -c --quiet -
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory-core" '{{core_url}}'
+          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory-core" | sha256sum -c --quiet -
+          chmod 0755 "$RUNNER_TEMP/factory-core"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: factory-in-guard, path: "${{ runner.temp }}/factory/in" }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -200,9 +205,9 @@ jobs:
             --security-opt no-new-privileges --pids-limit 2048 \
             -v "$GITHUB_WORKSPACE/.factory:/repo/.factory:ro" \
             -v "$RUNNER_TEMP/factory:/work" \
-            -v "$RUNNER_TEMP/factory.pyz:/opt/factory/factory.pyz:ro" \
+            -v "$RUNNER_TEMP/factory-core:/opt/factory/factory:ro" \
             '{{test_image}}' env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/tmp \
-              python3 -I /opt/factory/factory.pyz --repo /repo run-tests --workdir /work
+              /opt/factory/factory --repo /repo run-tests --workdir /work
           code=$?
           echo "exit=$code" >> "$GITHUB_OUTPUT"
           exit "$code"
@@ -228,8 +233,9 @@ jobs:
       - name: Get the factory core
         run: |
           set -euo pipefail
-          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory.pyz" '{{core_url}}'
-          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory.pyz" | sha256sum -c --quiet -
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory-core" '{{core_url}}'
+          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory-core" | sha256sum -c --quiet -
+          chmod 0755 "$RUNNER_TEMP/factory-core"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: factory-in-guard, path: "${{ runner.temp }}/factory/in" }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -243,7 +249,7 @@ jobs:
           FACTORY_GIT_TOKEN: ${{ secrets.FACTORY_GIT_TOKEN }}
         run: |
           set +e
-          python3 -I "$RUNNER_TEMP/factory.pyz" publish --workdir "$RUNNER_TEMP/factory"
+          "$RUNNER_TEMP/factory-core" publish --workdir "$RUNNER_TEMP/factory"
           code=$?
           echo "exit=$code" >> "$GITHUB_OUTPUT"
           exit "$code"
@@ -261,8 +267,9 @@ jobs:
       - name: Get the factory core
         run: |
           set -euo pipefail
-          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory.pyz" '{{core_url}}'
-          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory.pyz" | sha256sum -c --quiet -
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory-core" '{{core_url}}'
+          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory-core" | sha256sum -c --quiet -
+          chmod 0755 "$RUNNER_TEMP/factory-core"
       - name: factory publish --failure
         env:
           FACTORY_KEY: ${{ inputs.key }}
@@ -272,4 +279,5 @@ jobs:
           FACTORY_EXITS: >-
             guard=${{ needs.guard.result == 'skipped' && '-' || needs.guard.outputs.exit }},fetch=${{ needs.fetch.result == 'skipped' && '-' || needs.fetch.outputs.exit }},agent=${{ needs.agent.result == 'skipped' && '-' || needs.agent.outputs.exit }},check=${{ needs.check.result == 'skipped' && '-' || needs.check.outputs.exit }},test=${{ needs.test.result == 'skipped' && '-' || needs.test.outputs.exit }},publish=${{ needs.publish.result == 'skipped' && '-' || needs.publish.outputs.exit }}
           FACTORY_TRACKER_TOKEN: ${{ secrets.FACTORY_TRACKER_TOKEN }}
-        run: python3 -I "$RUNNER_TEMP/factory.pyz" publish --failure
+        run: |
+          "$RUNNER_TEMP/factory-core" publish --failure

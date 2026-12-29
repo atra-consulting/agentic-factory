@@ -1,6 +1,6 @@
 # GitHub Setup for the First Slice
 
-What a person sets up once per repo, after `factory init` (13.2). `init` writes no workflow file: the factory owners render the two templates with `factory.workflow.render` and merge them through a PR. `factory doctor` compares them with the templates it ships and lints them.
+What a person sets up once per repo, after `factory init` (13.2). `init` writes no workflow file: the factory owners render the two templates and merge them through a PR. `factory doctor` compares them with the templates it ships and lints them.
 
 ## Workflows
 
@@ -8,6 +8,46 @@ What a person sets up once per repo, after `factory init` (13.2). `init` writes 
 - `.github/workflows/factory-events.yml`: turns label moves, ticket edits, comments and PR reviews into a dispatch. No secrets. Drops comments from accounts below triage access.
 
 Both pin actions by commit SHA, the core by sha256, and images by digest. Do not edit them by hand: `factory doctor` fails a file that differs from its shipped template (ADR-0054). Put own steps in own workflow files, or in the test image. After a factory update, render both again. The job limit follows `caps.step_minutes`.
+
+## Pin a Release
+
+The jobs download the `linux/amd64` file of a release and check its sha256. Pin a hash only after these checks. Replace `vX.Y.Z`.
+
+```bash
+repo=atra-consulting/ksilz-atra-agent-factory
+tag=vX.Y.Z
+git fetch origin main --tags
+commit=$(git rev-parse "$tag^{commit}")
+git merge-base --is-ancestor "$commit" origin/main && echo "on main"
+gh release download "$tag" -R "$repo" -p factory-linux-amd64
+gh attestation verify factory-linux-amd64 --repo "$repo" \
+  --signer-workflow "$repo/.github/workflows/release.yml" \
+  --source-ref "refs/tags/$tag" --source-digest "$commit"
+shasum -a 256 factory-linux-amd64
+```
+
+- Stop if it does not print `on main`, or if `verify` fails. The signer workflow alone does not prove that the commit was reviewed.
+- `core_url` is `https://github.com/<repo>/releases/download/<tag>/factory-linux-amd64`. `core_sha256` is the printed hash.
+- Each job checks the sha256. No job checks the attestation.
+
+## Render the Workflows
+
+Run this in a checkout of the factory repo at the release tag, so the templates match the program. `step_minutes` is `caps.step_minutes`.
+
+```bash
+cat > values.json <<'EOF'
+[{"op": "workflow_render", "name": "factory.yml", "values": {
+  "core_url": "https://github.com/atra-consulting/ksilz-atra-agent-factory/releases/download/vX.Y.Z/factory-linux-amd64",
+  "core_sha256": "<64 hex digits>",
+  "harness_image": "<name>@sha256:<digest>",
+  "proxy_image": "<name>@sha256:<digest>",
+  "test_image": "<name>@sha256:<digest>",
+  "step_minutes": "20"}}]
+EOF
+go run ./cmd/factory-probe < values.json | jq -j '.[0] | .ok // error(.error)' > factory.yml
+```
+
+For `factory-events.yml`, the values are `default_branch` and `label_prefix`. `factory-probe` is a test tool of this repo. It is never released.
 
 ## Environments
 
@@ -42,11 +82,23 @@ A stop holds even if someone edits or deletes its comment, or removes the label 
 
 | Value | What |
 |---|---|
-| `harness_image` | Claude Code, OpenSpec, Python 3.12+ and Git. See `harness.Dockerfile`. |
-| `proxy_image` | Any Python 3.12+ image, for example `python:3.12-slim`. It runs `factory proxy`. |
-| `test_image` | The project's toolchain plus Python 3.12+ and Git, with dependencies baked in. Tests run with no network. |
+| `harness_image` | Claude Code, OpenSpec and Git, with CA certificates. See `harness.Dockerfile`. |
+| `proxy_image` | Any image with CA certificates, for example `gcr.io/distroless/static-debian12`. It runs `factory proxy`. |
+| `test_image` | The project's toolchain plus Git, with dependencies baked in. Tests run with no network. |
 
 Pin each by digest (`name@sha256:...`). The renderer refuses tags alone.
+
+## The Factory's Own Repo
+
+The owner sets this once, before the first release tag:
+
+- The repo is public, so a job downloads a release without a token. This shows all history, branches, issues, pull requests and Actions logs.
+- A tag ruleset for `v*`: only the owner creates, moves or deletes such a tag. A tag runs the workflow of the tagged commit.
+- Immutable releases are on.
+- A pull request from a fork needs approval before its workflows run.
+- The default workflow token is read-only.
+- Secret scanning and push protection are on.
+- `main` requires the check `go`.
 
 ## Open
 

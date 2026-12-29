@@ -68,9 +68,9 @@ Order differs from the PRD in one point: Python goes before the templates change
 **Agent:** direct
 **Model:** n/a
 
-- [ ] `internal/shipped/files/workflows/factory.yml`: download to `$RUNNER_TEMP/factory-core`, check the sha256, then `chmod 0755`. Mount it read-only as `/opt/factory/factory` in proxy, agent and test containers.
-- [ ] Workflow lint and `doctor` tests follow the new lines.
-- [ ] `docs/setup/github.md`: image rules (CA certificates in the proxy image), how to verify a release before pinning its hash, owner settings. `youtrack.md` and `harness.Dockerfile`: no Python.
+- [x] `internal/shipped/files/workflows/factory.yml`: download to `$RUNNER_TEMP/factory-core`, check the sha256, then `chmod 0755`. Mount it read-only as `/opt/factory/factory` in proxy, agent and test containers.
+- [x] Workflow lint and `doctor` tests follow the new lines.
+- [x] `docs/setup/github.md`: image rules (CA certificates in the proxy image), how to verify a release before pinning its hash, owner settings. `youtrack.md` and `harness.Dockerfile`: no Python.
 
 ### 6. Build and Release
 **Agent:** direct
