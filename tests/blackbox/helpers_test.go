@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -168,3 +169,5 @@ func lacks(t testing.TB, text, part string) {
 		t.Errorf("%q must not be in:\n%s", part, text)
 	}
 }
+
+func itoa(n int) string { return strconv.Itoa(n) }
