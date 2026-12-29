@@ -48,7 +48,7 @@ Each new test fails when its protection is removed.
 
 ## Remaining Issues
 
-No remaining issues in the code.
+- **SUGGESTION** `internal/workflow/workflow.go:147`: `Render` ignores an extra key in `values` (found by the post-review test). A misspelled required key still fails. The deleted Python did the same, so a change would alter a recorded contract. Not changed here.
 
 For the owner, before the repo goes public: email addresses and home paths stay in tracked files, and Git history keeps removed text.
 

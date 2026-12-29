@@ -57,7 +57,7 @@ EOF
 )
 ```
 
-For `factory-events.yml`, the values are `default_branch` and `label_prefix`. `factory-probe` is a test tool of this repo. It is never released.
+For `factory-events.yml`, the values are `default_branch` and `label_prefix`. Also replace both `factory.yml` output names in the block, or it overwrites the job workflow. `factory-probe` is a test tool of this repo. It is never released.
 
 ## Environments
 

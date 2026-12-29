@@ -4,7 +4,7 @@
   "status": "in_progress",
   "current_step": "12.1",
   "started": "2026-12-28T23:55:02Z",
-  "updated": "2026-12-29T11:45:57Z",
+  "updated": "2026-12-29T11:51:39Z",
   "config": {
     "input_mode": "freeform",
     "user_description": "GitHub issue #42: Go port 8/8, release and switch-over. Release the Go program and remove Python.",
@@ -116,6 +116,12 @@
       },
       {
         "step": "Review round 2: security-reviewer",
+        "agent": "security-reviewer",
+        "model": "sonnet",
+        "verification": "orchestrator read report"
+      },
+      {
+        "step": "Post-review testing: security-reviewer",
         "agent": "security-reviewer",
         "model": "sonnet",
         "verification": "orchestrator read report"
