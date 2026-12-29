@@ -600,6 +600,35 @@ func TestPublishABuildThatEditsAndDeletesIsPublished(t *testing.T) {
 	p.exit(p.publish(), 0)
 }
 
+// Someone pushes to the branch after the guard ran.
+func TestPublishAMovedBranchIsNotOverwritten(t *testing.T) {
+	p := newPublishBox(t)
+	p.intentRun()
+	p.start("78")
+	p.agent(obj("version", 1, "kind", "spec", "change", "7", "assumptions", arr()),
+		adds(t, file{change7 + "/proposal.md", "# Proposal\n\nSave.\n"}))
+	p.git(p.tmp, "--git-dir", p.remote, "update-ref", "refs/heads/factory/7", p.base)
+	r := p.publish()
+	if r.code == 0 {
+		t.Fatal(r.err)
+	}
+	same(t, p.head(), p.base)
+	lacks(t, strings.Join(p.writesNow(), "|"), "comment spec")
+}
+
+func TestPublishTheIntentRunPassesTheChecksOfItsPhase(t *testing.T) {
+	p := newPublishBox(t)
+	p.start("77")
+	// A ready verdict needs a model call.
+	p.agent(readyDoc, "")
+	p.put("out/harness.json", obj("version", 1, "calls", arr(), "tools", arr(), "mode", "read_only"))
+	p.exit(p.publish(), 3)
+	// An intent run has no code, so it has no patch.
+	p.agent(readyDoc, adds(t, file{"x", "x\n"}))
+	p.exit(p.publish(), 3)
+	same(t, p.head(), "")
+}
+
 func TestPublishMissingOutputs(t *testing.T) {
 	p := newPublishBox(t)
 	p.start("77")
