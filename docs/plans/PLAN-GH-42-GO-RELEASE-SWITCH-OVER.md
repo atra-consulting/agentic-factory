@@ -93,10 +93,10 @@ Order differs from the PRD in one point: Python goes before the templates change
 **Agent:** direct
 **Model:** n/a
 
-- [ ] `scripts/check.sh` on this Mac: the whole suite runs on the darwin/arm64 build.
-- [ ] `git ls-files '*.py'` is empty. No `python` or `.pyz` left in templates and setup docs.
+- [x] `scripts/check.sh` on this Mac: the whole suite runs on the darwin/arm64 build.
+- [x] `git ls-files '*.py'` is empty. No `python` or `.pyz` left in templates and setup docs.
 - [ ] CI passes. Its linux/amd64 sha256 equals the one built on this Mac with the same version.
-- [ ] Render the templates with a local build and lint them.
+- [x] Render the templates with a local build and lint them.
 
 ## Reviews
 
@@ -106,18 +106,18 @@ Order differs from the PRD in one point: Python goes before the templates change
 ## Tests
 
 ### Unit Tests
-- [ ] Every row of the test map has a Go test or a reason.
-- [ ] Golden files: guard decisions, config results and setup output match Python's frozen answers.
+- [x] Every row of the test map has a Go test or a reason.
+- [x] Golden files: guard decisions, config results and setup output match Python's frozen answers.
 
 ### Integration Tests
-- [ ] Each command against the fake API, as before.
-- [ ] `release.yml` rules: publish job has no checkout and no `run` of repo code, only it has write rights, every action is pinned.
-- [ ] Templates: hash check comes before `chmod` and before any run.
+- [x] Each command against the fake API, as before.
+- [x] `release.yml` rules: publish job has no checkout and no `run` of repo code, only it has write rights, every action is pinned.
+- [x] Templates: hash check comes before `chmod` and before any run.
 
 ### Edge Cases
-- [ ] The release file holds no `FACTORY_TEST_` string.
-- [ ] Bad tag forms and a tag off `main` stop the release.
-- [ ] Two builds from different paths give equal bytes.
+- [x] The release file holds no `FACTORY_TEST_` string.
+- [x] Bad tag forms and a tag off `main` stop the release.
+- [x] Two builds from different paths give equal bytes.
 
 ## Owner Steps (No Agent Does These)
 
