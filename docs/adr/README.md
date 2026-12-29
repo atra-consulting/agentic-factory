@@ -67,3 +67,4 @@ All ADRs except 0001 and 0027 are `Proposed`: nothing has run live yet. Since AD
 | [0057](0057-a-linked-claude-folder-fails-the-config-scan.md) | A Linked `.claude` Folder Fails the Config Scan | Accepted | yes |
 | [0058](0058-the-repo-listing-has-limits.md) | The Repo Listing Has Limits | Accepted | yes |
 | [0059](0059-releases-are-built-in-ci-from-a-tag-and-python-goes.md) | Releases Are Built in CI From a Tag, and Python Goes | Accepted | yes |
+| [0060](0060-each-project-builds-its-runner-images.md) | Each Project Builds Its Runner Images in Its Own Registry | Proposed | yes |
