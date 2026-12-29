@@ -46,9 +46,9 @@ Order matters, because Python is the reference until the last step.
 1. **Decide.** A new ADR covers release, hosting, tests and removal. A person approves it before any code (ADR-0036).
 2. **Tests first.** Rewrite the outside-in tests in Go. Run them next to the Python ones against the Go program. Map each Python test to its Go test. Do the same for behavior that only the in-process Python tests cover.
 3. **Last parity check and measurement,** while both programs exist. Freeze Python's answers for fixed seeds of the generated parity tests as golden files for Go tests.
-4. **Release.** A build script and a release workflow that runs on a version tag.
+4. **Remove.** Delete the Python code and tests. Move the shipped lists, templates and definition-of-done files to their new single home. Update CI, `scripts/check.sh`, reviewer agents, `CLAUDE.md`.
 5. **Switch.** Templates, lint, setup docs, Dockerfile and the YouTrack probe use the Go program.
-6. **Remove.** Delete the Python code and tests. Move the shipped lists, templates and definition-of-done files to their new single home. Update CI, `scripts/check.sh`, reviewer agents, `AGENTS.md`, `CLAUDE.md` and `README.md`.
+6. **Release.** A build script and a release workflow that runs on a version tag. Then `AGENTS.md`, `README.md` and the design docs.
 
 ## Test Strategy
 
