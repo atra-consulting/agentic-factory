@@ -136,6 +136,22 @@ A stop holds even if someone edits or deletes its comment, or removes the label 
 - A tool that needs another variable gets it from a wrapper script in the image. `test_command` calls that script. It runs without a shell.
 - List other files that the build runs or trusts in `protected_paths`, such as the Gradle wrapper jar or `buildSrc/`.
 
+### Example: A Node Project
+
+A pilot project built this recipe with the image workflow, and its trial run of `npm test` passed. The project has no dependencies.
+
+```dockerfile
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends git ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+RUN node --version && npm --version && git --version
+```
+
+- `test_command` is `npm test`.
+- The digest is from December 2026. Pick the current one for your own recipe.
+- A project with dependencies installs them in the image, where any user ID finds them. No project has tried that yet.
+
 ### Package Access
 
 - The images go to `ghcr.io/<owner>/<repo>-factory-harness` and `-test`. Keep them private. GitHub can give a package the visibility of its repo, so the workflow refuses a public repo. Check the visibility after the first push.

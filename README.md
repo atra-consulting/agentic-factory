@@ -58,7 +58,7 @@ The other jobs (guard, fetch, check, publish, failure) use no image.
 
 ### Who Provides Which Image
 
-[ADR-0060](docs/adr/0060-the-factory-pins-the-proxy-image.md) sets this. It needs release `v0.1.2`. No project has run the image workflow yet. It needs a private project repo.
+[ADR-0060](docs/adr/0060-the-factory-pins-the-proxy-image.md) sets this. It needs release `v0.1.2` and a private project repo. A pilot project has built both images with it. No full factory run has used them yet.
 
 | Image | The factory | Your project |
 |---|---|---|
