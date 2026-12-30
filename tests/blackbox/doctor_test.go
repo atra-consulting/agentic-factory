@@ -18,6 +18,7 @@ const (
 	configPath = ".factory/config.json"
 	factoryYML = ".github/workflows/factory.yml"
 	eventsYML  = ".github/workflows/factory-events.yml"
+	imagesYML  = ".github/workflows/factory-images.yml"
 	ownersRow  = "CODEOWNERS covers code, .factory/, CI files and itself"
 	cannot     = "cannot verify here: needs the host or tracker API (13.3)"
 )
@@ -326,6 +327,12 @@ func TestDoctorYouTrackChecksAnEventsWorkflowThatIsThere(t *testing.T) {
 	b := newDoctorBox(t)
 	b.ready(youTrackConfig(t), file{eventsYML, render(t, "factory-events.yml") + "# own\n"})
 	contains(t, b.doctor("").out, "FAIL  workflow "+eventsYML+": line ")
+}
+
+func TestDoctorChecksAnImageWorkflowThatIsThere(t *testing.T) {
+	b := newDoctorBox(t)
+	b.ready(youTrackConfig(t), file{imagesYML, render(t, "factory-images.yml") + "# own\n"})
+	contains(t, b.doctor("").out, "FAIL  workflow "+imagesYML+": line ")
 }
 
 func (b doctorBox) assertDiffers(path, text string, line int) {

@@ -1,5 +1,6 @@
 # The factory workflow (11.4). Written by `factory init`; reviewed through a PR.
 # Rules: the core is pinned by sha256, images by digest, actions by commit SHA.
+# The proxy image is fixed here, and no container runs a health check (ADR-0060).
 # Inputs reach run: steps only through env:. Never an expression inside run:.
 # Each job limit is step_minutes plus 5, so the factory's own limit ends first (ADR-0047).
 name: factory
@@ -94,7 +95,7 @@ jobs:
     runs-on: ubuntu-24.04
     environment: factory-agent
     timeout-minutes: {{job_minutes}}
-    permissions: { contents: read }
+    permissions: { contents: read, packages: read }
     outputs:
       exit: ${{ steps.run.outputs.exit }}
     steps:
@@ -110,24 +111,35 @@ jobs:
         with: { name: factory-in-guard, path: "${{ runner.temp }}/factory/in" }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: factory-in-fetch, path: "${{ runner.temp }}/factory/in" }
+      # No container has started yet, and none gets the token (ADR-0060).
+      - name: Pull the images
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          trap 'docker logout ghcr.io > /dev/null' EXIT
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull '{{harness_image}}'
+          docker pull 'gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab'
       - name: Start the model proxy (12.5)
         env:
           FACTORY_MODEL_TOKEN: ${{ secrets.FACTORY_MODEL_TOKEN }}
         run: |
           set -euo pipefail
           docker network create --internal factory-net
-          docker run -d --name factory-proxy --network bridge --read-only --cap-drop ALL \
+          docker run -d --name factory-proxy --pull never --no-healthcheck \
+            --network bridge --read-only --cap-drop ALL \
             --entrypoint /opt/factory/factory \
             --security-opt no-new-privileges -e FACTORY_MODEL_TOKEN -e GODEBUG= \
             -v "$RUNNER_TEMP/factory-core:/opt/factory/factory:ro" \
-            '{{proxy_image}}' proxy --listen 0.0.0.0:8080
+            'gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab' proxy --listen 0.0.0.0:8080
           docker network connect factory-net factory-proxy
       - id: run
         name: factory agent (internal network, placeholder token)
         run: |
           set +e
           mkdir -p "$RUNNER_TEMP/factory/out"
-          docker run --rm --network factory-net --user "$(id -u):$(id -g)" --cap-drop ALL \
+          docker run --rm --pull never --no-healthcheck --network factory-net --user "$(id -u):$(id -g)" --cap-drop ALL \
             --security-opt no-new-privileges --pids-limit 512 \
             -v "$GITHUB_WORKSPACE/.factory:/repo/.factory:ro" \
             -v "$RUNNER_TEMP/factory:/work" \
@@ -182,7 +194,7 @@ jobs:
     if: needs.guard.outputs.phase == 'build' || needs.guard.outputs.phase == 'test'
     runs-on: ubuntu-24.04
     timeout-minutes: {{job_minutes}}
-    permissions: { contents: read }
+    permissions: { contents: read, packages: read }
     outputs:
       exit: ${{ steps.run.outputs.exit }}
     steps:
@@ -198,11 +210,20 @@ jobs:
         with: { name: factory-in-guard, path: "${{ runner.temp }}/factory/in" }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: factory-out-agent, path: "${{ runner.temp }}/factory/out" }
+      # No container has started yet, and none gets the token (ADR-0060).
+      - name: Pull the images
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          trap 'docker logout ghcr.io > /dev/null' EXIT
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull '{{test_image}}'
       - id: run
         name: factory run-tests (no secrets, no network)
         run: |
           set +e
-          docker run --rm --network none --user "$(id -u):$(id -g)" --cap-drop ALL \
+          docker run --rm --pull never --no-healthcheck --network none --user "$(id -u):$(id -g)" --cap-drop ALL \
             --security-opt no-new-privileges --pids-limit 2048 \
             -v "$GITHUB_WORKSPACE/.factory:/repo/.factory:ro" \
             -v "$RUNNER_TEMP/factory:/work" \

@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-28
 - **Design source:** `docs/factory/02b-slice-runtime.md`, sections 12.11 and 13.3
+- **Changed by:** [ADR-0060](0060-the-factory-pins-the-proxy-image.md): `doctor` also compares the image workflow.
 - **First slice:** yes
 - **Approved by:** Karsten Silz, 2026-12-28
 

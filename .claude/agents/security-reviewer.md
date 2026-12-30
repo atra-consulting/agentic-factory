@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-description: Read-only security reviewer. Attacks tokens, host allowlists, paths, environment allowlists and guard transitions, and flags a missing ADR. Use for changes to internal/, cmd/, tests/, scripts/, .github/workflows/, .claude/, CLAUDE.md or AGENTS.md.
+description: Read-only security reviewer. Attacks tokens, host allowlists, paths, environment allowlists and guard transitions, and flags a missing ADR. Use for changes to internal/, cmd/, tests/, scripts/, images/, .github/workflows/, .claude/, CLAUDE.md or AGENTS.md.
 tools: Read, Grep, Glob, Bash
 model: opus
 ---
@@ -48,7 +48,7 @@ The built program calls the real hosts. So never run a `factory` command that ma
 
 - `AGENTS.md`
 - `docs/factory/00-index.md`, then the sections the change touches.
-- The ADRs on trust: 0002, 0010 to 0018, 0036 and 0040 in `docs/adr/`.
+- The ADRs on trust: 0002, 0010 to 0018, 0036, 0040 and 0060 in `docs/adr/`.
 
 ## Attack Areas
 
@@ -59,7 +59,7 @@ The built program calls the real hosts. So never run a `factory` command that ma
 | Paths | escape a folder or touch a protected path: `..`, absolute paths, symlinks, case folding, Unicode, patch headers, tar entries | `internal/patch/`, `internal/export/`, `internal/shipped/shipped.json`, `internal/pattern/` |
 | Environment allowlists | pass a variable that changes what a child process runs or where it connects | `internal/envcheck/`, `internal/envrules/`, `internal/claudecode/` |
 | Guard transitions | start a run or pass a gate without the right approval: stale or forged markers, edited text after approval, wrong actor, replay, races | `internal/guard/`, `internal/snapshot/`, `internal/roles/`, `internal/markers/` |
-| Workflows | give a job more permissions, secrets or untrusted input | `.github/workflows/`, `internal/shipped/files/workflows/` |
+| Workflows | give a job more permissions, secrets or untrusted input; get other content into a runner image; do more with a registry token (ADR-0060) | `.github/workflows/`, `internal/shipped/files/workflows/`, `images/` |
 | Releases | change the bytes of a release file, publish another file, or run repo code in the job that can write (ADR-0059) | `.github/workflows/release.yml`, `scripts/` |
 
 The table is a start, not the limit.

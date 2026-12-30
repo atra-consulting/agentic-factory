@@ -1,0 +1,164 @@
+# Builds the harness and test images of this project (ADR-0060). Written from a
+# factory template and reviewed through a PR; `factory doctor` fails a file that
+# differs. The test image comes from .github/images/test/Dockerfile.
+# Only the push job can write packages. It runs no image and no repo code.
+# Nothing is built or pushed from a public repo.
+name: factory-images
+
+on:
+  push:
+    branches: ['{{default_branch}}']
+    paths: ['.github/images/**', '.github/workflows/factory-images.yml']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: factory-images
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/{{default_branch}}'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions: { contents: read }
+    outputs:
+      harness_sum: ${{ steps.save.outputs.harness_sum }}
+      test_sum: ${{ steps.save.outputs.test_sum }}
+    steps:
+      # The harness holds Claude Code. Every signed-in user can download the
+      # artifact of a public repo.
+      # Ask now: a re-run carries the event of the first run.
+      - name: Refuse a public repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          private=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private) && [ "$private" = true ] ||
+            { echo "STOP: build only in a private repo" >&2; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Build the test image
+        run: |
+          set -euo pipefail
+          docker build -f .github/images/test/Dockerfile -t factory-test:build .
+      # After the test build, so its context holds only this repo.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, repository: atra-consulting/agentic-factory, ref: main, fetch-depth: 0, path: factory-recipes }
+      - name: Build the harness image
+        run: |
+          set -euo pipefail
+          # GitHub serves a fork's commit through this repo too: take only one on main.
+          git -C factory-recipes merge-base --is-ancestor '{{factory_commit}}' HEAD ||
+            { echo "STOP: factory_commit is not on the factory's main branch" >&2; exit 1; }
+          git -C factory-recipes checkout -q --detach '{{factory_commit}}'
+          docker build -t factory-harness:build factory-recipes/images/harness
+      - id: save
+        name: Save both images
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/images"
+          cd "$RUNNER_TEMP/images"
+          for name in harness test; do
+            docker save "factory-$name:build" -o "$name.tar"
+            sum=$(sha256sum "$name.tar")
+            echo "${name}_sum=${sum%% *}" >> "$GITHUB_OUTPUT"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: factory-images, path: "${{ runner.temp }}/images", retention-days: 1, if-no-files-found: error }
+
+  check:
+    needs: build
+    if: github.ref == 'refs/heads/{{default_branch}}'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Get the factory core
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/factory-core" '{{core_url}}'
+          echo '{{core_sha256}}  '"$RUNNER_TEMP/factory-core" | sha256sum -c --quiet -
+          chmod 0755 "$RUNNER_TEMP/factory-core"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: factory-images, path: "${{ runner.temp }}/images" }
+      - name: Check both images (no network)
+        env:
+          HARNESS_SUM: ${{ needs.build.outputs.harness_sum }}
+          TEST_SUM: ${{ needs.build.outputs.test_sum }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/images"
+          printf '%s  harness.tar\n%s  test.tar\n' "$HARNESS_SUM" "$TEST_SUM" | sha256sum -c --strict --quiet -
+          docker load -i harness.tar
+          docker load -i test.tar
+          # A copy of the repo without its Git folder. The test container runs as a
+          # user that neither the runner nor the image knows. A real run uses
+          # another path and the runner's user.
+          mkdir -p "$RUNNER_TEMP/factory"
+          cp -R "$GITHUB_WORKSPACE" "$RUNNER_TEMP/factory/project"
+          rm -rf "$RUNNER_TEMP/factory/project/.git"
+          chmod -R a+rwX "$RUNNER_TEMP/factory"
+          box() {
+            docker run --rm --pull never --no-healthcheck --network none --cap-drop ALL \
+              --security-opt no-new-privileges "$@"
+          }
+          clean=(env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/tmp)
+          for tool in claude openspec git; do
+            box --pids-limit 512 --user "$(id -u):$(id -g)" factory-harness:build "${clean[@]}" "$tool" --version
+          done
+          box --pids-limit 2048 --user 4711:4711 factory-test:build "${clean[@]}" git --version
+          code=0
+          box --pids-limit 2048 --user 4711:4711 \
+            -v "$RUNNER_TEMP/factory:/work" \
+            -v "$RUNNER_TEMP/factory-core:/opt/factory/factory:ro" \
+            factory-test:build "${clean[@]}" \
+              /opt/factory/factory --repo /work/project run-tests --trial --workdir /work || code=$?
+          out="$RUNNER_TEMP/factory/out"
+          # The container wrote these: print only a real file, never a link.
+          if [ ! -L "$out" ] && [ -f "$out/test.log" ] && [ ! -L "$out/test.log" ]; then
+            tail -n 200 "$out/test.log"
+          fi
+          exit "$code"
+
+  push:
+    needs: [build, check]
+    if: github.ref == 'refs/heads/{{default_branch}}'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: { packages: write }
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: factory-images, path: "${{ runner.temp }}/images" }
+      - name: Push the checked images
+        env:
+          HARNESS_SUM: ${{ needs.build.outputs.harness_sum }}
+          TEST_SUM: ${{ needs.build.outputs.test_sum }}
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # A package pushed from a public repo can come out public. The harness
+          # holds Claude Code, and a public package cannot become private.
+          private=$(GH_TOKEN="$REGISTRY_TOKEN" gh api "repos/$GITHUB_REPOSITORY" --jq .private) &&
+            [ "$private" = true ] || { echo "STOP: push only from a private repo" >&2; exit 1; }
+          cd "$RUNNER_TEMP/images"
+          printf '%s  harness.tar\n%s  test.tar\n' "$HARNESS_SUM" "$TEST_SUM" | sha256sum -c --strict --quiet -
+          repo=$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          trap 'docker logout ghcr.io > /dev/null' EXIT
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          # A tag per run: a rebuild must not leave a pinned digest untagged.
+          tag=$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT
+          for name in harness test; do
+            docker load -i "$name.tar"
+            image="ghcr.io/$repo-factory-$name"
+            docker tag "factory-$name:build" "$image:$tag"
+            docker push "$image:$tag"
+            # An image can carry digests of several names: take the one just pushed.
+            digests=$(docker image inspect --format '{{join .RepoDigests "\n"}}' "$image:$tag")
+            pinned=$(grep -m1 -F "$image@sha256:" <<< "$digests")
+            echo "${name}_image: \`$pinned\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "${name}_image: $pinned"
+          done

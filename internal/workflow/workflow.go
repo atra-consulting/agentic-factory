@@ -33,8 +33,8 @@ const image = `[a-z0-9][a-z0-9./_-]{0,200}(:[A-Za-z0-9._-]{1,128})?@sha256:[0-9a
 var valueSources = map[string]string{
 	"core_url":       `https://[A-Za-z0-9.-]+(:[0-9]{1,5})?/[A-Za-z0-9._~/%+-]*`,
 	"core_sha256":    `[0-9a-f]{64}`,
+	"factory_commit": `[0-9a-f]{40}`,
 	"harness_image":  image,
-	"proxy_image":    image,
 	"test_image":     image,
 	"default_branch": `[A-Za-z0-9._/-]{1,100}`,
 	"label_prefix":   `[A-Za-z0-9 ._:/-]{1,40}`,

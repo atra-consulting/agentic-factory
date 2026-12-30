@@ -17,6 +17,76 @@ The full design is in [`docs/factory/00-index.md`](docs/factory/00-index.md). It
 
 GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 4.4 for the cut and the build order.
 
+## Runner Images
+
+### Binary or Image?
+
+The factory uses both. They are different things.
+
+| | Factory binary | Runner image |
+|---|---|---|
+| What it is | one executable file, the factory itself | a Docker image: a frozen file system with the programs a container needs |
+| How many | one program, built for Linux and macOS | three: proxy, harness, test |
+| Who builds it | this repo, for each release | see below |
+| Where it lives | GitHub Releases of this repo, public | a container registry |
+| How it is pinned | URL and sha256 | `name@sha256:<digest>` |
+
+The factory uses containers where it runs something it does not trust. There are three images, because the three containers do different work and get different rights.
+
+| Image | Think of it as | What is inside | Which job | Network | Secret |
+|---|---|---|---|---|---|
+| Proxy | the gatekeeper of the model key | CA certificates, no tools | agent | internet | the real model key |
+| Harness | the AI's workbench | Claude Code, OpenSpec, Git | agent | the proxy only | a placeholder key |
+| Test | your project's build machine | your toolchain and dependencies, Git | test | none | none |
+
+The factory program is in none of them. Each job downloads it, checks its hash and mounts it into the container.
+
+### What Happens in One Run
+
+The **agent** job starts two containers side by side:
+
+```
+harness: Claude Code  -->  proxy: factory proxy  -->  model API
+placeholder key            adds the real key
+```
+
+Claude Code reads the ticket, which anyone may have written. A hidden instruction there could trick it. So it never gets the real key, and it can talk only to the proxy. It returns a patch.
+
+The **test** job runs only in the build and test phases. It starts one test container, applies the patch and runs your test command. That code is new and written by the AI, so the container gets no network and no key.
+
+The other jobs (guard, fetch, check, publish, failure) use no image.
+
+### Who Provides Which Image
+
+[ADR-0060](docs/adr/0060-the-factory-pins-the-proxy-image.md) sets this. It needs release `v0.1.2`. No project has run the image workflow yet. It needs a private project repo.
+
+| Image | The factory | Your project |
+|---|---|---|
+| Proxy | fixes it in the workflow (a standard minimal image) | does nothing |
+| Harness | ships the recipe and the image workflow | runs the workflow |
+| Test | ships the image workflow and sets the rules the image must meet | writes the recipe and runs the workflow |
+
+The image workflow is a template that the factory ships, like `factory.yml`. You render it and do not edit it. It builds both images.
+
+You build an image once, not for every ticket. Build again when its recipe or your dependencies change.
+
+### How You Get Them
+
+**The binary, today:**
+
+- **In CI:** you do nothing per run. Each job downloads the file that `factory.yml` names and checks its sha256. You set the URL and hash once, after you check the release (`docs/setup/github.md`, "Pin a Release").
+- **On your machine,** for `factory init` and `factory doctor`: download the file for your system from the [releases](https://github.com/atra-consulting/agentic-factory/releases). Only the Linux `amd64` file is tested. The others are built and started.
+
+**The images:**
+
+| Image | Where it comes from | How a run gets it | What you do |
+|---|---|---|---|
+| Proxy | Google's public registry, `gcr.io` | Docker pulls it | nothing |
+| Harness | your project's private registry on `ghcr.io` | the job logs in with its own GitHub token and pulls it | run the image workflow, then put the digest into `factory.yml` |
+| Test | the same | the same | the same, plus write the recipe |
+
+You never install an image on your machine to use the factory. The GitHub runner pulls and starts them.
+
 ## Layout
 
 | Path | What |
@@ -42,6 +112,7 @@ GitHub Issues, GitHub, Claude Code and OpenSpec. Cloud only. See design section 
 | `internal/envcheck/`, `internal/envrules/` | Environment allowlists (11.4). |
 | `internal/initcmd/`, `internal/assess/`, `internal/doctor/`, `internal/dod/` | `factory init`, the assessment (13.6), `factory doctor` (13.3), definition-of-done files (7.9). |
 | `internal/workflow/` | Rendering and the text lint of the templates. |
+| `images/harness/` | The harness image recipe, with its lockfile. Each project builds it (ADR-0060). |
 | `internal/pycompat/`, `internal/strictjson/`, `internal/exits/`, `internal/repotest/` | Shared helpers. |
 | `cmd/factory-probe/`, `cmd/probe-youtrack/` | Test tools. Never released. |
 | `scripts/check.sh` | Runs every check, locally and in CI. |
