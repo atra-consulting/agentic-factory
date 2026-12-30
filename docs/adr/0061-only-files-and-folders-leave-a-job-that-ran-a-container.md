@@ -5,7 +5,7 @@
 - **Design source:** `docs/factory/02a-slice-lifecycle.md`, section 6.7; `docs/factory/02b-slice-runtime.md`, section 12.3
 - **First slice:** yes
 - **Changes:** ADR-0013: the `agent` and `test` jobs check `out/` before they upload from it.
-- **Approved by:** not yet
+- **Approved by:** Karsten Silz, 2026-12-30
 
 ## Context
 
