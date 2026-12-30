@@ -68,3 +68,4 @@ All ADRs except 0001 and 0027 are `Proposed`: nothing has run live yet. Since AD
 | [0058](0058-the-repo-listing-has-limits.md) | The Repo Listing Has Limits | Accepted | yes |
 | [0059](0059-releases-are-built-in-ci-from-a-tag-and-python-goes.md) | Releases Are Built in CI From a Tag, and Python Goes | Accepted | yes |
 | [0060](0060-the-factory-pins-the-proxy-image.md) | The Factory Pins the Proxy Image and Projects Build the Other Two | Proposed | yes |
+| [0061](0061-only-files-and-folders-leave-a-job-that-ran-a-container.md) | Only Files and Folders Leave a Job That Ran a Container | Proposed | yes |

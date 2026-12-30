@@ -139,7 +139,7 @@ jobs:
         run: |
           set +e
           mkdir -p "$RUNNER_TEMP/factory/out"
-          docker run --rm --pull never --no-healthcheck --network factory-net --user "$(id -u):$(id -g)" --cap-drop ALL \
+          docker run --rm --name factory-work --pull never --no-healthcheck --network factory-net --user "$(id -u):$(id -g)" --cap-drop ALL \
             --security-opt no-new-privileges --pids-limit 512 \
             -v "$GITHUB_WORKSPACE/.factory:/repo/.factory:ro" \
             -v "$RUNNER_TEMP/factory:/work" \
@@ -152,6 +152,20 @@ jobs:
           docker logs factory-proxy 2>&1 | tail -50
           docker rm -f factory-proxy > /dev/null
           exit "$code"
+      # The container could write out/, and the upload follows links. A cancelled
+      # step can leave it running, so end it first (ADR-0061).
+      - id: out
+        name: Check out/ before the upload
+        run: |
+          set -euo pipefail
+          docker rm -f factory-work > /dev/null 2>&1 || true
+          left=$(docker ps -aq --filter 'name=^factory-work$')
+          test -z "$left"
+          out="$RUNNER_TEMP/factory/out"
+          test -d "$out"
+          test ! -L "$out"
+          odd=$(find "$out" ! -type f ! -type d -print -quit)
+          test -z "$odd"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: factory-out-agent, path: "${{ runner.temp }}/factory/out", retention-days: 1, if-no-files-found: error }
 
@@ -223,7 +237,7 @@ jobs:
         name: factory run-tests (no secrets, no network)
         run: |
           set +e
-          docker run --rm --pull never --no-healthcheck --network none --user "$(id -u):$(id -g)" --cap-drop ALL \
+          docker run --rm --name factory-work --pull never --no-healthcheck --network none --user "$(id -u):$(id -g)" --cap-drop ALL \
             --security-opt no-new-privileges --pids-limit 2048 \
             -v "$GITHUB_WORKSPACE/.factory:/repo/.factory:ro" \
             -v "$RUNNER_TEMP/factory:/work" \
@@ -233,7 +247,22 @@ jobs:
           code=$?
           echo "exit=$code" >> "$GITHUB_OUTPUT"
           exit "$code"
-      - if: always()
+      # The container could write out/, and the upload follows links. A cancelled
+      # step can leave it running, so end it first (ADR-0061).
+      - id: out
+        if: always()
+        name: Check out/ before the upload
+        run: |
+          set -euo pipefail
+          docker rm -f factory-work > /dev/null 2>&1 || true
+          left=$(docker ps -aq --filter 'name=^factory-work$')
+          test -z "$left"
+          out="$RUNNER_TEMP/factory/out"
+          test -d "$out"
+          test ! -L "$out"
+          odd=$(find "$out" ! -type f ! -type d -print -quit)
+          test -z "$odd"
+      - if: always() && steps.out.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: factory-test-log, path: "${{ runner.temp }}/factory/out/test.log", retention-days: 7, if-no-files-found: ignore }
 

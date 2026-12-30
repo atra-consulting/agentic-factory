@@ -3,6 +3,7 @@
 - **Status:** Proposed
 - **Date:** 2026-12-18
 - **Design source:** `docs/factory/02a-slice-lifecycle.md`, section 6.7; `docs/factory/02b-slice-runtime.md`, sections 9.1 and 12.5
+- **Changed by:** [ADR-0061](0061-only-files-and-folders-leave-a-job-that-ran-a-container.md): the `agent` and `test` jobs check `out/` before they upload from it.
 - **First slice:** yes
 
 ## Context
