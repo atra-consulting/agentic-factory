@@ -81,6 +81,21 @@ func outChecks(t *testing.T) map[string]string {
 	return checks
 }
 
+// The whole step: one more key, such as `if: false`, `continue-on-error` or
+// `shell`, could switch it off.
+const agentOutCheck = `      - id: out
+        name: Check out/ before the upload
+        run: |
+          set -euo pipefail
+          docker rm -f factory-work > /dev/null 2>&1 || true
+          left=$(docker ps -aq --filter 'name=^factory-work$')
+          test -z "$left"
+          out="$RUNNER_TEMP/factory/out"
+          test -d "$out"
+          test ! -L "$out"
+          odd=$(find "$out" ! -type f ! -type d -print -quit)
+          test -z "$odd"`
+
 // ADR-0061: a job that ran a container uploads only after out/ passed.
 func TestAJobThatRanAContainerChecksOutBeforeItUploads(t *testing.T) {
 	checks := outChecks(t)
@@ -88,14 +103,74 @@ func TestAJobThatRanAContainerChecksOutBeforeItUploads(t *testing.T) {
 		t.Fatalf("want the same check in agent and test, got %q", checks)
 	}
 	_, bodies := bodiesOf(t, "factory.yml")
-	// A failed test run still uploads test.log, so the check must run then.
-	steps := stepsOf(bodies["test"])
-	check := slices.IndexFunc(steps, func(s []string) bool { return holds(s, "id: out") })
-	if !holds(steps[check], "if: always()") {
-		t.Error("test skips the check when its tests fail")
+	// A failed test run still uploads test.log, so its check must run then.
+	for name, want := range map[string]string{
+		"agent": agentOutCheck,
+		"test":  strings.Replace(agentOutCheck, "id: out\n", "id: out\n        if: always()\n", 1),
+	} {
+		steps := stepsOf(bodies[name])
+		check := slices.IndexFunc(steps, func(s []string) bool { return holds(s, "id: out") })
+		if got := strings.TrimRight(strings.Join(steps[check], "\n"), "\n"); got != want {
+			t.Errorf("%s checks out/ another way:\n%s", name, got)
+		}
+		// The check removes the container by this name.
+		for _, run := range dockerRuns(bodies[name]) {
+			if strings.Contains(run, `:/work"`) && !strings.Contains(run, " --name factory-work ") {
+				t.Errorf("%s: the check cannot remove %s", name, run)
+			}
+		}
 	}
 	if !strings.Contains(bodies["test"], "      - if: always() && steps.out.outcome == 'success'\n") {
 		t.Error("test does not upload test.log when its tests fail")
+	}
+}
+
+// runCheck runs the check as GitHub does a `run` step on Linux, with a stand-in
+// for docker that runs `rm` and `ps` as given. It gives docker's arguments.
+func runCheck(t *testing.T, check, temp, rm, ps string) (called string, said []byte, err error) {
+	t.Helper()
+	bin := t.TempDir()
+	calls := filepath.Join(bin, "calls")
+	stub := "#!/bin/sh\necho \"$*\" >> \"$STUB_CALLS\"\n" +
+		"case $1 in\nrm) eval \"$STUB_RM\" ;;\nps) eval \"$STUB_PS\" ;;\n*) exit 9 ;;\nesac\n"
+	if err := os.WriteFile(filepath.Join(bin, "docker"), []byte(stub), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	command := exec.Command("bash", "-e", "-c", check)
+	command.Env = append(os.Environ(), "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"),
+		"RUNNER_TEMP="+temp, "STUB_CALLS="+calls, "STUB_RM="+rm, "STUB_PS="+ps)
+	said, err = command.CombinedOutput()
+	seen, _ := os.ReadFile(calls)
+	return string(seen), said, err
+}
+
+// A cancelled or timed-out step can leave its container running, and a running
+// container can change out/ after the check.
+func TestTheOutCheckEndsTheContainerFirst(t *testing.T) {
+	check := outChecks(t)["test"]
+	for _, c := range []struct {
+		name   string
+		passes bool
+		rm, ps string
+	}{
+		{"the container is gone", true, "exit 1", "true"},
+		{"its last write is a link", false, `ln -s /etc/hosts "$RUNNER_TEMP/factory/out/test.log"`, "true"},
+		{"it stays", false, "exit 1", "echo 0123456789ab"},
+		{"docker does not answer", false, "exit 1", "exit 1"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			temp := t.TempDir()
+			if err := os.MkdirAll(filepath.Join(temp, "factory", "out"), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			called, said, err := runCheck(t, check, temp, c.rm, c.ps)
+			if passed := err == nil; passed != c.passes {
+				t.Errorf("passed = %v: %v: %s", passed, err, said)
+			}
+			if want := "rm -f factory-work\nps -aq --filter name=^factory-work$\n"; called != want {
+				t.Errorf("docker got %q", called)
+			}
+		})
 	}
 }
 
@@ -171,10 +246,7 @@ func TestTheOutCheckPassesOnlyFilesAndFolders(t *testing.T) {
 					}
 				}
 			})
-			// `bash -e` is what GitHub uses for a `run` step on Linux.
-			command := exec.Command("bash", "-e", "-c", check)
-			command.Env = append(os.Environ(), "RUNNER_TEMP="+temp)
-			said, err := command.CombinedOutput()
+			_, said, err := runCheck(t, check, temp, "true", "true")
 			if passed := err == nil; passed != c.passes {
 				t.Errorf("passed = %v: %v: %s", passed, err, said)
 			}

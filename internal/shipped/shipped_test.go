@@ -81,7 +81,7 @@ func TestNoShippedListIsEmpty(t *testing.T) {
 var pinnedTemplates = map[string]string{
 	"factory-events.yml": "4e037701e563267d",
 	"factory-images.yml": "7c04d3f1347633b6",
-	"factory.yml":        "4cbe7825c61a3933",
+	"factory.yml":        "d4b7382a75d1ec89",
 }
 
 func TestTheWorkflowTemplatesArePinned(t *testing.T) {
